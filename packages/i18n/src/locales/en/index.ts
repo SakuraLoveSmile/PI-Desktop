@@ -60,6 +60,7 @@ export const en = {
   "turn": "Turn",
   "unknown": "Unavailable",
   "requestDuration": "Model request duration",
+  "durationMinutes": "{{minutes}}m {{seconds}}s",
   "throughput": "Output tokens / second",
   "timingNote": "Request diagnostics do not attribute first-token or idle time. Recorded tool durations are shown below and may overlap.",
   "composition": "Estimated content composition",

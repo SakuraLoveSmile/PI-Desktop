@@ -62,6 +62,7 @@ export const zhCN = {
   "turn": "轮次",
   "unknown": "不可用",
   "requestDuration": "模型请求耗时",
+  "durationMinutes": "{{minutes}} 分 {{seconds}} 秒",
   "throughput": "输出 Token／秒",
   "timingNote": "请求诊断未单独记录首 Token 等待和空闲时间，已记录工具耗时见下方且可能重叠。",
   "composition": "估算内容构成",
