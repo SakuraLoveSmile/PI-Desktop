@@ -22,8 +22,11 @@ const service = await server.ssrLoadModule("/src/features/context-insights/servi
 const model = await server.ssrLoadModule("/src/features/context-insights/model.ts");
 const overview = await server.ssrLoadModule("/src/features/context-insights/overview-model.ts");
 const transcript = await server.ssrLoadModule("/src/features/context-insights/transcript-model.ts");
-const { ContextComposition, ContextTrend } = await server.ssrLoadModule(
+const { ContextTrend } = await server.ssrLoadModule(
   "/src/features/context-insights/ContextTrend.tsx",
+);
+const { ContextInsightsDashboardView } = await server.ssrLoadModule(
+  "/src/features/context-insights/ContextInsightsDashboard.tsx",
 );
 const { ContextBrowser } = await server.ssrLoadModule(
   "/src/features/context-insights/ContextBrowser.tsx",
@@ -113,6 +116,37 @@ const snapshot = (sessionId, requests = [request(`${sessionId}-request`)]) => ({
 });
 const render = (Component, props) =>
   renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(Component, props)));
+const dashboard = (overrides = {}) => {
+  const selected = overrides.selectedMetadata ?? request("dashboard");
+  return {
+    sessionId: "session",
+    surface: "panel",
+    snapshot: snapshot("session", [selected]),
+    requests: [selected],
+    selectedMetadata: selected,
+    selectedContent: selected,
+    contentLoading: false,
+    error: false,
+    preferences: { granularity: "step", measure: "total", fileSort: "recent", toolSort: "tokens", placement: "panel" },
+    pinnedId: null,
+    previewId: null,
+    onPreferences() {},
+    onPin() {},
+    onPreview() {},
+    agentFilter: "main",
+    selectedAgentName: "",
+    onAgentScope() {},
+    capturedAgents: [],
+    teamSessions: [],
+    refreshKey: 0,
+    running: false,
+    compacting: false,
+    onRefresh() {},
+    onCompact() {},
+    onMoveSurface() {},
+    ...overrides,
+  };
+};
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 test.after(async () => {
@@ -250,12 +284,13 @@ test("request user path loads metadata, selects exact captured content and rende
     requestId: "first",
   });
   assert.equal(selected.requests[0].entries[0].content, first.entries[0].content);
-  const missingActual = render(ContextComposition, { request: first });
-  assert.ok(missingActual.includes(catalogs.en.contextInsights.estimated));
-  assert.ok(!missingActual.includes(catalogs.en.contextInsights.actual));
-  const actual = render(ContextComposition, { request: second });
-  assert.ok(actual.includes("1,000"));
-  assert.ok(actual.includes(catalogs.en.contextInsights.actual));
+  const missingActual = render(ContextInsightsDashboardView, dashboard({ selectedMetadata: first }));
+  assert.ok(missingActual.includes(catalogs.en.contextInsights.badgeEstimated));
+  assert.ok(!missingActual.includes(catalogs.en.contextInsights.badgeReported));
+  const actual = render(ContextInsightsDashboardView, dashboard({ selectedMetadata: second }));
+  assert.ok(actual.includes("1K"));
+  assert.ok(actual.includes(catalogs.en.contextInsights.badgeReported));
+  assert.ok(!actual.includes(catalogs.en.contextInsights.noActual));
   const browser = render(ContextBrowser, {
     request: first,
     baselineRequest: second,
@@ -282,6 +317,59 @@ test("request user path loads metadata, selects exact captured content and rende
     calls.map((input) => input.requestId),
     [undefined, "first"],
   );
+});
+
+test("panel and dialog surfaces keep the same mounted views with surface-specific layout", () => {
+  const panel = render(ContextInsightsDashboardView, dashboard());
+  assert.ok(panel.includes('data-surface="panel"'));
+  assert.equal((panel.match(/role="tablist"/g) ?? []).length, 1);
+  assert.equal((panel.match(/role="tab"/g) ?? []).length, 3);
+  assert.equal((panel.match(/role="tabpanel"/g) ?? []).length, 3);
+  assert.equal((panel.match(/ hidden=""/g) ?? []).length, 2);
+  assert.equal((panel.match(/aria-selected="true"/g) ?? []).length, 1);
+  assert.doesNotMatch(panel, /<h2/);
+  assert.ok(panel.includes('class="ci-request-bar" data-pinned="false"'));
+  assert.ok(panel.includes("Latest request"));
+  assert.ok(panel.includes('<details class="ci-notes"'));
+  assert.ok(panel.includes("About these numbers"));
+
+  const dialog = render(ContextInsightsDashboardView, dashboard({ surface: "dialog" }));
+  assert.ok(dialog.includes('data-surface="dialog"'));
+  assert.doesNotMatch(dialog, /role="tablist"|role="tabpanel"/);
+  assert.equal((dialog.match(/class="ci-view"/g) ?? []).length, 3);
+  assert.doesNotMatch(dialog, / hidden=""/);
+});
+
+test("conditional notices distinguish estimated usage, retention and absent teams", () => {
+  const estimated = render(ContextInsightsDashboardView, dashboard());
+  assert.ok(estimated.includes(catalogs.en.contextInsights.noActual));
+  assert.ok(!estimated.includes(catalogs.en.contextInsights.teamSessions));
+
+  const reportedRequest = {
+    ...request("reported"),
+    usage: { inputTokens: 900, outputTokens: 31, cacheReadTokens: 100, totalTokens: 1031 },
+  };
+  const reportedSnapshot = snapshot("session", [reportedRequest]);
+  reportedSnapshot.retention.droppedRequests = 2;
+  const reported = render(ContextInsightsDashboardView, dashboard({
+    snapshot: reportedSnapshot,
+    requests: [reportedRequest],
+    selectedMetadata: reportedRequest,
+    selectedContent: reportedRequest,
+  }));
+  assert.ok(!reported.includes(catalogs.en.contextInsights.noActual));
+  assert.ok(reported.includes("Older requests dropped by retention: 2"));
+});
+
+test("an uncaptured session renders an explicit empty state", () => {
+  const html = render(ContextInsightsDashboardView, dashboard({
+    snapshot: snapshot("session", []),
+    requests: [],
+    selectedMetadata: undefined,
+    selectedContent: undefined,
+  }));
+  assert.ok(html.includes('class="ci-empty"'));
+  assert.ok(html.includes(catalogs.en.contextInsights.empty));
 });
 
 test("assistant filters use captured block kinds and tool operations use stable ids", () => {

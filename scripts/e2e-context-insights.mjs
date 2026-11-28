@@ -249,7 +249,7 @@ async function shot(name, width = 1280, height = 900, browserSection = false) {
   await renderer.run(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const layout = await renderer.run((browserSection) => {
     const root = document.querySelector(".context-insights-dialog") ?? document.querySelector(".ci-overview") ?? document.querySelector(".ci-dashboard");
-    const heading = browserSection ? root?.querySelector(".ci-browser h3") : root?.querySelector("h1, h2");
+    const heading = browserSection ? root?.querySelector(".ci-browser h3") : root?.querySelector("h1, h2, .ci-panel-head");
     const box = heading?.getBoundingClientRect();
     const panel = document.querySelector(".work-panel")?.getBoundingClientRect();
     return { viewport: { width: window.innerWidth, height: window.innerHeight }, heading: box ? { top: box.top, left: box.left, right: box.right, bottom: box.bottom } : null, overflow: root ? { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth } : null, panel: panel ? { width: panel.width, left: panel.left, right: panel.right } : null };
@@ -359,6 +359,8 @@ async function run() {
   await renderer.click('[data-work-panel-launcher-item="context"]');
   await renderer.until(() => document.querySelector(".ci-dashboard .ci-browser") && !document.querySelector(".ci-dashboard .ci-browser [role=status]"), null, "Work Panel captured context");
   check("native Work Panel Context tab opens the selected session dashboard", await renderer.run(() => Boolean(document.querySelector('#work-panel-tab-context[aria-selected="true"]'))));
+  await renderer.click('.ci-dashboard [role="tablist"] [role="tab"]:nth-child(2)');
+  await renderer.until(() => Boolean(document.querySelector('.ci-dashboard [role="tabpanel"][data-view="content"]:not([hidden])')), null, "Content view visible");
   await renderer.click('.ci-dashboard input[aria-label="Search context content"]'); await renderer.type("CONTEXT_INSIGHTS_READ_FIXTURE");
   await renderer.until(() => document.querySelector(".ci-browser .ci-content")?.textContent.includes("CONTEXT_INSIGHTS_READ_FIXTURE"), null, "context search content");
   check("context search expands matching assembled entries", await renderer.run(() => [...document.querySelectorAll(".ci-browser .ci-entry")].every((entry) => entry.open)));
@@ -366,8 +368,10 @@ async function run() {
   await shot("context-browser-narrow", 760, 900, true);
   await shot("context-browser-reset", 1280, 900, true);
   await clearInput('.ci-dashboard input[aria-label="Search context content"]');
-  await select('.ci-dashboard select[aria-label="Assistant content"]', "calls");
+  await renderer.click('.ci-dashboard [aria-label="Assistant content"] [role="radio"]:nth-child(3)');
   await renderer.until(() => [...document.querySelectorAll(".ci-browser .ci-category")].some((node) => node.textContent.includes("Assistant messages")), null, "assistant call filter");
+  await renderer.click('.ci-dashboard [role="tab"]:nth-child(1)');
+  await renderer.until(() => Boolean(document.querySelector('.ci-dashboard [data-view="composition"]:not([hidden])')), null, "Composition view visible");
   await renderer.click('.ci-dashboard [aria-label="Trend measure"] button:nth-child(2)');
   await renderer.until(() => Boolean(document.querySelector(".ci-dashboard .ci-trend-bars.ci-delta")), null, "signed delta trend");
   await renderer.click('.ci-dashboard [aria-label="Trend granularity"] button:nth-child(2)');
@@ -379,11 +383,20 @@ async function run() {
   await renderer.click('.ci-dashboard [aria-label="Trend measure"] button:nth-child(1)');
   await renderer.click('.ci-dashboard [aria-label="Trend granularity"] button:nth-child(1)');
   await renderer.until(() => document.querySelectorAll(".ci-dashboard .ci-trend-bar").length === 2, null, "per-step trend restored");
-  await renderer.click('.ci-dashboard .ci-trend-bar[aria-label="Pin request 1"]');
-  await renderer.until(() => document.querySelector('.ci-dashboard select[aria-label="Selected request"]')?.value === document.querySelectorAll('.ci-dashboard select[aria-label="Selected request"] option')[0]?.value, null, "pinned request selection");
-  check("trend pins an earlier durable request", await renderer.run(() => document.querySelector('.ci-trend-bar[aria-label="Pin request 1"]')?.getAttribute("aria-pressed") === "true"));
+  const pinSelector = '.ci-dashboard .ci-trend-bar[aria-label="Pin request 1"]';
+  const pinPoint = await renderer.run((selector) => {
+    const node = document.querySelector(selector); node.scrollIntoView({ block: "nearest" });
+    const box = node.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }, pinSelector);
+  // Hover previews can change notice height; settle before pressing the thin bar.
+  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...pinPoint, button: "left" });
+  await renderer.until(() => document.querySelector('.ci-dashboard .ci-request-bar')?.textContent.includes("Preview"), null, "request preview settled");
+  await renderer.click(pinSelector);
+  await renderer.until(() => document.querySelector('.ci-dashboard .ci-request-bar[data-pinned="true"]')?.textContent.includes("Step 1"), null, "pinned request selection");
+  check("request bar pins an earlier durable request", await renderer.run(() => document.querySelector('.ci-trend-bar[aria-label="Pin request 1"]')?.getAttribute("aria-pressed") === "true"));
   await shot("work-panel-wide"); await shot("work-panel-narrow", 760, 900); await shot("work-panel-reset");
-  await renderer.run(() => [...document.querySelectorAll(".ci-dashboard button")].find((button) => button.textContent === "Refresh").click());
+  await renderer.click('.ci-dashboard button[aria-label="Refresh"]');
   await renderer.until(() => !document.querySelector(".ci-browser [role=status]"), null, "refresh settled");
 
   // Composer dispatch is the real first-party slash-command path.

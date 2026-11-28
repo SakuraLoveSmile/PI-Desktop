@@ -31,6 +31,7 @@ import {
   CirclePause,
   ClipboardPaste,
   Clock,
+  Cpu,
   CloudDownload,
   Code2,
   Compass,
@@ -92,9 +93,11 @@ import {
   RefreshCw,
   RotateCw,
   Scan,
+  Scissors,
   Search,
   Server,
   Settings,
+  Shrink,
   Shield,
   SlidersHorizontal,
   Slash,
@@ -178,6 +181,9 @@ export const IconActivity = icon(Activity);
 export const IconArrowUpDown = icon(ArrowUpDown);
 export const IconSearch = icon(Search);
 export const IconRefresh = icon(RefreshCcw);
+export const IconShrink = icon(Shrink);
+export const IconScissors = icon(Scissors);
+export const IconCpu = icon(Cpu);
 export const IconChat = icon(MessageSquare);
 export const IconMessageCircle = icon(MessageCircle);
 /** Session creation affordance. Keep it distinct from generic add actions. */

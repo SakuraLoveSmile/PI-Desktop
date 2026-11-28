@@ -13,8 +13,9 @@ PI-Desktop data and UI. The plugin-first assessment is recorded in
   plugin tools. The Composer usage inspector links to the same dashboard.
 - `/context` opens a dialog for the active session, or the overview from home.
   Opening or refreshing an inspection never submits a user turn or model call.
-- View defaults use validated device-local preferences. View toggles remain
-  independent of provider configuration and context-management settings.
+- Session views use validated device-local preferences for trend controls and
+  panel/dialog placement. They remain independent of provider configuration and
+  context-management settings; there is no separate defaults panel.
 
 ## Data contract and authority
 
@@ -61,11 +62,19 @@ usage, cost, timing and window metadata are unknown, not synthetic zero reports.
 
 ## Inspection behavior
 
-The dashboard identifies its latest **dispatched** request. It does not claim
-to show an exact future request while the runtime is idle. Step/turn selection
-and total/signed-delta trends use captured requests. Pinning selects a durable
-request identity; hover preview does not discard that selection. Content is
-loaded on demand; content revisions invalidate older hydration. Post-persistence
+The session dashboard leads with context occupancy, estimated composition,
+request trend, current-request facts and retained session totals. Token counts
+use locale-independent K/M notation; reported and estimated quantities carry
+separate labels and unknown values remain unknown rather than zero. Conditional
+notices explain missing actual usage, truncation, omission and retention;
+persistent methodology lives in an expandable data-notes section.
+
+A single request bar replaces the request selector, trend pin toggle and
+return-to-latest control. Previous/next steps, click-to-pin and hover preview all
+use the same captured identities; preview takes precedence over a pin, and a pin
+takes precedence over the latest request. Pinning binds a durable request
+identity. Step/turn selection and total/signed-delta trends use captured requests.
+Content is loaded on demand; content revisions invalidate older hydration. Post-persistence
 acknowledgements trigger visible reads, so settlement cannot be missed because
 an earlier runtime event arrived before its write. Stale replies from previous sessions or selections cannot
 replace the current view. Missing/retired captures have an explicit state.
@@ -77,10 +86,20 @@ provider-reported prompt/output/cache figures. Captured changes distinguish
 compaction, pruning, model, mode and injection facts; events are never fabricated
 merely to populate a chart. Original context-management behavior is preserved.
 
-File activity and agent relationships use recorded PI tools/delegations and
-existing session/team ownership. Paths open through the existing Work Panel
-file boundary. Request metadata is not authority to read arbitrary filesystem
-content. Operation/timing statistics identify retained/transcript coverage.
+The Work Panel exposes Composition, Content and Activity tabs. All three views
+stay mounted while inactive tabs are hidden, preserving filters and loaded
+content. The dialog shows composition and content side by side with activity
+below. A header control moves the same session dashboard between these surfaces
+without changing the persisted placement format.
+
+File activity and a single Agents section share the Activity view. Subagents
+offer context inspection and their existing external-open action; team sessions
+exclude the current session and open through ordinary session selection. File
+activity and agent relationships use recorded PI tools/delegations and existing
+session/team ownership. Refresh reloads both the diagnostic snapshot and file
+activity. Paths open through the existing Work Panel file boundary. Request
+metadata is not authority to read arbitrary filesystem content.
+Operation/timing statistics identify retained/transcript coverage.
 
 The overview provides 7-day/30-day/all-time controls, a specific-day filter,
 project/search/sort controls, bounded metadata reads and paging. Its local-calendar day buckets

@@ -44,8 +44,11 @@ the complete nightly candidate validation or PR integration gates.
   deterministic provider fixture. No running user Desktop or paid API.
 - **Steps:** Open Context Insights from the sidebar, filter usage and session
   cards, select a session, open its Work Panel Context tab and invoke `/context`.
-  Submit a fixture turn with tool calls; inspect request composition, schemas,
-  actual usage, raw/Markdown content and trend selection. Switch sessions while
+  Submit a fixture turn with tool calls; inspect occupancy, composition,
+  schemas, actual usage, raw/Markdown content and the unified request bar.
+  Use the Work Panel's three tabs, the dialog's composition, content and
+  activity regions, the request bar and assistant radio filters. Refresh the
+  snapshot and file activity. Switch sessions while
   a detail read is pending, trigger the existing compaction path, refresh, restart
   the Host, and remove the fixture session. Exercise retention and malformed
   read/write inputs at the Host boundary.

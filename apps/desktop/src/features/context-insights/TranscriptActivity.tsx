@@ -1,39 +1,50 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { UiMessage } from "@pi-desktop/shared";
-import { Button, Panel, Select } from "../../components/ui";
+import type { SessionSummary, UiMessage } from "@pi-desktop/shared";
+import { IconFileText } from "../../components/icons";
+import { Button, Select } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
-import { duration } from "./model";
-import { readableValue, transcriptAgents, transcriptFileOperations } from "./transcript-model";
+import { AgentsSection } from "./AgentsSection";
+import { formatDuration } from "./format";
+import { count } from "./model";
 import type { ContextInsightsPreferences } from "./preferences";
+import { readableValue, transcriptAgents, transcriptFileOperations } from "./transcript-model";
 
-/** Transcript actions use stable recorded call ids, never repeated context copies. */
 export function TranscriptActivity({
   sessionId,
   preferences,
   onPreferences,
   onInspectAgent,
+  refreshKey,
+  teamSessions,
 }: {
   sessionId: string;
   preferences: ContextInsightsPreferences;
   onPreferences: (patch: Partial<ContextInsightsPreferences>) => void;
   onInspectAgent: (callId: string, name: string) => void;
+  refreshKey: number;
+  teamSessions: SessionSummary[];
 }) {
   const { t } = useTranslation();
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [before, setBefore] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [revision, setRevision] = useState(0);
   const [filter, setFilter] = useState("all");
   const [pageBefore, setPageBefore] = useState<number | undefined>();
+  const previousRefresh = useRef(refreshKey);
   const openFile = useAppStore((state) => state.openFileInWorkPanel);
-  const openSubagent = useAppStore((state) => state.openSubagentTab);
   const liveMessages = useAppStore((state) =>
     state.activeSessionId === sessionId ? state.messages : null,
   );
   useEffect(() => {
+    if (previousRefresh.current !== refreshKey && pageBefore !== undefined) {
+      previousRefresh.current = refreshKey;
+      setPageBefore(undefined);
+      return;
+    }
+    previousRefresh.current = refreshKey;
     let disposed = false;
     setLoading(true);
     void api
@@ -58,7 +69,7 @@ export function TranscriptActivity({
     return () => {
       disposed = true;
     };
-  }, [pageBefore, revision, sessionId]);
+  }, [pageBefore, refreshKey, sessionId]);
   const merged = [
     ...new Map(
       [...messages, ...(liveMessages ?? [])].map((message) => [message.id, message]),
@@ -83,51 +94,25 @@ export function TranscriptActivity({
   const toolMs = timed.reduce((sum, message) => sum + (message.toolDurationMs ?? 0), 0);
   return (
     <>
-      <Panel className="ci-card">
-        <div className="ci-heading">
-          <h3>{t("contextInsights.files")}</h3>
-          <Button
-            size="sm"
-            onClick={() => {
-              setPageBefore(undefined);
-              setRevision((value) => value + 1);
-            }}
-          >
-            {t("contextInsights.refresh")}
-          </Button>
-        </div>
-        <p className="ci-muted">
-          {t("contextInsights.transcriptSample", { count: merged.length })}
-        </p>
-        <dl className="ci-values">
-          <div>
-            <dt>{t("contextInsights.toolCalls")}</dt>
-            <dd>{tools.length}</dd>
-          </div>
-          <div>
-            <dt>{t("contextInsights.toolDuration")}</dt>
-            <dd>{duration(timed.length ? toolMs : undefined)}</dd>
-          </div>
+      <section className="ci-sec ci-files">
+        <div className="ci-sec-head"><h3>{t("contextInsights.files")}</h3></div>
+        <p className="ci-muted">{t("contextInsights.transcriptSample", { count: count(merged.length) })}</p>
+        <dl className="ci-values ci-file-stats">
+          <div><dt>{t("contextInsights.toolCalls")}</dt><dd>{count(tools.length)}</dd></div>
+          <div><dt>{t("contextInsights.toolDuration")}</dt><dd>{formatDuration(timed.length ? toolMs : undefined, t)}</dd></div>
           <div>
             <dt>{t("contextInsights.humanInputs")}</dt>
-            <dd>
-              {
-                merged.filter((message) => message.role === "user" && !message.parentToolCallId)
-                  .length
-              }
-            </dd>
+            <dd>{count(merged.filter((message) => message.role === "user" && !message.parentToolCallId).length)}</dd>
           </div>
         </dl>
-        <div className="ci-controls">
+        <div className="ci-controls ci-file-controls">
           <Select
             value={filter}
             aria-label={t("contextInsights.fileFilter")}
             onChange={(event) => setFilter(event.target.value)}
           >
             {["all", "read", "write", "edit", "search"].map((value) => (
-              <option key={value} value={value}>
-                {t(`contextInsights.${value}`)}
-              </option>
+              <option key={value} value={value}>{t(`contextInsights.${value}`)}</option>
             ))}
           </Select>
           <Select
@@ -149,27 +134,20 @@ export function TranscriptActivity({
             <option value="calls">{t("contextInsights.callCount")}</option>
           </Select>
         </div>
-        {error && (
-          <p className="ci-note" role="alert">
-            {t("contextInsights.error")}
-          </p>
-        )}
+        {error && <p className="ci-notice" role="alert">{t("contextInsights.error")}</p>}
         {loading && <p role="status">{t("contextInsights.loading")}</p>}
-        {!operations.length && !loading && (
-          <p className="ci-muted">{t("contextInsights.noFiles")}</p>
-        )}
+        {!operations.length && !loading && <p className="ci-muted">{t("contextInsights.noFiles")}</p>}
         <div className="ci-operation-list">
           {operations.map((operation) => (
-            <details key={operation.id} className="ci-entry">
+            <details key={operation.id} className="ci-file-row">
               <summary>
+                <IconFileText size={13} />
+                <span className="ci-file-path">{t(`contextInsights.${operation.kind}`)} · {operation.path}</span>
+                <span>{formatDuration(operation.durationMs, t)}</span>
                 <span>
-                  {t(`contextInsights.${operation.kind}`)} · {operation.path}
-                </span>
-                <span>
-                  {duration(operation.durationMs)}
                   {operation.lineDelta === undefined
                     ? ""
-                    : ` · ≈${operation.lineDelta >= 0 ? "+" : ""}${operation.lineDelta} ${t("contextInsights.lines")}`}
+                    : `≈${operation.lineDelta >= 0 ? "+" : ""}${operation.lineDelta} ${t("contextInsights.lines")}`}
                 </span>
               </summary>
               <Button
@@ -192,35 +170,13 @@ export function TranscriptActivity({
             {t("contextInsights.loadEarlier")}
           </Button>
         )}
-      </Panel>
-      <Panel className="ci-card">
-        <h3>{t("contextInsights.agentNetwork")}</h3>
-        <div className="ci-agent-family">
-          {agents.map((agent) => (
-            <div key={agent.id} className="ci-agent-actions">
-              <Button
-                size="sm"
-                aria-label={t("contextInsights.inspectAgent", { name: agent.name })}
-                onClick={() => onInspectAgent(agent.callId, agent.name)}
-              >
-                {agent.parent ? `↳ ${agent.name}` : agent.name}
-              </Button>
-              <Button
-                size="sm"
-                aria-label={t("contextInsights.openAgent", { name: agent.name })}
-                onClick={() => {
-                  if (useAppStore.getState().activeSessionId === sessionId)
-                    openSubagent(agent.id, agent.name);
-                }}
-              >
-                <span>{agent.parent ? `↳ ${agent.name}` : agent.name}</span>
-                <small>{agent.status}</small>
-              </Button>
-            </div>
-          ))}
-        </div>
-        {!agents.length && <p className="ci-muted">{t("contextInsights.noAgents")}</p>}
-      </Panel>
+      </section>
+      <AgentsSection
+        sessionId={sessionId}
+        subagents={agents}
+        teamSessions={teamSessions}
+        onInspectAgent={onInspectAgent}
+      />
     </>
   );
 }

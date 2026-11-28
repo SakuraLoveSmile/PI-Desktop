@@ -1,41 +1,61 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import type { ContextInsightsRequest, ContextInsightsSnapshot } from "@pi-desktop/shared";
-import { Button, Panel, Select } from "../../components/ui";
+import type {
+  ContextInsightsRequest,
+  ContextInsightsSnapshot,
+  SessionSummary,
+} from "@pi-desktop/shared";
+import {
+  IconActivity,
+  IconPanelMaximize,
+  IconPanelRestore,
+  IconRefresh,
+  IconShrink,
+} from "../../components/icons";
+import { Select, SegmentedControl, TooltipButton } from "../../components/ui";
 import { useAppStore } from "../../stores/app-store";
+import { closeContextInsightsDialog } from "../context-entry/dialog-state";
+import { openContextInsights } from "../context-entry/open-context-insights";
+import { ContextEvents } from "./ActivityView";
+import { CompositionView } from "./CompositionView";
 import { ContextBrowser } from "./ContextBrowser";
 import { TranscriptActivity } from "./TranscriptActivity";
-import { ContextComposition, ContextTrend } from "./ContextTrend";
-import { ContextInsightsPreferencesPanel } from "./ContextInsightsPreferencesPanel";
 import {
   capturedContentSignature,
-  count,
-  duration,
   hydrateCapturedRequest,
-  money,
   relatedSessions,
   selectAgentRequests,
-  usageTotals,
 } from "./model";
-import { useContextInsightsPreferences } from "./preferences";
+import { requestBarState } from "./panel-model";
+import {
+  useContextInsightsPreferences,
+  type ContextInsightsPreferences,
+} from "./preferences";
+import { RequestBar } from "./RequestBar";
 import { observeContextInsights, readSelectedRequest } from "./service";
+
+type Surface = "panel" | "dialog";
+type View = "composition" | "content" | "activity";
+const views: View[] = ["composition", "content", "activity"];
+const viewLabels: Record<View, string> = {
+  composition: "contextInsights.viewComposition",
+  content: "contextInsights.viewContent",
+  activity: "contextInsights.viewActivity",
+};
 
 export function ContextInsightsDashboard({
   sessionId,
-  compact = false,
+  surface,
 }: {
   sessionId: string;
-  compact?: boolean;
+  surface: Surface;
 }) {
-  // A key owns all request selection/content state; switching sessions cannot
-  // briefly render or navigate the previous session's captured file paths.
-  return <SessionDashboard key={sessionId} sessionId={sessionId} compact={compact} />;
+  return <SessionDashboard key={sessionId} sessionId={sessionId} surface={surface} />;
 }
 
-function SessionDashboard({ sessionId, compact }: { sessionId: string; compact: boolean }) {
+function SessionDashboard({ sessionId, surface }: { sessionId: string; surface: Surface }) {
   const { t } = useTranslation();
   const sessions = useAppStore((state) => state.sessions);
-  const selectSession = useAppStore((state) => state.selectSession);
   const running = useAppStore((state) => state.runningSessions[sessionId]);
   const [compacting, setCompacting] = useState(false);
   const [snapshot, setSnapshot] = useState<ContextInsightsSnapshot | null>(null);
@@ -45,9 +65,9 @@ function SessionDashboard({ sessionId, compact }: { sessionId: string; compact: 
   const [content, setContent] = useState<Record<string, ContextInsightsRequest>>({});
   const [contentLoading, setContentLoading] = useState(false);
   const [missingContentKey, setMissingContentKey] = useState<string | null>(null);
-  const [eventFilter, setEventFilter] = useState("all");
   const [agentFilter, setAgentFilter] = useState("main");
   const [selectedAgentName, setSelectedAgentName] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [preferences, updatePreferences] = useContextInsightsPreferences();
   const dashboardRef = useRef<HTMLElement>(null);
   const observer = useRef<ReturnType<typeof observeContextInsights> | null>(null);
@@ -83,19 +103,13 @@ function SessionDashboard({ sessionId, compact }: { sessionId: string; compact: 
     dashboardRef.current?.scrollTo({ top: 0 });
   };
   const capturedAgents = new Map(
-    (snapshot?.requests ?? [])
-      .filter((request) => request.parentToolCallId)
-      .map((request) => [
-        request.parentToolCallId!,
-        request.agentName ?? t("contextInsights.member"),
-      ]),
+    (snapshot?.requests ?? []).flatMap((request) =>
+      request.parentToolCallId
+        ? [[request.parentToolCallId, request.agentName ?? t("contextInsights.member")] as [string, string]]
+        : [],
+    ),
   );
-  const selectedMetadata =
-    requests.find((request) => request.id === (previewId ?? pinnedId)) ??
-    requests
-      .filter((request) => request.purpose !== "subagent" && request.purpose !== "compaction")
-      .at(-1) ??
-    requests.at(-1);
+  const selectedMetadata = requestBarState({ requests, pinnedId, previewId }).selected;
   const requestId = selectedMetadata?.id;
   const contentSignature = selectedMetadata ? capturedContentSignature(selectedMetadata) : "";
   const contentKey = `${requestId ?? ""}:${contentSignature}`;
@@ -139,264 +153,267 @@ function SessionDashboard({ sessionId, compact }: { sessionId: string; compact: 
   const selectedContent = selectedMetadata
     ? hydrateCapturedRequest(selectedMetadata, content[selectedMetadata.id])
     : undefined;
-  const totals = usageTotals(requests);
-  const family = relatedSessions(sessions, sessionId);
-  const session = sessions.find((item) => item.id === sessionId);
-  const events =
-    snapshot?.events.filter((event) => eventFilter === "all" || event.type === eventFilter) ?? [];
+  const teamSessions = relatedSessions(sessions, sessionId).filter((session) => session.id !== sessionId);
+  const refresh = () => {
+    setContent({});
+    setMissingContentKey(null);
+    setRefreshKey((value) => value + 1);
+    void observer.current?.refresh();
+  };
+  const moveSurface = () => {
+    if (surface === "dialog") closeContextInsightsDialog();
+    updatePreferences({ placement: surface === "panel" ? "modal" : "panel" });
+    openContextInsights(sessionId, useAppStore.getState().openWorkPanelTabForSession);
+  };
+  return (
+    <ContextInsightsDashboardView
+      ref={dashboardRef}
+      sessionId={sessionId}
+      surface={surface}
+      snapshot={snapshot}
+      requests={requests}
+      selectedMetadata={selectedMetadata}
+      selectedContent={selectedContent}
+      baselineRequest={baselineRequest}
+      contentLoading={
+        contentLoading || Boolean(requestId && !selectedContent && contentKey !== missingContentKey)
+      }
+      error={error}
+      preferences={preferences}
+      onPreferences={updatePreferences}
+      pinnedId={pinnedId}
+      previewId={previewId}
+      onPin={setPinnedId}
+      onPreview={setPreviewId}
+      agentFilter={agentFilter}
+      selectedAgentName={selectedAgentName}
+      onAgentScope={inspectAgent}
+      capturedAgents={[...capturedAgents]}
+      teamSessions={teamSessions}
+      refreshKey={refreshKey}
+      running={Boolean(running)}
+      compacting={compacting}
+      onRefresh={refresh}
+      onCompact={() => {
+        const state = useAppStore.getState();
+        if (state.activeSessionId !== sessionId || state.runningSessions[sessionId]) return;
+        setCompacting(true);
+        void state
+          .compactContext()
+          .then(() => observer.current?.refresh())
+          .catch(() => setError(true))
+          .finally(() => setCompacting(false));
+      }}
+      onMoveSurface={moveSurface}
+    />
+  );
+}
+
+export function ContextInsightsDashboardView({
+  ref,
+  sessionId,
+  surface,
+  snapshot,
+  requests,
+  selectedMetadata,
+  selectedContent,
+  baselineRequest,
+  contentLoading,
+  error,
+  preferences,
+  onPreferences,
+  pinnedId,
+  previewId,
+  onPin,
+  onPreview,
+  agentFilter,
+  selectedAgentName,
+  onAgentScope,
+  capturedAgents,
+  teamSessions,
+  refreshKey,
+  running,
+  compacting,
+  onRefresh,
+  onCompact,
+  onMoveSurface,
+}: {
+  ref?: Ref<HTMLElement>;
+  sessionId: string;
+  surface: Surface;
+  snapshot: ContextInsightsSnapshot | null;
+  requests: ContextInsightsRequest[];
+  selectedMetadata?: ContextInsightsRequest;
+  selectedContent?: ContextInsightsRequest;
+  baselineRequest?: ContextInsightsRequest;
+  contentLoading: boolean;
+  error: boolean;
+  preferences: ContextInsightsPreferences;
+  onPreferences: (patch: Partial<ContextInsightsPreferences>) => void;
+  pinnedId: string | null;
+  previewId: string | null;
+  onPin: (id: string | null) => void;
+  onPreview: (id: string | null) => void;
+  agentFilter: string;
+  selectedAgentName: string;
+  onAgentScope: (scope: string, name?: string) => void;
+  capturedAgents: Array<[string, string]>;
+  teamSessions: SessionSummary[];
+  refreshKey: number;
+  running: boolean;
+  compacting: boolean;
+  onRefresh: () => void;
+  onCompact: () => void;
+  onMoveSurface: () => void;
+}) {
+  const { t } = useTranslation();
+  const uid = useId();
+  const [activeView, setActiveView] = useState<View>("composition");
+  const inspectAgent = (scope: string, name: string) => {
+    onAgentScope(scope, name);
+    if (surface === "panel") setActiveView("composition");
+  };
+  const content: Record<View, ReactNode> = {
+    composition: selectedMetadata && snapshot ? (
+      <CompositionView
+        request={selectedMetadata}
+        requests={requests}
+        baselineRequest={baselineRequest}
+        events={snapshot.events}
+        snapshot={snapshot}
+        preferences={preferences}
+        onPreferences={onPreferences}
+        pinnedId={pinnedId}
+        onPin={onPin}
+        onPreview={onPreview}
+      />
+    ) : null,
+    content: (
+      <ContextBrowser
+        request={selectedContent}
+        baselineRequest={baselineRequest}
+        loading={contentLoading}
+        toolSort={preferences.toolSort}
+        onToolSort={(toolSort) => onPreferences({ toolSort })}
+      />
+    ),
+    activity: (
+      <>
+        {snapshot && <ContextEvents requests={requests} events={snapshot.events} />}
+        <TranscriptActivity
+          sessionId={sessionId}
+          preferences={preferences}
+          onPreferences={onPreferences}
+          onInspectAgent={inspectAgent}
+          refreshKey={refreshKey}
+          teamSessions={teamSessions}
+        />
+      </>
+    ),
+  };
   return (
     <section
-      ref={dashboardRef}
-      className={`context-insights ci-dashboard ${compact ? "ci-compact" : ""}`}
+      ref={ref}
+      className="context-insights ci-dashboard"
+      data-surface={surface}
       aria-label={t("contextInsights.title")}
     >
-      <div className="ci-heading">
-        <div>
-          <h2>{t("contextInsights.title")}</h2>
-          <span className="ci-muted">{session?.title}</span>
-        </div>
-        <div className="ci-controls">
-          <Button
-            size="sm"
+      <header className="ci-panel-head">
+        <Select
+          className="ci-scope"
+          aria-label={t("contextInsights.agentScope")}
+          value={agentFilter}
+          onChange={(event) => onAgentScope(event.target.value)}
+        >
+          <option value="main">{t("contextInsights.mainAgent")}</option>
+          <option value="all">{t("contextInsights.allAgents")}</option>
+          {capturedAgents.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          {agentFilter !== "main" && agentFilter !== "all" && !capturedAgents.some(([id]) => id === agentFilter) && (
+            <option value={agentFilter}>{selectedAgentName || t("contextInsights.member")}</option>
+          )}
+        </Select>
+        <div className="ci-head-actions">
+          <TooltipButton
+            type="button"
+            className="ci-icon-btn"
+            tooltip={t("contextInsights.compactNow")}
             disabled={running || compacting}
-            onClick={() => {
-              const state = useAppStore.getState();
-              if (state.activeSessionId !== sessionId || state.runningSessions[sessionId]) return;
-              setCompacting(true);
-              void state
-                .compactContext()
-                .then(() => observer.current?.refresh())
-                .catch(() => setError(true))
-                .finally(() => setCompacting(false));
-            }}
+            onClick={onCompact}
+          ><IconShrink size={14} /></TooltipButton>
+          <TooltipButton
+            type="button"
+            className="ci-icon-btn"
+            tooltip={t("contextInsights.refresh")}
+            onClick={onRefresh}
+          ><IconRefresh size={14} /></TooltipButton>
+          <TooltipButton
+            type="button"
+            className="ci-icon-btn"
+            tooltip={t(surface === "panel" ? "contextInsights.openInDialog" : "contextInsights.dockToPanel")}
+            onClick={onMoveSurface}
           >
-            {t("contextInsights.compactNow")}
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              setContent({});
-              setMissingContentKey(null);
-              void observer.current?.refresh();
-            }}
-          >
-            {t("contextInsights.refresh")}
-          </Button>
+            {surface === "panel" ? <IconPanelMaximize size={14} /> : <IconPanelRestore size={14} />}
+          </TooltipButton>
         </div>
-      </div>
-      {error && (
-        <p className="ci-note" role="alert">
-          {t("contextInsights.error")}
-        </p>
-      )}
+      </header>
+      {error && <p className="ci-notice" role="alert">{t("contextInsights.error")}</p>}
       {!snapshot ? (
-        error ? null : (
-          <p role="status">{t("contextInsights.loading")}</p>
-        )
+        error ? null : <p role="status">{t("contextInsights.loading")}</p>
+      ) : !requests.length || !selectedMetadata ? (
+        <div className="ci-empty">
+          <IconActivity size={24} />
+          <strong>{t("contextInsights.empty")}</strong>
+          <p>{t("contextInsights.historical")}</p>
+        </div>
       ) : (
         <>
-          <p className="ci-muted">{t("contextInsights.historical")}</p>
-          <Select
-            aria-label={t("contextInsights.agentScope")}
-            value={agentFilter}
-            onChange={(event) => inspectAgent(event.target.value)}
-          >
-            <option value="main">{t("contextInsights.mainAgent")}</option>
-            <option value="all">{t("contextInsights.allAgents")}</option>
-            {[...capturedAgents].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-            {agentFilter !== "main" &&
-              agentFilter !== "all" &&
-              !capturedAgents.has(agentFilter) && (
-                <option value={agentFilter}>
-                  {selectedAgentName || t("contextInsights.member")}
-                </option>
-              )}
-          </Select>
-          {!requests.length ? (
-            <Panel className="ci-card ci-empty">{t("contextInsights.empty")}</Panel>
+          <RequestBar
+            requests={requests}
+            pinnedId={pinnedId}
+            previewId={previewId}
+            onPin={onPin}
+            onPreview={onPreview}
+          />
+          {surface === "panel" ? (
+            <>
+              <SegmentedControl
+                className="ci-view-tabs"
+                role="tablist"
+                label={t("contextInsights.views")}
+                value={activeView}
+                onChange={setActiveView}
+                options={views.map((value) => ({
+                  value,
+                  label: t(viewLabels[value]),
+                  id: `${uid}-tab-${value}`,
+                  controls: `${uid}-view-${value}`,
+                }))}
+              />
+              {views.map((value) => (
+                <div
+                  key={value}
+                  role="tabpanel"
+                  id={`${uid}-view-${value}`}
+                  aria-labelledby={`${uid}-tab-${value}`}
+                  className="ci-view"
+                  data-view={value}
+                  hidden={value !== activeView}
+                >{content[value]}</div>
+              ))}
+            </>
           ) : (
             <>
-              <div className="ci-stats-grid">
-                <Panel className="ci-card">
-                  <h3>{t("contextInsights.sessionStats")}</h3>
-                  <span className="ci-muted">{t("contextInsights.retained")}</span>
-                  <dl className="ci-values">
-                    <div>
-                      <dt>{t("contextInsights.requests")}</dt>
-                      <dd>{requests.length}</dd>
-                    </div>
-                    <div>
-                      <dt>{t("contextInsights.turns")}</dt>
-                      <dd>
-                        {new Set(requests.map((request) => request.turnId).filter(Boolean)).size}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("contextInsights.estimatedCost")}</dt>
-                      <dd>{money(totals.costReports ? totals.cost : undefined)}</dd>
-                    </div>
-                  </dl>
-                </Panel>
-                <Panel className="ci-card">
-                  <h3>{t("contextInsights.tokenStats")}</h3>
-                  <dl className="ci-values">
-                    {(["input", "output", "read", "write", "reasoning"] as const).map((key) => (
-                      <div key={key}>
-                        <dt>
-                          {t(
-                            `contextInsights.${key === "read" ? "cacheRead" : key === "write" ? "cacheWrite" : key}`,
-                          )}
-                        </dt>
-                        <dd>{totals.reports ? count(totals[key]) : "—"}</dd>
-                      </div>
-                    ))}
-                    <div>
-                      <dt>{t("contextInsights.cacheRate")}</dt>
-                      <dd>
-                        {totals.input + totals.read > 0
-                          ? `${((100 * totals.read) / (totals.input + totals.read)).toFixed(1)}%`
-                          : "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                </Panel>
-                <Panel className="ci-card">
-                  <h3>{t("contextInsights.timingStats")}</h3>
-                  <dl className="ci-values">
-                    <div>
-                      <dt>{t("contextInsights.requestDuration")}</dt>
-                      <dd>{duration(totals.timed ? totals.ms : undefined)}</dd>
-                    </div>
-                    <div>
-                      <dt>{t("contextInsights.throughput")}</dt>
-                      <dd>
-                        {totals.ms > 0 && totals.reports
-                          ? count(totals.output / (totals.ms / 1000))
-                          : "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="ci-muted">{t("contextInsights.timingNote")}</p>
-                </Panel>
+              <div className="ci-columns">
+                <section className="ci-view" data-view="composition">{content.composition}</section>
+                <section className="ci-view" data-view="content">{content.content}</section>
               </div>
-              {selectedMetadata && <ContextComposition request={selectedMetadata} />}
-              <p className="ci-note">{t("contextInsights.estimateNote")}</p>
-              <ContextTrend
-                requests={requests}
-                events={snapshot.events}
-                preferences={preferences}
-                onPreferences={updatePreferences}
-                pinnedId={pinnedId}
-                onPin={setPinnedId}
-                onPreview={setPreviewId}
-              />
-              <Select
-                aria-label={t("contextInsights.selected")}
-                value={selectedMetadata?.id ?? ""}
-                onChange={(event) => {
-                  setPinnedId(event.target.value);
-                  setPreviewId(null);
-                }}
-              >
-                {requests.map((request) => (
-                  <option key={request.id} value={request.id}>
-                    {t("contextInsights.requestLabel", {
-                      step: request.step,
-                      model: request.modelId,
-                    })}
-                  </option>
-                ))}
-              </Select>
-              <ContextBrowser
-                request={selectedContent}
-                baselineRequest={baselineRequest}
-                loading={
-                  contentLoading ||
-                  Boolean(requestId && !selectedContent && contentKey !== missingContentKey)
-                }
-                toolSort={preferences.toolSort}
-                onToolSort={(toolSort) => updatePreferences({ toolSort })}
-              />
+              <div className="ci-activity-row">
+                <section className="ci-view" data-view="activity">{content.activity}</section>
+              </div>
             </>
           )}
-          <Panel className="ci-card">
-            <div className="ci-heading">
-              <h3>{t("contextInsights.events")}</h3>
-              <Select
-                aria-label={t("contextInsights.eventFilter")}
-                value={eventFilter}
-                onChange={(event) => setEventFilter(event.target.value)}
-              >
-                {["all", "compaction", "prune", "model", "mode", "injection"].map((value) => (
-                  <option key={value} value={value}>
-                    {t(`contextInsights.${value}`)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            {events.length ? (
-              <ul className="ci-event-list">
-                {events.map((event) => (
-                  <li key={event.id}>
-                    <time>{new Date(event.at).toLocaleTimeString()}</time>
-                    <strong>{t(`contextInsights.${event.type}`)}</strong>
-                    <span>{event.label}</span>
-                    {event.tokensBefore !== undefined && (
-                      <span>
-                        {count(event.tokensBefore)} →{" "}
-                        {event.tokensAfter === undefined ? "—" : count(event.tokensAfter)}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="ci-muted">{t("contextInsights.noEvents")}</p>
-            )}
-          </Panel>
-          <TranscriptActivity
-            sessionId={sessionId}
-            preferences={preferences}
-            onPreferences={updatePreferences}
-            onInspectAgent={inspectAgent}
-          />
-          <Panel className="ci-card">
-            <h3>{t("contextInsights.agentNetwork")}</h3>
-            {family.length ? (
-              <div className="ci-agent-family">
-                {family.map((agent) => (
-                  <Button
-                    key={agent.id}
-                    size="sm"
-                    aria-label={t("contextInsights.openSession", { title: agent.title })}
-                    onClick={() => {
-                      void selectSession(agent.id);
-                    }}
-                  >
-                    <span>{agent.title}</span>
-                    <small>{t(`contextInsights.${agent.team?.role ?? "session"}`)}</small>
-                  </Button>
-                ))}
-              </div>
-            ) : (
-              <p className="ci-muted">{t("contextInsights.noAgents")}</p>
-            )}
-          </Panel>
-          <p className="ci-muted">
-            {t("contextInsights.retention", {
-              requests: snapshot.retention.maxRequests,
-              events: snapshot.retention.maxEvents,
-              droppedRequests: snapshot.retention.droppedRequests,
-              droppedEvents: snapshot.retention.droppedEvents,
-            })}
-          </p>
         </>
       )}
-      <ContextInsightsPreferencesPanel preferences={preferences} onChange={updatePreferences} />
     </section>
   );
 }
