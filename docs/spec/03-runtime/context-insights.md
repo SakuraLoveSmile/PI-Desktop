@@ -7,8 +7,8 @@ Context Insights ports the context-observation workflows of
 PI-Desktop data and UI. The plugin-first assessment is recorded in
 [the ADR](../../adr/context-insights-native-port.md).
 
-- The sidebar's Context Insights destination shows cross-session usage,
-  an activity calendar, composition and searchable/filterable session cards.
+- The sidebar's Context Insights destination shows usage KPIs, a daily usage
+  chart, a 12-week activity heatmap and a searchable/filterable sortable session table.
 - The session-owned Work Panel offers Context alongside existing native and
   plugin tools. The Composer usage inspector links to the same dashboard.
 - `/context` opens a dialog for the active session, or the overview from home.
@@ -56,9 +56,10 @@ a deleted session. Restart preserves retained captures without changing schema
 or replaying interrupted provider requests.
 
 The existing Host usage history remains billing authority independently of
-diagnostic retention. Overview token/activity figures use that history;
-retained-request costs and session cards identify their limited coverage. Missing
-usage, cost, timing and window metadata are unknown, not synthetic zero reports.
+diagnostic retention. Overview KPIs and the usage chart read that history only;
+the session table's context, composition, requests and cost identify their
+retained-diagnostic coverage. Missing usage, cost, timing and window metadata are
+unknown, not synthetic zero reports.
 
 ## Inspection behavior
 
@@ -101,11 +102,24 @@ activity. Paths open through the existing Work Panel file boundary. Request
 metadata is not authority to read arbitrary filesystem content.
 Operation/timing statistics identify retained/transcript coverage.
 
-The overview provides 7-day/30-day/all-time controls, a specific-day filter,
-project/search/sort controls, bounded metadata reads and paging. Its local-calendar day buckets
+The overview range is 7 days, 30 days or All. A single day is entered from a
+heatmap cell, a chart bar or Pick a day, and shows as a clearable chip that returns
+to the previous range.
+
+Overview KPIs read usage history only: total, input, output, cache hit rate =
+cacheRead / (input + cacheRead), and turns. Cost is not charted.
+
+One usage chart stacks input, cache read and output: daily for 7 and 30 days,
+weekly for All. The heatmap covers the last 12 weeks. Local-calendar day buckets
 follow the existing Host usage history's time convention, including local
-midnight rather than UTC date truncation. Opening a session follows
-the ordinary session-selection path before opening that session's dashboard.
+midnight rather than UTC date truncation.
+
+Sessions are a table of latest context, composition, requests, cost and updated
+time. Columns sort; latest context, requests and cost sort within the page's
+retained samples and are marked *. The token-sample sort is removed. Project and
+search filters, bounded metadata reads and paging remain available. Opening a
+session follows the ordinary session-selection path before opening that session's
+dashboard.
 
 ## Compatibility and verification
 

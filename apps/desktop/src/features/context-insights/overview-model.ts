@@ -1,4 +1,5 @@
 import type {
+  ContextInsightsRequest,
   ContextInsightsSnapshot,
   SessionSummary,
   TokenUsageHistoryResult,
@@ -68,6 +69,7 @@ export function cacheHitRate(
 
 export type OverviewSessionRow = {
   session: SessionSummary;
+  latest?: ContextInsightsRequest;
   contextTokens?: number;
   requestCount?: number;
   cost?: number;

@@ -14,6 +14,7 @@ import {
   BookOpen,
   Bot,
   Camera,
+  Calendar,
   Check,
   CheckCheck,
   ChevronDown,
@@ -178,6 +179,7 @@ export const IconClipboard = icon(ClipboardPaste);
 export const IconArchive = icon(Archive);
 export const IconArchiveRestore = icon(ArchiveRestore);
 export const IconActivity = icon(Activity);
+export const IconCalendar = icon(Calendar);
 export const IconArrowUpDown = icon(ArrowUpDown);
 export const IconSearch = icon(Search);
 export const IconRefresh = icon(RefreshCcw);

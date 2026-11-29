@@ -284,6 +284,64 @@ function executableHashes(hostBin) {
   }));
 }
 
+async function pinTrendRequest() {
+  const selector = '.ci-dashboard .ci-trend-bar[aria-label="Pin request 1"]';
+  const sample = () => renderer.run((selector) => {
+    const node = document.querySelector(selector);
+    const requestBar = document.querySelector(".ci-dashboard .ci-request-bar");
+    if (!node) return { missing: true, requestText: requestBar?.textContent ?? "" };
+    const box = node.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      x, y,
+      rect: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height },
+      covered: !(hit && node.contains(hit)),
+      hit: hit ? `${hit.tagName.toLowerCase()}${hit.getAttribute("aria-label") ? `[${hit.getAttribute("aria-label")}]` : ""}` : null,
+      requestText: requestBar?.textContent ?? "",
+      preview: requestBar?.textContent.includes("Preview") ?? false,
+      pinned: requestBar?.getAttribute("data-pinned") === "true",
+    };
+  }, selector);
+  const frame = () => renderer.run(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await renderer.run((selector) => document.querySelector(selector)?.scrollIntoView({ block: "nearest" }), selector);
+  await frame();
+  const deadline = Date.now() + 10000;
+  let last;
+  while (Date.now() < deadline) {
+    const initial = await sample();
+    if (initial.missing || initial.covered) { last = { initial }; await delay(50); continue; }
+    await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: initial.x, y: initial.y, button: "none", buttons: 0 });
+    try {
+      await renderer.until(() => document.querySelector(".ci-dashboard .ci-request-bar")?.textContent.includes("Preview"), null, "request preview settled", 1500);
+    } catch (error) {
+      last = { initial, error: error.message, afterPreviewWait: await sample() };
+      continue;
+    }
+    const previewPoint = await sample();
+    if (!previewPoint.missing) {
+      await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: previewPoint.x, y: previewPoint.y, button: "none", buttons: 0 });
+    }
+    await frame();
+    const first = await sample();
+    await renderer.run(() => new Promise((done) => requestAnimationFrame(done)));
+    const second = await sample();
+    last = { initial, previewPoint, first, second };
+    if (first.preview && second.preview && !first.covered && !second.covered && JSON.stringify(first.rect) === JSON.stringify(second.rect)) {
+      await cdp.call("Input.dispatchMouseEvent", { type: "mousePressed", x: second.x, y: second.y, button: "left", buttons: 1, clickCount: 1 });
+      await cdp.call("Input.dispatchMouseEvent", { type: "mouseReleased", x: second.x, y: second.y, button: "left", buttons: 0, clickCount: 1 });
+      try {
+        await renderer.until(() => document.querySelector('.ci-dashboard .ci-request-bar[data-pinned="true"]')?.textContent.includes("Step 1"), null, "pinned request selection", 5000);
+        return;
+      } catch (error) {
+        throw new Error(`${error.message}; ${JSON.stringify(await sample())}`);
+      }
+    }
+  }
+  throw new Error(`Timed out stabilizing request pin target; ${JSON.stringify(last ?? await sample())}`);
+}
+
 async function run() {
   const hostBin = resolveHostBinary(); const { electronBinary } = resolveElectronBinary(root); assertDesktopBuild(root);
   const testedExecutables = executableHashes(hostBin);
@@ -309,6 +367,24 @@ async function run() {
   check("runtime request-start reaches real Host through persistence outbox", running.requests[0].entries.some((entry) => entry.category === "system") && running.requests[0].entries.some((entry) => entry.category === "tools" && entry.label === "Read"));
   fixture.release(); await control.waitForTurn(sessionId);
   durable = await until(async () => { const value = await snapshot(); return value.requests.length === 2 && value.requests.every((request) => request.status === "completed" && request.usage) && value; }, "settled requests persisted");
+  if (process.env.CONTEXT_INSIGHTS_E2E_PIN_ONLY === "1") {
+    check("focused fixture produces two durable requests", durable.requests.map((request) => request.step).join(",") === "1,2");
+    await renderer.click('[data-nav="context-insights"]');
+    await renderer.until(() => Boolean(document.querySelector('.ci-session-row button[aria-label="Open session Context fixture journey"]')), null, "focused overview session row");
+    await renderer.click('.ci-session-row button[aria-label="Open session Context fixture journey"]');
+    await renderer.until(() => document.querySelector(".ci-dashboard .ci-browser") && !document.querySelector(".ci-dashboard .ci-browser [role=status]"), null, "focused Context dashboard");
+    await renderer.click('.ci-dashboard [aria-label="Trend measure"] button:nth-child(1)');
+    await renderer.click('.ci-dashboard [aria-label="Trend granularity"] button:nth-child(1)');
+    await renderer.until(() => document.querySelectorAll(".ci-dashboard .ci-trend-bar").length === 2, null, "focused per-step trend");
+    await pinTrendRequest();
+    check("request bar pins an earlier durable request", await renderer.run(() => document.querySelector('.ci-trend-bar[aria-label="Pin request 1"]')?.getAttribute("aria-pressed") === "true"));
+    await shot("pin-only");
+    check("focused tested executables remain unchanged throughout the run", JSON.stringify(testedExecutables) === JSON.stringify(executableHashes(hostBin)));
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+    const base = execFileSync("git", ["rev-parse", "origin/main"], { cwd: root, encoding: "utf8" }).trim();
+    writeFileSync(join(runRoot, "evidence.json"), JSON.stringify({ mode: "pin-only", candidate: head, base, dirtyCandidate: true, hostBin, electronBinary, executableHashes: testedExecutables, results, captured: durable, providerRequests: fixture.requests.length, screenshots: ["pin-only.png"] }, null, 2));
+    return;
+  }
   const last = durable.requests.at(-1);
   check("Read user path records two completed provider requests", fixture.requests.length === 2 && durable.requests.map((request) => request.step).join(",") === "1,2");
   check(
@@ -333,27 +409,66 @@ async function run() {
   check("renderer receives capture lifecycle events", events.length >= 4 && events.some((envelope) => envelope.event.request?.status === "running") && events.some((envelope) => envelope.event.request?.status === "completed"));
 
   await renderer.click('[data-nav="context-insights"]');
-  await renderer.until(() => document.querySelector(".ci-session-grid")?.textContent.includes("2 retained requests"), null, "overview captured session");
+  await renderer.until(() => [...document.querySelectorAll('.ci-session-table [data-col="requests"]')].some((cell) => cell.getAttribute("title")?.includes("2 retained requests")), null, "overview captured session");
+  check("overview shows five usage-history KPIs and no cost series", await renderer.run(() => document.querySelectorAll(".ci-kpi-tile").length === 5 && [...document.querySelectorAll(".ci-kpi-tile small")].every((item) => item.textContent.includes("From usage history")) && !document.querySelector('.ci-usage-chart [data-series="cost"]')));
+  await renderer.click('.ci-range-control [role="radio"]:nth-child(3)');
+  await renderer.until(() => document.querySelector(".ci-usage-chart h3")?.textContent === "Weekly tokens" && document.querySelectorAll(".ci-usage-chart .ci-usage-day").length > 0, null, "weekly usage chart");
+  check("All range lazily renders weekly usage buckets", await renderer.run(() => document.querySelectorAll(".ci-usage-chart .ci-usage-day").length > 0));
+  await renderer.click('.ci-range-control [role="radio"]:nth-child(2)');
+  await renderer.until(() => document.querySelector(".ci-usage-chart h3")?.textContent === "Daily tokens", null, "daily usage chart");
+  await renderer.click('.ci-session-header [data-col="name"] button');
+  check("session table name column sorts ascending", await renderer.run(() => document.querySelector('.ci-session-header [data-col="name"]').getAttribute("aria-sort") === "ascending"));
+  await renderer.click('.ci-session-header [data-col="name"] button');
+  check("session table name column toggles descending", await renderer.run(() => document.querySelector('.ci-session-header [data-col="name"]').getAttribute("aria-sort") === "descending"));
+  await renderer.click('.ci-session-header [data-col="updated"] button');
+  await renderer.click('.ci-session-header [data-col="updated"] button');
   await renderer.click('input[aria-label="Search sessions"]'); await renderer.type("missing fixture title");
-  await renderer.until(() => !document.querySelector(".ci-session-card"), null, "overview search empty");
+  await renderer.until(() => !document.querySelector(".ci-session-row"), null, "overview search empty");
   await clearInput('input[aria-label="Search sessions"]');
   await renderer.type("Context fixture");
-  await renderer.until(() => document.querySelectorAll(".ci-session-card").length === 1, null, "overview search match");
-  await select('select[aria-label="Date range"]', "day");
-  await renderer.until(() => Boolean(document.querySelector('input[type="date"]')), null, "specific-day control");
+  await renderer.until(() => document.querySelectorAll(".ci-session-row").length === 1, null, "overview search match");
+  await renderer.click('.ci-heatmap [data-day]:last-child');
+  await renderer.until(() => Boolean(document.querySelector('input[type="date"]')), null, "heatmap day chip");
+  check("heatmap cell enters a selected single day", await renderer.run(() => document.querySelector('.ci-heatmap [aria-pressed="true"]') !== null));
+  await renderer.click('[aria-label="Clear day"]');
+  await renderer.until(() => !document.querySelector('input[type="date"]') && document.querySelector('.ci-range-control [role="radio"]:nth-child(2)').getAttribute("aria-checked") === "true", null, "heatmap day cleared");
+  await renderer.click('.ci-usage-chart .ci-usage-day:last-child');
+  await renderer.until(() => Boolean(document.querySelector('input[type="date"]')), null, "chart day chip");
+  check("usage chart bar enters its single day", await renderer.run(() => document.querySelector('.ci-usage-chart .ci-usage-day[aria-pressed="true"]') !== null));
+  await renderer.click('[aria-label="Clear day"]');
+  await renderer.until(() => !document.querySelector('input[type="date"]'), null, "chart day cleared");
+  await renderer.click('[aria-label="Pick a day"]');
+  await renderer.until(() => {
+    const input = document.querySelector('input[type="date"]');
+    return input?.value === "" && document.activeElement === input;
+  }, null, "empty focused specific-day control");
+  check("Pick a day opens an empty focused date control", true);
+  const fixtureDate = new Date(durable.requests.at(-1).startedAt);
+  const fixtureDay = `${fixtureDate.getFullYear()}-${String(fixtureDate.getMonth() + 1).padStart(2, "0")}-${String(fixtureDate.getDate()).padStart(2, "0")}`;
+  await renderer.run((day) => {
+    const input = document.querySelector('input[type="date"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    setter.call(input, day);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, fixtureDay);
+  await renderer.until((day) => document.querySelector('input[type="date"]')?.value === day, fixtureDay, "specific day selected");
   await select('select[aria-label="Project"]', realpathSync(project));
-  await renderer.until(() => document.querySelectorAll(".ci-session-card").length === 1, null, "project/day filtered session");
-  check("overview search, day and project filters preserve session card", true);
-  check("overview local-day activity and usage chart show fixture usage", await renderer.run(() => [...document.querySelectorAll(".ci-daily-bars span:first-child")].some((bar) => Number.parseFloat(bar.style.height) > 2) && [...document.querySelectorAll(".ci-heatmap [data-level]")].some((cell) => Number(cell.getAttribute("data-level")) > 0)));
+  await renderer.until(() => document.querySelectorAll(".ci-session-row").length === 1, null, "project/day filtered session");
+  check("overview search, day and project filters preserve session row", true);
+  check("overview local-day activity and usage chart show fixture usage", await renderer.run(() => [...document.querySelectorAll(".ci-usage-chart [data-day] .ci-usage-stack")].some((bar) => bar.offsetHeight > 2) && [...document.querySelectorAll(".ci-heatmap [data-level]")].some((cell) => Number(cell.getAttribute("data-level")) > 0)));
+  await shot("overview-day");
+  await renderer.click('[aria-label="Clear day"]');
+  await renderer.click('.ci-range-control [role="radio"]:nth-child(1)');
+  await renderer.until(() => !document.querySelector('input[type="date"]') && document.querySelector('.ci-range-control [role="radio"]:nth-child(1)').getAttribute("aria-checked") === "true", null, "overview seven-day range");
   await shot("overview-wide");
   check("overview heading clears the native titlebar at wide width", await renderer.run(() => document.querySelector(".ci-overview h1").getBoundingClientRect().top >= 28));
   await shot("overview-narrow", 760, 900);
   check("overview heading clears the native titlebar at narrow width", await renderer.run(() => document.querySelector(".ci-overview h1").getBoundingClientRect().top >= 28));
   await shot("overview-reset");
-  await renderer.click('.ci-session-card button[aria-label="Open session Context fixture journey"]');
-  await renderer.until(() => Boolean(document.querySelector(".composer-input")), null, "card opens chat");
-  await renderer.until(() => Boolean(document.querySelector(".ci-dashboard .ci-browser")) && !document.querySelector(".ci-dashboard .ci-browser [role=status]"), null, "card session selection and Context opening settled");
-  check("overview session card selects its session and opens Context", true);
+  await renderer.click('.ci-session-row button[aria-label="Open session Context fixture journey"]');
+  await renderer.until(() => Boolean(document.querySelector(".composer-input")), null, "table row opens chat");
+  await renderer.until(() => Boolean(document.querySelector(".ci-dashboard .ci-browser")) && !document.querySelector(".ci-dashboard .ci-browser [role=status]"), null, "table row session selection and Context opening settled");
+  check("overview session row selects its session and opens Context", true);
   await renderer.click(".work-panel-new-tab");
   await renderer.until(() => Boolean(document.querySelector('[data-work-panel-launcher-item="context"]')), null, "Work Panel launcher");
   await renderer.click('[data-work-panel-launcher-item="context"]');
@@ -383,17 +498,7 @@ async function run() {
   await renderer.click('.ci-dashboard [aria-label="Trend measure"] button:nth-child(1)');
   await renderer.click('.ci-dashboard [aria-label="Trend granularity"] button:nth-child(1)');
   await renderer.until(() => document.querySelectorAll(".ci-dashboard .ci-trend-bar").length === 2, null, "per-step trend restored");
-  const pinSelector = '.ci-dashboard .ci-trend-bar[aria-label="Pin request 1"]';
-  const pinPoint = await renderer.run((selector) => {
-    const node = document.querySelector(selector); node.scrollIntoView({ block: "nearest" });
-    const box = node.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-  }, pinSelector);
-  // Hover previews can change notice height; settle before pressing the thin bar.
-  await cdp.call("Input.dispatchMouseEvent", { type: "mouseMoved", ...pinPoint, button: "left" });
-  await renderer.until(() => document.querySelector('.ci-dashboard .ci-request-bar')?.textContent.includes("Preview"), null, "request preview settled");
-  await renderer.click(pinSelector);
-  await renderer.until(() => document.querySelector('.ci-dashboard .ci-request-bar[data-pinned="true"]')?.textContent.includes("Step 1"), null, "pinned request selection");
+  await pinTrendRequest();
   check("request bar pins an earlier durable request", await renderer.run(() => document.querySelector('.ci-trend-bar[aria-label="Pin request 1"]')?.getAttribute("aria-pressed") === "true"));
   await shot("work-panel-wide"); await shot("work-panel-narrow", 760, 900); await shot("work-panel-reset");
   await renderer.click('.ci-dashboard button[aria-label="Refresh"]');
@@ -442,7 +547,7 @@ async function run() {
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   const base = execFileSync("git", ["rev-parse", "origin/main"], { cwd: root, encoding: "utf8" }).trim();
   check("tested executables remain unchanged throughout the run", JSON.stringify(testedExecutables) === JSON.stringify(executableHashes(hostBin)));
-  writeFileSync(join(runRoot, "evidence.json"), JSON.stringify({ candidate: head, base, dirtyCandidate: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim().length > 0, hostBin, electronBinary, executableHashes: testedExecutables, results, captured: durable, providerRequests: fixture.requests.length, screenshots: ["overview-wide", "overview-narrow", "work-panel-wide", "work-panel-narrow", "context-browser-wide", "context-browser-narrow", "dialog-wide", "dialog-narrow", "dialog-zh-CN-wide", "dialog-zh-CN-narrow"].map((name) => `${name}.png`) }, null, 2));
+  writeFileSync(join(runRoot, "evidence.json"), JSON.stringify({ candidate: head, base, dirtyCandidate: execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim().length > 0, hostBin, electronBinary, executableHashes: testedExecutables, results, captured: durable, providerRequests: fixture.requests.length, screenshots: ["overview-day", "overview-wide", "overview-narrow", "work-panel-wide", "work-panel-narrow", "context-browser-wide", "context-browser-narrow", "dialog-wide", "dialog-narrow", "dialog-zh-CN-wide", "dialog-zh-CN-narrow"].map((name) => `${name}.png`) }, null, 2));
 }
 
 try {

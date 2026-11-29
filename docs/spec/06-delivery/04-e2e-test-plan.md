@@ -42,10 +42,13 @@ the complete nightly candidate validation or PR integration gates.
 - **Preconditions:** Request worktree containing current remote-main base,
   shared compatible host dependencies, isolated data/profile/workspace and
   deterministic provider fixture. No running user Desktop or paid API.
-- **Steps:** Open Context Insights from the sidebar, filter usage and session
-  cards, select a session, open its Work Panel Context tab and invoke `/context`.
-  Submit a fixture turn with tool calls; inspect occupancy, composition,
-  schemas, actual usage, raw/Markdown content and the unified request bar.
+- **Steps:** Open Context Insights from the sidebar, verify the five usage KPIs,
+  daily/weekly stacked usage chart and 12-week heatmap, and filter/sort the session
+  table. Enter a single day from Pick a day, a chart bar and a heatmap cell, then
+  clear its chip back to the previous range. Select a session, open its Work Panel
+  Context tab and invoke `/context`. Submit a fixture turn with tool calls; inspect
+  occupancy, composition, schemas, actual usage, raw/Markdown content and the
+  unified request bar.
   Use the Work Panel's three tabs, the dialog's composition, content and
   activity regions, the request bar and assistant radio filters. Refresh the
   snapshot and file activity. Switch sessions while
@@ -56,9 +59,10 @@ the complete nightly candidate validation or PR integration gates.
   contents and usage remain distinct from estimates; uncaptured/omitted/truncated
   data is labelled. Stale detail reads cannot cross session/request ownership.
   Captures survive restart and disappear with session deletion. Late writes fail
-  closed. Overview reads omit large contents; bounded history does not replace
-  authoritative billing. Existing chat, compaction and permission behavior stays
-  intact. Keyboard/focus, English/Chinese and narrow-panel reading remain usable.
+  closed. Overview reads omit large contents; KPIs and charts use authoritative
+  usage history, while sample-sorted table columns disclose retained coverage.
+  Existing chat, compaction and permission behavior stays intact. Keyboard/focus,
+  English/Chinese and narrow-panel reading remain usable.
 - **Specs:** [Context Insights](../03-runtime/context-insights.md),
   [Builtin commands](../04-ux/04-builtin-commands.md).
 - **Status:** Implementation and task-candidate verification tracked separately;
