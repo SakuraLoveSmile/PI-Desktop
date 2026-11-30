@@ -42,6 +42,8 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 > **Current release line: 0.15.x (Early Preview).**
 
+Version 0.15.29 groups the open folders of a project in one sidebar row. Older conversations are available in Settings → Project archive, including when their original folder now belongs to another repository.
+
 Version 0.15.24 gives the controls around the input box one look: the + menu, the agent
 menu and the model menu share one style, the project, location and branch menus above the
 box use one row layout and say why a menu cannot be used, the usage read-out moved into

@@ -6,6 +6,14 @@ export const PLUS_UPSTREAM_CUTOFF = "0.15.6";
 const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   en: [
     {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "Folders in a multi-folder project now share one sidebar row. Closing or archiving that row applies to all its open folders. Old work folders with no known project stay hidden until you open them as projects.",
+        "Find earlier conversations in Settings → Project archive, even after a different repository takes over the same folder. Opening a conversation shows it in the sidebar until you switch away.",
+      ],
+    },
+    {
       version: "0.15.28",
       date: "2026-11-27",
       highlights: [
@@ -208,6 +216,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   "zh-CN": [
+    {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "同一项目的多个文件夹现在共用一行侧栏。关闭或归档项目时，会一起处理已打开的文件夹。归属不明的旧工作目录默认收起，手动打开为项目后会保留在侧栏。",
+        "可以在「设置 → 项目归档」查找历史对话，即使原目录已被另一个仓库使用。打开旧对话时，它会暂时出现在侧栏，切走后自动收起。",
+      ],
+    },
     {
       version: "0.15.28",
       date: "2026-11-27",
@@ -412,6 +428,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   "zh-TW": [
     {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "同一專案的多個資料夾現在會在側邊欄合併為一列。關閉或封存專案時，會一併處理已開啟的資料夾。歸屬不明的舊工作目錄預設隱藏，手動開啟為專案後會保留在側邊欄。",
+        "可以在「設定 → 專案封存」找到歷來的對話，即使原資料夾已由其他程式碼庫使用。開啟舊對話時，它會暫時出現在側邊欄，切換到其他對話後就會收起。",
+      ],
+    },
+    {
       version: "0.15.28",
       date: "2026-11-27",
       highlights: [
@@ -614,6 +638,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   tr: [
+    {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "Bir projenin klasörleri artık kenar çubuğunda tek satırda gösterilir. Projeyi kapatmak veya arşivlemek açık klasörlerinin tümüne uygulanır. Hangi projeye ait olduğu bilinmeyen eski çalışma klasörleri, proje olarak açılana kadar gizli kalır.",
+        "Aynı klasörü artık başka bir depo kullansa bile önceki konuşmaları Ayarlar → Proje arşivi bölümünde bulabilirsiniz. Açtığınız eski konuşma, başka bir konuşmaya geçene kadar kenar çubuğunda görünür.",
+      ],
+    },
     {
       version: "0.15.28",
       date: "2026-11-27",
@@ -818,6 +850,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   de: [
     {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "Die Ordner eines Projekts teilen sich jetzt eine Zeile in der Seitenleiste. Schließen oder Archivieren gilt für alle geöffneten Ordner des Projekts. Alte Arbeitsordner ohne bekannte Projektzuordnung bleiben ausgeblendet, bis du sie als Projekt öffnest.",
+        "Unter Einstellungen → Projektarchiv findest du frühere Unterhaltungen auch dann, wenn inzwischen ein anderes Repository denselben Ordner nutzt. Eine geöffnete frühere Unterhaltung bleibt in der Seitenleiste sichtbar, bis du zu einer anderen wechselst.",
+      ],
+    },
+    {
       version: "0.15.28",
       date: "2026-11-27",
       highlights: [
@@ -1020,6 +1060,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   es: [
+    {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "Las carpetas de un mismo proyecto comparten una fila en la barra lateral. Al cerrar o archivar el proyecto, la acción se aplica a todas sus carpetas abiertas. Las carpetas de trabajo antiguas sin proyecto conocido permanecen ocultas hasta que las abres como proyectos.",
+        "Puedes encontrar conversaciones anteriores en Ajustes → Archivo de proyectos, aunque otro repositorio use ahora la misma carpeta. Al abrir una conversación anterior, aparece en la barra lateral hasta que cambias a otra.",
+      ],
+    },
     {
       version: "0.15.28",
       date: "2026-11-27",
@@ -1224,6 +1272,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   fr: [
     {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "Les dossiers d’un même projet partagent désormais une ligne dans la barre latérale. Fermer ou archiver le projet s’applique à tous ses dossiers ouverts. Les anciens dossiers de travail sans projet connu restent masqués jusqu’à leur ouverture en tant que projets.",
+        "Retrouvez vos anciennes conversations dans Paramètres → Archives des projets, même si un autre dépôt utilise désormais le même dossier. Une ancienne conversation ouverte apparaît dans la barre latérale jusqu’à ce que vous passiez à une autre.",
+      ],
+    },
+    {
       version: "0.15.28",
       date: "2026-11-27",
       highlights: [
@@ -1427,6 +1483,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   ko: [
     {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "한 프로젝트에 속한 여러 폴더가 이제 사이드바에 한 줄로 표시됩니다. 프로젝트를 닫거나 보관하면 열려 있는 폴더 모두에 적용됩니다. 소속 프로젝트를 알 수 없는 예전 작업 폴더는 프로젝트로 직접 열 때까지 숨겨집니다.",
+        "다른 저장소가 같은 폴더를 사용하더라도 설정 → 프로젝트 보관함에서 이전 대화를 찾을 수 있습니다. 이전 대화를 열면 다른 대화로 전환할 때까지 사이드바에 표시됩니다.",
+      ],
+    },
+    {
       version: "0.15.28",
       date: "2026-11-27",
       highlights: [
@@ -1629,6 +1693,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   "pt-BR": [
+    {
+      version: "0.15.29",
+      date: "2026-11-30",
+      highlights: [
+        "As pastas de um mesmo projeto agora ocupam uma única linha na barra lateral. Fechar ou arquivar o projeto se aplica a todas as suas pastas abertas. Pastas de trabalho antigas sem projeto conhecido ficam ocultas até serem abertas como projetos.",
+        "Encontre conversas anteriores em Configurações → Arquivo de projetos, mesmo que outro repositório já esteja usando a mesma pasta. Ao abrir uma conversa anterior, ela aparece na barra lateral até você mudar para outra.",
+      ],
+    },
     {
       version: "0.15.28",
       date: "2026-11-27",
