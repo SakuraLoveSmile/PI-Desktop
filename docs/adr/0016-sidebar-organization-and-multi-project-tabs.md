@@ -85,6 +85,16 @@ session boundary remain in force. No new renderer IPC channel is required.
 - The Projects index remains the durable project directory and the recovery
   path for closed or archived sidebar tabs.
 
+## Amendment (2026-11-30)
+
+A stored workspace path may come from a task or a plugin. The renderer now
+records an explicit project open alongside its existing sidebar preferences.
+Host-confirmed project ownership, an explicit open, or an existing pin or
+rename qualifies a retained path for a sidebar row. Historical paths without
+that evidence remain discoverable in Project archive. Reading one of their
+conversations temporarily reveals its row. The project tab lifecycle in the
+interaction spec owns the current visibility rules.
+
 ## Alternatives
 
 ### Keep exactly one project group

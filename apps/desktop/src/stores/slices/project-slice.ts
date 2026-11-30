@@ -1,6 +1,7 @@
 import i18n from "i18next";
 import type { ProjectWorkspace } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
+import { retainedSidebarPaths } from "../../lib/memory-projects";
 import {
   rememberProject,
   removeRecentProject,
@@ -282,7 +283,8 @@ export function createProjectSlice({
       const workspace = result.workspace
         ? withProjectDisplayName(result.workspace, get().projectMeta)
         : null;
-      if (!workspace?.path) return null;
+      const key = normalizeProjectPath(workspace?.path);
+      if (!workspace || !key) return null;
       if (
         normalizeProjectPath(get().activeProjectPath) !==
           normalizeProjectPath(workspace.path) &&
@@ -305,6 +307,9 @@ export function createProjectSlice({
           activeProjectPath: workspace.path,
           openProjectPaths,
           openProjects,
+          ...(opts?.retainInSidebar !== false && {
+            projectMeta: { ...state.projectMeta, [key]: { ...state.projectMeta[key], explicitlyOpened: true } },
+          }),
           page: "chat" as const,
           ...(switchesVisibleProject && !preserveConversation
             ? {
@@ -354,7 +359,8 @@ export function createProjectSlice({
       return applied ? workspace : null;
     },
 
-    openProjectPath: async (path) => get().activateProject(path),
+    // Host navigation events select a working directory without opening a sidebar project.
+    openProjectPath: async (path) => get().activateProject(path, { retainInSidebar: false }),
     switchProjectPath: async (path) => get().activateProject(path),
 
     closeProjectPath: async (path) => {
@@ -365,15 +371,27 @@ export function createProjectSlice({
       const isActive = normalizeProjectPath(state.activeProjectPath) === key;
       const nextPaths = removeProjectPath(state.openProjectPaths, path);
       if (isActive) {
-        const fallbackPath = nextPaths[nextPaths.length - 1];
+        // Restored tabs can include obsolete working directories. Close navigates
+        // only to a project the sidebar can present, in the original recency order.
+        const groups = nextPaths.length ? await api.listProjectGroups()
+          .then((result) => result.groups)
+          .catch(() => {
+            console.warn("Project groups unavailable while closing a tab; using sidebar preferences");
+            return [];
+          }) : [];
+        if (!runtime.navigationIntentIsCurrent(intent)) return;
+        const meta = get().projectMeta;
+        const fallbackPath = retainedSidebarPaths(nextPaths, groups, meta)
+          .reverse().find((candidate) => !projectIsArchived(candidate, meta));
         if (fallbackPath) {
-          await get().activateProject(fallbackPath, { navigationIntent: intent });
+          await get().activateProject(fallbackPath, { navigationIntent: intent, retainInSidebar: false });
         } else {
           await get().clearProject({ navigationIntent: intent });
         }
         if (!runtime.navigationIntentIsCurrent(intent)) return;
       }
       set((current) => ({
+        projectMeta: { ...current.projectMeta, [key]: { ...current.projectMeta[key], explicitlyOpened: undefined } },
         openProjectPaths: removeProjectPath(current.openProjectPaths, path),
         openProjects: current.openProjects.filter(
           (project) => normalizeProjectPath(project.path) !== key,

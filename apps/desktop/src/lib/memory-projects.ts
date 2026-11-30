@@ -1,6 +1,6 @@
 import type { ProjectGroupRecord, SessionSummary } from "@pi-desktop/shared";
 import type { ProjectMeta } from "./sidebar-preferences.ts";
-import { normalizeProjectPath } from "./sidebar-session-groups.ts";
+import { hasSidebarProjectIdentity, normalizeProjectPath } from "./sidebar-session-groups.ts";
 import { sessionProjectDisplayName } from "./session-projects.ts";
 
 export type MemoryProject = NonNullable<ProjectGroupRecord["memoryProject"]>;
@@ -39,6 +39,19 @@ export function memoryProjectForPath<T extends MemoryGroup>(groups: readonly T[]
   return groups.find((group) => [group.primaryPath, ...group.roots.map((root) => root.path)]
     .some((candidate) => normalizeProjectPath(candidate) === key)) ??
     groups.find((group) => memoryProjectPaths(group).some((candidate) => normalizeProjectPath(candidate) === key));
+}
+
+/** Keep the original tab order for the archive's Open badge and close navigation. */
+export function retainedSidebarPaths(
+  paths: readonly string[],
+  groups: readonly ProjectGroupRecord[],
+  projectMeta: Record<string, ProjectMeta>,
+): string[] {
+  return paths.filter((path) => {
+    const group = memoryProjectForPath(groups, path);
+    const ownerPath = group?.memoryProject?.primaryPath ?? group?.primaryPath ?? path;
+    return hasSidebarProjectIdentity(group ?? {}, projectMeta[normalizeProjectPath(ownerPath) ?? ownerPath]);
+  });
 }
 
 export type SidebarMemoryProject = {
@@ -81,7 +94,8 @@ export function buildSidebarMemoryProjects(args: {
     const group = source?.memoryProject
       ? groups.find((item) => item.memoryProject?.id === source.memoryProject?.id) : source;
     const memory = group?.memoryProject;
-    const target = memory?.primaryPath ?? path;
+    const explicitGroup = group?.legacy === false ? group : undefined;
+    const target = memory?.primaryPath ?? explicitGroup?.primaryPath ?? path;
     const key = normalizeProjectPath(target)!;
     const existing = entries.get(key);
     if (existing) {
@@ -100,10 +114,10 @@ export function buildSidebarMemoryProjects(args: {
     const fallbackName = target.split(/[\\/]/).filter(Boolean).at(-1) ?? target;
     entries.set(key, { path: target, actionPath: source?.primaryPath ?? path,
       groupId: source?.id, roots: source?.roots, legacy: source?.legacy,
-      key, name: meta.name ?? memory?.name ?? name ?? fallbackName,
+      key, name: meta.name ?? memory?.name ?? explicitGroup?.name ?? name ?? fallbackName,
       sessions: [], open: true, active: normalized === args.activePath, meta, branch,
       paths: memory && group ? memoryProjectPaths(group).filter((candidate) =>
-        memoryProjectForPath(args.groups, candidate)?.memoryProject?.id === memory.id) : [path],
+        memoryProjectForPath(args.groups, candidate)?.memoryProject?.id === memory.id) : explicitGroup?.roots.map((root) => root.path) ?? [path],
       memoryProject: memory });
     rememberOpenCheckout(key, normalized);
   };
@@ -129,7 +143,7 @@ export function buildSidebarMemoryProjects(args: {
     // project, so one task's stored project name never renames it. A task whose
     // checkout was pruned no longer resolves through `groups`, and adopting that
     // task's name ("plan" for a planning worktree) used to rewrite the whole row.
-    if (!entry.meta.name && !entry.memoryProject &&
+    if (!entry.meta.name && !entry.memoryProject && entry.legacy !== false &&
         !memoryProjectForPath(groups, session.projectPath!)?.memoryProject &&
         entry.name === entry.path.split(/[\\/]/).filter(Boolean).at(-1)) {
       entry.name = sessionProjectDisplayName(session);

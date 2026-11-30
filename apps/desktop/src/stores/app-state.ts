@@ -288,7 +288,7 @@ export type AppState = {
   refreshProject: (path: string) => Promise<ProjectWorkspace | null>;
   activateProject: (
     path: string,
-    opts?: NavigationOptions,
+    opts?: NavigationOptions & { retainInSidebar?: boolean },
   ) => Promise<ProjectWorkspace | null>;
   openProjectPath: (path: string) => Promise<ProjectWorkspace | null>;
   switchProjectPath: (path: string) => Promise<ProjectWorkspace | null>;

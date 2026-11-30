@@ -224,9 +224,23 @@ may be retained while exactly one workspace supplies the visible shell context.
 A row that collapses several checkouts of one project memory identity carries
 the Host-verified project name (or that project's saved rename), not the folder
 name or worktree name its conversations ran under. Only a row without a memory
-identity — one checkout standing on its own — may adopt the project name a
+identity or stored group — one checkout standing on its own — may adopt the project name a
 conversation persists for it, so a task dispatched into a `plan` worktree cannot
 rename the whole project row.
+
+A retained workspace path alone does not identify a sidebar project. The sidebar
+shows a stored project group, a Host-verified repository, or a folder the user
+explicitly opened as a project. Older retained paths with a saved project pin
+or rename also remain visible. The explicit-open preference is per normalized
+path and survives restart. A stored multi-folder group uses its primary path
+and group name even when Git metadata is unavailable.
+
+Other legacy workspaces stay in Settings → Project archive with their history.
+Opening a historical conversation temporarily reveals its row while selected.
+Switching away hides it again. Explicitly opening its project restores a
+persistent sidebar row, including when it has no conversations. A task or
+plugin switching workspaces does not record an explicit open. Closing an active
+tab returns to another retained sidebar project or clears the workspace.
 
 #### Project tab lifecycle
 

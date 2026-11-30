@@ -31,6 +31,8 @@ export type SessionMeta = {
 };
 export const MAX_PROJECT_NAME_CHARS = 80;
 export type ProjectMeta = {
+  /** The user explicitly opened this path as a sidebar project. */
+  explicitlyOpened?: boolean;
   /** Renderer-only display name; the project path remains authoritative. */
   name?: string;
   pinned?: boolean;
@@ -141,6 +143,7 @@ function cleanProjectMeta(value: unknown): Record<string, ProjectMeta> {
     const path = normalizeProjectPath(rawPath);
     if (!path || !object(raw)) continue;
     const item: ProjectMeta = {};
+    if (raw.explicitlyOpened === true) item.explicitlyOpened = true;
     const name = normalizeProjectName(raw.name);
     const pinned = bool(raw.pinned);
     const archived = bool(raw.archived);

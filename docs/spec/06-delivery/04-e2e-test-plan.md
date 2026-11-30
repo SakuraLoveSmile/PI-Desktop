@@ -15405,6 +15405,14 @@ plugin-form fixtures in an isolated temporary directory at runtime.
      measure both titlebar actions and compare their rest/hover styling with the
      shared work-panel toggle. Reopen the sidebar, collapse it again, and use
      New Task to return to an editable chat composer on each route.
+  7. Restore explicitly opened projects (including an empty one) alongside an
+     old checkout with history and no owner or explicit-open preference.
+     Keep both folders of a named empty project open and verify it has one
+     sidebar row bearing the project name. Verify the old checkout stays off the sidebar. Open its conversation from
+     Settings → Project archive, switch to Temporary, then explicitly open
+     the checkout as a project and reload. The conversation opens in its
+     original folder, the temporary reveal ends on switch, and the explicit
+     project row survives reload. Acceptance C covers session switching.
 - **Expected**: The ordinary `.main-titlebar` actions (without a preview chrome
   ancestor) render as centered 28px square targets, with the shared transparent
   rest surface, secondary ink, radius, and semantic hover wash/primary ink.

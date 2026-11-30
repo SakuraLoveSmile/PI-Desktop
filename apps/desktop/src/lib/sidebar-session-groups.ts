@@ -262,6 +262,14 @@ export function sidebarRowHoldsProjectPath(
   );
 }
 
+/** The Host owns folder membership. Old path tabs carry no evidence of how they opened. */
+export function hasSidebarProjectIdentity(
+  group: { legacy?: boolean; memoryProject?: { id: string } },
+  meta: ProjectMeta = {},
+): boolean {
+  return group.legacy === false || Boolean(group.memoryProject || meta.explicitlyOpened || meta.pinned || meta.name);
+}
+
 /**
  * Project rows the sidebar renders. Archived rows stay hidden unless Show
  * archived is on, except the row that owns the conversation on screen: a task
@@ -273,7 +281,9 @@ export function visibleSidebarProjects<
   T extends {
     actionPath: string;
     paths: readonly string[];
-    meta: { archived?: boolean };
+    meta: ProjectMeta;
+    legacy?: boolean;
+    memoryProject?: { id: string };
     sessions?: readonly { id: string }[];
   },
 >(
@@ -284,14 +294,13 @@ export function visibleSidebarProjects<
     displayedSessionId?: string | null;
   },
 ): T[] {
-  return entries.filter((entry) =>
-    options.showArchived
-    || !entry.meta.archived
-    || sidebarRowHoldsProjectPath(entry, options.displayedProjectPath)
-    || (options.displayedSessionId
-      ? (entry.sessions ?? []).some((session) => session.id === options.displayedSessionId)
-      : false),
-  );
+  return entries.filter((entry) => {
+    if (entry.sessions?.some((session) => session.id === options.displayedSessionId)) return true;
+    if (entry.meta.archived) {
+      return options.showArchived || sidebarRowHoldsProjectPath(entry, options.displayedProjectPath);
+    }
+    return hasSidebarProjectIdentity(entry, entry.meta);
+  });
 }
 
 /**

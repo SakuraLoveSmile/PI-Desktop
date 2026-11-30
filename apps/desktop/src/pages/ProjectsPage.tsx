@@ -21,6 +21,7 @@ import {
 } from "../components/icons";
 import { loadRecentProjects, type RecentProject } from "../lib/recent-projects";
 import { collectSessionProjects } from "../lib/session-projects";
+import { retainedSidebarPaths } from "../lib/memory-projects";
 import { normalizeProjectPath } from "../lib/sidebar-session-groups";
 import { ProjectInstructionsDialog } from "../components/ProjectInstructionsDialog";
 import { ProjectMemoryDialog } from "../components/ProjectMemoryDialog";
@@ -50,7 +51,7 @@ import { SettingsEmptyState, SettingsWorkbenchHeader } from "../features/setting
 export function ProjectsPage() {
   const { t, i18n } = useTranslation();
   const workspace = useAppStore((s) => s.workspace);
-  const openProjectPaths = useAppStore((s) => s.openProjectPaths);
+  const workspacePaths = useAppStore((s) => s.openProjectPaths);
   const projectMeta = useAppStore((s) => s.projectMeta);
   const openProject = useAppStore((s) => s.openProject);
   const activateProject = useAppStore((s) => s.activateProject);
@@ -149,6 +150,11 @@ export function ProjectsPage() {
     [durableProjects, recents, sessions, workspace, projectMeta],
   );
 
+  const openProjectPaths = useMemo(
+    () => retainedSidebarPaths(workspacePaths, durableProjects, projectMeta),
+    [workspacePaths, durableProjects, projectMeta],
+  );
+
   const filtered = useMemo(
     () => filterArchiveItems(items, sessions, query),
     [items, query, sessions],
@@ -186,16 +192,17 @@ export function ProjectsPage() {
     ? displayedProjectSessions(sessions, project, query)
     : { related: [] as SessionIndexRecord[], displayed: [] as SessionIndexRecord[], sessionSearchMatch: false };
 
-  const activate = async (path: string): Promise<boolean> => {
+  const activate = async (path: string, retainInSidebar = true): Promise<boolean> => {
     try {
       const key = normalizeProjectPath(path);
       const archived = Boolean(key && projectMeta[key]?.archived);
-      if (normalizeProjectPath(workspace?.path) === normalizeProjectPath(path)) {
+      const alreadyRetained = openProjectPaths.some((open) => normalizeProjectPath(open) === key);
+      if (normalizeProjectPath(workspace?.path) === key && (!retainInSidebar || alreadyRetained)) {
         if (archived) restoreProject(path);
         setPage("chat");
         return true;
       }
-      const activated = await activateProject(path);
+      const activated = await activateProject(path, { retainInSidebar });
       if (!activated) {
         showToast(t("project.none"), { variant: "error" });
         return false;
@@ -223,7 +230,7 @@ export function ProjectsPage() {
 
   const openProjectSession = async (path: string, sessionId: string) => {
     const sourcePath = sessions.find((session) => session.id === sessionId)?.projectPath ?? path;
-    if (!(await activate(sourcePath))) return;
+    if (!(await activate(sourcePath, false))) return;
     if (
       normalizeProjectPath(useAppStore.getState().workspace?.path) !==
       normalizeProjectPath(sourcePath)
@@ -303,7 +310,7 @@ export function ProjectsPage() {
             return key !== projectKey && !(key && projectMeta[key]?.archived);
           });
         if (fallbackPath) {
-          const activated = await activateProject(fallbackPath);
+          const activated = await activateProject(fallbackPath, { retainInSidebar: false });
           if (!activated) throw new Error(t("project.none"));
           // Project management actions should keep the archive visible.
           setSettingsTab("projects");
@@ -518,7 +525,7 @@ export function ProjectsPage() {
                   }
                   actions={
                     <>
-                      {selectedActive ? null : (
+                      {selectedActive && selectedRetained ? null : (
                         <Button
                           size="sm"
                           variant="primary"

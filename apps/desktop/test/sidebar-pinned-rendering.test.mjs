@@ -50,7 +50,9 @@ test("sidebar renders global pins once, outside project folding and history limi
       sessionMeta: meta,
       projectMeta: {
         "/closed": { name: "Closed project" },
-        "/collapsed": { collapsed: true },
+        "/open": { explicitlyOpened: true },
+        "/empty": { explicitlyOpened: true },
+        "/collapsed": { explicitlyOpened: true, collapsed: true },
         "/archived": { archived: true },
       },
       openProjectPaths: ["/open", "/collapsed"],
@@ -179,7 +181,7 @@ test("sidebar renders global pins once, outside project folding and history limi
     assert.deepEqual(selectedRows(selecting), ["open-pin"]);
     const foldedSelection = render({
       activeProjectPath: "/open", activeSessionId: "normal-00",
-      projectMeta: { ...seed.projectMeta, "/open": { collapsed: true } },
+      projectMeta: { ...seed.projectMeta, "/open": { explicitlyOpened: true, collapsed: true } },
     });
     assert.deepEqual(selectedRows(foldedSelection), ["normal-00"]);
     assert.match(foldedSelection, /data-current-workspace="true"[\s\S]*?aria-hidden="true" inert=""/);
@@ -227,7 +229,7 @@ test("sidebar session rows place pin and native badges after title to preserve s
     const seed = {
       sessions: [pinnedNative, regular],
       sessionMeta: { "pin-native": { pinned: true } },
-      projectMeta: {},
+      projectMeta: { "/open": { explicitlyOpened: true } },
       openProjectPaths: ["/open"],
       openProjects: [],
       workspace: null,

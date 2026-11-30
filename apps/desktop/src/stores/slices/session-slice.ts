@@ -445,7 +445,7 @@ export function createSessionSlice({
             )
           ) {
             const workspace = await get().activateProject(projectPath, {
-              navigationIntent: intent,
+              navigationIntent: intent, retainInSidebar: false,
             });
             if (!runtime.navigationIntentIsCurrent(intent)) return false;
             if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
@@ -711,7 +711,7 @@ export function createSessionSlice({
           )
         ) {
           const workspace = await get().activateProject(source.projectPath, {
-            navigationIntent: intent,
+            navigationIntent: intent, retainInSidebar: false,
           });
           if (!runtime.navigationIntentIsCurrent(intent)) return;
           if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
