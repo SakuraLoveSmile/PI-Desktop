@@ -1053,9 +1053,10 @@
   flex: 1;
   min-width: 0;
   max-width: 44px;
-  overflow: hidden;
+  /* Thinned labels sit on every fifth column; the empty neighbours give the
+     text room, so let it overflow its own column instead of clipping it. */
+  overflow: visible;
   text-align: center;
-  text-overflow: clip;
   white-space: nowrap;
 }
 .ci-heatmap {
