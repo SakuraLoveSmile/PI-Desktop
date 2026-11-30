@@ -1961,6 +1961,7 @@ sklm: {
     resultCount_other: "프로젝트 {{total}}개 중 {{count}}개",
     groupPinned: "고정됨",
     groupProjects: "모든 프로젝트",
+    historicalSessions: "이전 프로젝트 대화",
     groupArchived: "보관됨",
     sortBy: "프로젝트 정렬",
     sortRecent: "최근",

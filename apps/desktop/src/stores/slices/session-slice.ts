@@ -34,6 +34,7 @@ import {
   type SessionMeta,
 } from "../../lib/sidebar-preferences";
 import { api } from "../../lib/api";
+import { importedProjectRestorePaths } from "../../lib/memory-projects";
 import { dropAskDraft } from "../../lib/pending-asks";
 import { createRefreshCoordinator } from "../../lib/refresh-coordinator";
 import {
@@ -174,9 +175,18 @@ export function createSessionSlice({
       const previousSessions = get().sessions;
       const sessions = await refreshSessionList();
       if (options?.revealImportedProjects) {
-        get().restoreProjects(
-          projectPathsForNewSessions(previousSessions, sessions.sessions),
-        );
+        let paths = projectPathsForNewSessions(previousSessions, sessions.sessions);
+        if (paths.length && Object.values(get().projectMeta).some((meta) => meta.archived)) {
+          const previousIds = new Set(previousSessions.map((session) => session.id));
+          const added = sessions.sessions.filter((session) => !previousIds.has(session.id));
+          const groups = await api.listProjectGroups().then((result) => result.groups).catch(() => {
+            console.warn("Project groups unavailable while restoring imported conversations");
+            return [];
+          });
+          const state = get();
+          paths = importedProjectRestorePaths(added, groups, state.openProjectPaths, state.projectMeta);
+        }
+        get().restoreProjects(paths);
       }
     },
 

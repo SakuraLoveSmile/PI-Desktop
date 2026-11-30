@@ -133,13 +133,6 @@ export function promoteProjectPath(paths: string[], rawPath: string): string[] {
   return [...withoutPath, rawPath];
 }
 
-export function removeProjectPath(paths: string[], rawPath: string): string[] {
-  const key = normalizeProjectPath(rawPath);
-  return key
-    ? paths.filter((path) => normalizeProjectPath(path) !== key)
-    : paths;
-}
-
 export function upsertWorkspace(
   projects: ProjectWorkspace[],
   workspace: ProjectWorkspace,

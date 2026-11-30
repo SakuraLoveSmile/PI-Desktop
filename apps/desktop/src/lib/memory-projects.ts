@@ -1,6 +1,6 @@
 import type { ProjectGroupRecord, SessionSummary } from "@pi-desktop/shared";
 import type { ProjectMeta } from "./sidebar-preferences.ts";
-import { hasSidebarProjectIdentity, normalizeProjectPath } from "./sidebar-session-groups.ts";
+import { normalizeProjectPath, visibleSidebarProjects } from "./sidebar-session-groups.ts";
 import { sessionProjectDisplayName } from "./session-projects.ts";
 
 export type MemoryProject = NonNullable<ProjectGroupRecord["memoryProject"]>;
@@ -41,17 +41,18 @@ export function memoryProjectForPath<T extends MemoryGroup>(groups: readonly T[]
     groups.find((group) => memoryProjectPaths(group).some((candidate) => normalizeProjectPath(candidate) === key));
 }
 
-/** Keep the original tab order for the archive's Open badge and close navigation. */
+/** Keep the original tab order when choosing a visible row for workspace navigation. */
 export function retainedSidebarPaths(
   paths: readonly string[],
   groups: readonly ProjectGroupRecord[],
   projectMeta: Record<string, ProjectMeta>,
 ): string[] {
-  return paths.filter((path) => {
-    const group = memoryProjectForPath(groups, path);
-    const ownerPath = group?.memoryProject?.primaryPath ?? group?.primaryPath ?? path;
-    return hasSidebarProjectIdentity(group ?? {}, projectMeta[normalizeProjectPath(ownerPath) ?? ownerPath]);
+  const rows = buildSidebarMemoryProjects({
+    groups, openPaths: paths, workspaces: [], sessions: [], activePath: null, projectMeta,
   });
+  const visiblePaths = new Set(visibleSidebarProjects(rows, { showArchived: false })
+    .flatMap((row) => row.openPaths.map(normalizeProjectPath)));
+  return paths.filter((path) => visiblePaths.has(normalizeProjectPath(path)));
 }
 
 export type SidebarMemoryProject = {
@@ -69,6 +70,7 @@ export type SidebarMemoryProject = {
   branch?: string;
   /** UI membership only; never passed to a file tool or project-group update. */
   paths: string[];
+  openPaths: string[];
   memoryProject?: MemoryProject;
 };
 
@@ -83,10 +85,6 @@ export function buildSidebarMemoryProjects(args: {
 }): SidebarMemoryProject[] {
   const groups = collapseMemoryProjectGroups(args.groups);
   const entries = new Map<string, SidebarMemoryProject>();
-  // Every checkout that keeps this row in the sidebar, keyed like `entries`, so
-  // archive visibility can consider the checkout a dispatch actually opened
-  // instead of only the row's remembered action path.
-  const openCheckouts = new Map<string, Set<string>>();
   const add = (path: string, name?: string, branch?: string) => {
     const normalized = normalizeProjectPath(path);
     if (!normalized) return;
@@ -107,7 +105,7 @@ export function buildSidebarMemoryProjects(args: {
         existing.branch = branch;
       }
       existing.active ||= normalized === args.activePath;
-      rememberOpenCheckout(key, normalized);
+      if (!existing.openPaths.some((open) => normalizeProjectPath(open) === normalized)) existing.openPaths.push(path);
       return;
     }
     const meta = args.projectMeta[key] ?? args.projectMeta[target] ?? {};
@@ -118,13 +116,7 @@ export function buildSidebarMemoryProjects(args: {
       sessions: [], open: true, active: normalized === args.activePath, meta, branch,
       paths: memory && group ? memoryProjectPaths(group).filter((candidate) =>
         memoryProjectForPath(args.groups, candidate)?.memoryProject?.id === memory.id) : explicitGroup?.roots.map((root) => root.path) ?? [path],
-      memoryProject: memory });
-    rememberOpenCheckout(key, normalized);
-  };
-  const rememberOpenCheckout = (key: string, path: string) => {
-    const checkouts = openCheckouts.get(key) ?? new Set<string>();
-    checkouts.add(path);
-    openCheckouts.set(key, checkouts);
+      openPaths: [path], memoryProject: memory });
   };
   for (const path of args.openPaths) {
     const workspace = args.workspaces.find((item) => normalizeProjectPath(item.path) === normalizeProjectPath(path));
@@ -160,9 +152,33 @@ export function buildSidebarMemoryProjects(args: {
     ...entry,
     meta: {
       ...entry.meta,
-      archived: [...(openCheckouts.get(entry.key) ?? [])].some(
-        (checkout) => args.projectMeta[checkout]?.archived === true,
+      archived: entry.openPaths.some(
+        (checkout) => args.projectMeta[normalizeProjectPath(checkout)!]?.archived === true,
       ),
     },
   }));
+}
+
+/** An import reveals its current project without reassigning a reused checkout. */
+export function importedProjectRestorePaths(
+  sessions: SessionSummary[],
+  groups: ProjectGroupRecord[],
+  openPaths: string[],
+  projectMeta: Record<string, ProjectMeta>,
+): string[] {
+  const paths = new Set<string>();
+  for (const session of sessions) {
+    if (!session.projectPath) continue;
+    if (session.memoryProjectId &&
+        memoryProjectForPath(groups, session.projectPath)?.memoryProject?.id !== session.memoryProjectId) continue;
+    paths.add(session.projectPath);
+  }
+  // A session may also belong to a verified owner whose current checkout differs.
+  const rows = buildSidebarMemoryProjects({ groups, openPaths, projectMeta, sessions, workspaces: [], activePath: null });
+  for (const row of rows) {
+    if (row.meta.archived && row.sessions.length) {
+      for (const path of row.openPaths) paths.add(path);
+    }
+  }
+  return [...paths];
 }

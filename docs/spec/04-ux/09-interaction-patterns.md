@@ -240,7 +240,13 @@ Opening a historical conversation temporarily reveals its row while selected.
 Switching away hides it again. Explicitly opening its project restores a
 persistent sidebar row, including when it has no conversations. A task or
 plugin switching workspaces does not record an explicit open. Closing an active
-tab returns to another retained sidebar project or clears the workspace.
+tab returns to another visible, retained sidebar project or clears the workspace.
+A conversation with a saved repository identity whose owner is no longer
+listed is searchable under Past project conversations in the archive. Each
+historical owner offers conversation navigation only. Selection uses the
+conversation's saved checkout, even when another project now uses that path.
+Explicit restore and a successful project-bound import make a previously
+archived legacy folder visible across restart without activating it.
 
 #### Project tab lifecycle
 
@@ -256,9 +262,11 @@ tab returns to another retained sidebar project or clears the workspace.
    first, and every directory-row click toggles that group's children without
    changing any other group's state. Project actions are separate sibling
    controls and never toggle the directory.
-4. **Close** — closing removes only the retained tab. If it was active, the
-   last remaining tab is selected or the visible workspace is cleared. Durable
-   projects, sessions, and transcripts remain.
+4. **Close** — closing a grouped row removes its open checkouts together. If
+   one was active, the most recent checkout of another visible row is selected
+   once, or the workspace is cleared. Archive and restore in either the sidebar
+   or Settings apply to the checkouts the row holds open. Closing, archiving
+   and restoring preserve durable projects, sessions and transcripts.
 
 #### Organization actions
 

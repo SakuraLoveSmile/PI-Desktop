@@ -21,8 +21,8 @@ import {
 } from "../components/icons";
 import { loadRecentProjects, type RecentProject } from "../lib/recent-projects";
 import { collectSessionProjects } from "../lib/session-projects";
-import { retainedSidebarPaths } from "../lib/memory-projects";
-import { normalizeProjectPath } from "../lib/sidebar-session-groups";
+import { buildSidebarMemoryProjects } from "../lib/memory-projects";
+import { hasSidebarProjectIdentity, normalizeProjectPath } from "../lib/sidebar-session-groups";
 import { ProjectInstructionsDialog } from "../components/ProjectInstructionsDialog";
 import { ProjectMemoryDialog } from "../components/ProjectMemoryDialog";
 import { ProjectEditDialog } from "../components/ProjectEditDialog";
@@ -37,6 +37,7 @@ import {
   displayedProjectSessions,
   filterArchiveItems,
   groupArchiveRows,
+  historicalSessionGroups,
   neighborPath,
   nextArchiveOpenPath,
   sessionMatchesProjectRoots,
@@ -45,6 +46,7 @@ import {
   type SortMode,
 } from "../lib/project-archive";
 import { ProjectArchiveIndex, projectRowId } from "../features/projects/ProjectArchiveIndex";
+import { HistoricalProjectSessions } from "../features/projects/HistoricalProjectSessions";
 import { ProjectDetailPanel } from "../features/projects/ProjectDetailPanel";
 import { SettingsEmptyState, SettingsWorkbenchHeader } from "../features/settings/primitives";
 
@@ -55,13 +57,12 @@ export function ProjectsPage() {
   const projectMeta = useAppStore((s) => s.projectMeta);
   const openProject = useAppStore((s) => s.openProject);
   const activateProject = useAppStore((s) => s.activateProject);
-  const clearProject = useAppStore((s) => s.clearProject);
   const closeProject = useAppStore((s) => s.closeProject);
   const renameProject = useAppStore((s) => s.renameProject);
   const toggleProjectPinned = useAppStore((s) => s.toggleProjectPinned);
   const archiveProject = useAppStore((s) => s.archiveProject);
   const deleteProjectAction = useAppStore((s) => s.deleteProject);
-  const restoreProject = useAppStore((s) => s.restoreProject);
+  const restoreProjects = useAppStore((s) => s.restoreProjects);
   const newSession = useAppStore((s) => s.newSession);
   const selectSession = useAppStore((s) => s.selectSession);
   const restoreSession = useAppStore((s) => s.restoreSession);
@@ -138,22 +139,29 @@ export function ProjectsPage() {
     };
   }, [sessions, projectListRevision]);
 
-  const items = useMemo(
-    () =>
-      buildProjectIndex({
-        durableProjects,
-        recents,
-        sessionProjects: collectSessionProjects(sessions),
-        workspace,
-        projectMeta,
-      }),
-    [durableProjects, recents, sessions, workspace, projectMeta],
-  );
+  const openRows = useMemo(() => {
+    const rows = buildSidebarMemoryProjects({ groups: durableProjects, openPaths: workspacePaths,
+      workspaces: [], workspace, sessions: [], projectMeta, activePath: normalizeProjectPath(workspace?.path) });
+    return new Map(rows.map((row) => [row.key, row]));
+  }, [durableProjects, workspacePaths, workspace, projectMeta]);
+  const openProjectPaths = useMemo(() => [...openRows.values()]
+    .filter((row) => row.meta.archived || hasSidebarProjectIdentity(row, row.meta))
+    .flatMap((row) => row.openPaths), [openRows]);
 
-  const openProjectPaths = useMemo(
-    () => retainedSidebarPaths(workspacePaths, durableProjects, projectMeta),
-    [workspacePaths, durableProjects, projectMeta],
+  const items = useMemo(
+    () => buildProjectIndex({
+      durableProjects, recents, workspace, projectMeta,
+      sessionProjects: collectSessionProjects(sessions, durableProjects),
+    }).map((project) => {
+      const row = openRows.get(normalizeProjectPath(project.path)!);
+      return row ? { ...project, archived: row.meta.archived } : project;
+    }),
+    [durableProjects, recents, sessions, workspace, projectMeta, openRows],
   );
+  const history = useMemo(() => historicalSessionGroups(sessions, items, ""), [sessions, items]);
+  const totalProjects = items.length + history.length;
+  const filteredHistory = useMemo(() => query.trim()
+    ? historicalSessionGroups(sessions, items, query) : history, [sessions, items, query, history]);
 
   const filtered = useMemo(
     () => filterArchiveItems(items, sessions, query),
@@ -192,35 +200,34 @@ export function ProjectsPage() {
     ? displayedProjectSessions(sessions, project, query)
     : { related: [] as SessionIndexRecord[], displayed: [] as SessionIndexRecord[], sessionSearchMatch: false };
 
-  const activate = async (path: string, retainInSidebar = true): Promise<boolean> => {
+  const actionPaths = (project: ProjectIndexItem) =>
+    openRows.get(normalizeProjectPath(project.path)!)?.openPaths ?? [project.path];
+
+  const activate = async (path: string) => {
+    const target = items.find((item) => item.path === path);
+    if (!target) return;
     try {
-      const key = normalizeProjectPath(path);
-      const archived = Boolean(key && projectMeta[key]?.archived);
-      const alreadyRetained = openProjectPaths.some((open) => normalizeProjectPath(open) === key);
-      if (normalizeProjectPath(workspace?.path) === key && (!retainInSidebar || alreadyRetained)) {
-        if (archived) restoreProject(path);
+      const paths = actionPaths(target);
+      const active = paths.find((candidate) => normalizeProjectPath(candidate) === normalizeProjectPath(workspace?.path));
+      const destination = active ?? openRows.get(normalizeProjectPath(path)!)?.openPaths.at(-1) ?? target.actionPath ?? path;
+      const retained = openProjectPaths.some((open) => normalizeProjectPath(open) === normalizeProjectPath(destination));
+      if (active && retained) {
         setPage("chat");
-        return true;
+      } else if (!(await activateProject(destination))) {
+        return;
       }
-      const activated = await activateProject(path, { retainInSidebar });
-      if (!activated) {
-        showToast(t("project.none"), { variant: "error" });
-        return false;
-      }
-      if (archived) restoreProject(path);
+      if (target.archived) restoreProjects(paths);
       setRecents(loadRecentProjects());
-      return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : String(e), { variant: "error" });
-      return false;
     }
   };
 
-  const startTask = async (path: string) => {
+  const startTask = async (project: ProjectIndexItem) => {
     try {
-      const key = normalizeProjectPath(path);
-      if (key && projectMeta[key]?.archived) restoreProject(path);
+      const path = project.actionPath ?? project.path;
       await newSession({ projectPath: path });
+      if (project.archived) restoreProjects([...actionPaths(project), path]);
       setRecents(loadRecentProjects());
       setPage("chat");
     } catch (e) {
@@ -228,18 +235,10 @@ export function ProjectsPage() {
     }
   };
 
-  const openProjectSession = async (path: string, sessionId: string) => {
-    const sourcePath = sessions.find((session) => session.id === sessionId)?.projectPath ?? path;
-    if (!(await activate(sourcePath, false))) return;
-    if (
-      normalizeProjectPath(useAppStore.getState().workspace?.path) !==
-      normalizeProjectPath(sourcePath)
-    ) {
-      return;
-    }
+  const openProjectSession = async (sessionId: string) => {
     try {
       await selectSession(sessionId);
-      if (useAppStore.getState().sessionMeta[sessionId]?.archived === true) {
+      if (useAppStore.getState().activeSessionId === sessionId && useAppStore.getState().sessionMeta[sessionId]?.archived === true) {
         restoreSession(sessionId);
       }
     } catch (e) {
@@ -295,30 +294,12 @@ export function ProjectsPage() {
 
   const toggleProjectArchive = async (project: (typeof items)[number]) => {
     setMenuFor(null);
-    if (project.archived) {
-      restoreProject(project.path);
-      return;
-    }
     try {
-      const projectKey = normalizeProjectPath(project.path);
-      const isActive = normalizeProjectPath(workspace?.path) === projectKey;
-      if (isActive) {
-        const fallbackPath = [...openProjectPaths]
-          .reverse()
-          .find((path) => {
-            const key = normalizeProjectPath(path);
-            return key !== projectKey && !(key && projectMeta[key]?.archived);
-          });
-        if (fallbackPath) {
-          const activated = await activateProject(fallbackPath, { retainInSidebar: false });
-          if (!activated) throw new Error(t("project.none"));
-          // Project management actions should keep the archive visible.
-          setSettingsTab("projects");
-        } else {
-          await clearProject();
-        }
+      if (project.archived) {
+        restoreProjects(actionPaths(project));
+      } else if (await archiveProject(actionPaths(project))) {
+        setSettingsTab("projects");
       }
-      archiveProject(project.path);
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), {
         variant: "error",
@@ -326,10 +307,9 @@ export function ProjectsPage() {
     }
   };
 
-  const closeProjectFromIndex = async (path: string) => {
+  const closeProjectFromIndex = async (project: ProjectIndexItem) => {
     try {
-      await closeProject(path);
-      setSettingsTab("projects");
+      if (await closeProject(actionPaths(project))) setSettingsTab("projects");
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error), {
         variant: "error",
@@ -351,14 +331,9 @@ export function ProjectsPage() {
     ? (sessionCounts.get(project.path) ?? selectedSessions.related.length)
     : 0;
   const menuOpen = Boolean(project && menuFor === project.path);
-  const selectedActive =
-    project != null &&
-    normalizeProjectPath(workspace?.path) === normalizeProjectPath(project.path);
-  const selectedRetained =
-    project != null &&
-    openProjectPaths.some(
-      (path) => normalizeProjectPath(path) === normalizeProjectPath(project.path),
-    );
+  const selectedRow = project ? openRows.get(normalizeProjectPath(project.path)!) : undefined;
+  const selectedActive = selectedRow?.active;
+  const selectedRetained = selectedRow && (selectedRow.meta.archived || hasSidebarProjectIdentity(selectedRow, selectedRow.meta));
   const selectedArchived = project?.archived === true;
 
   /*
@@ -373,7 +348,8 @@ export function ProjectsPage() {
     instead of being answered as "activate this project".
   */
   const onIndexKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest(".projects-inspector")) return;
+    const target = event.target as HTMLElement;
+    if (target.closest(".projects-inspector") || target.closest("[data-history-project]")) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const next = neighborPath(
@@ -454,8 +430,8 @@ export function ProjectsPage() {
           {searching ? (
             <span className="projects-result-count" aria-live="polite">
               {t("project.resultCount", {
-                count: filtered.length,
-                total: items.length,
+                count: filtered.length + filteredHistory.length,
+                total: totalProjects,
               })}
             </span>
           ) : null}
@@ -465,22 +441,22 @@ export function ProjectsPage() {
         <div className="projects-load-error" role="alert">
           <SettingsEmptyState
             message={t("project.loadFailed")}
-            hint={items.length > 0 ? t("project.loadFailedRetained") : undefined}
+            hint={totalProjects > 0 ? t("project.loadFailedRetained") : undefined}
             action={<Button variant="secondary" onClick={() => setProjectListRevision((value) => value + 1)}>{t("errors.action.retry")}</Button>}
           />
         </div>
       ) : null}
 
-      {groups.length === 0 ? (
-        projectsFailed && items.length === 0 ? null :
+      {groups.length === 0 && filteredHistory.length === 0 ? (
+        projectsFailed && totalProjects === 0 ? null :
         <div className="projects-empty">
           <SettingsEmptyState
-            icon={items.length === 0 && loadingProjects ? <span className="route-pending-indicator" /> : <IconArchive size={18} />}
-            message={items.length === 0 && loadingProjects
+            icon={totalProjects === 0 && loadingProjects ? <span className="route-pending-indicator" /> : <IconArchive size={18} />}
+            message={totalProjects === 0 && loadingProjects
               ? t("common.loading")
-              : items.length === 0 ? t("project.noProjects") : t("project.noSearchResults")}
-            hint={items.length > 0 ? t("project.noSearchResultsBody") : undefined}
-            action={items.length > 0 ? <Button variant="secondary" onClick={() => setQuery("")}>{t("project.clearSearch")}</Button> : undefined}
+              : totalProjects === 0 ? t("project.noProjects") : t("project.noSearchResults")}
+            hint={totalProjects > 0 ? t("project.noSearchResultsBody") : undefined}
+            action={totalProjects > 0 ? <Button variant="secondary" onClick={() => setQuery("")}>{t("project.clearSearch")}</Button> : undefined}
           />
         </div>
       ) : (
@@ -507,9 +483,9 @@ export function ProjectsPage() {
                   initialCount={INITIAL_VISIBLE_SESSION_COUNT}
                   locale={locale}
                   onOpenSession={(sessionId) =>
-                    void openProjectSession(project.path, sessionId)
+                    void openProjectSession(sessionId)
                   }
-                  onNewTask={() => void startTask(project.actionPath ?? project.path)}
+                  onNewTask={() => void startTask(project)}
                   onRenameSession={setRenameFor}
                   onShowMore={() =>
                     setVisibleSessionCounts((prev) => ({
@@ -529,7 +505,7 @@ export function ProjectsPage() {
                         <Button
                           size="sm"
                           variant="primary"
-                          onClick={() => void activate(project.actionPath ?? project.path)}
+                          onClick={() => void activate(project.path)}
                         >
                           {t("project.open")}
                         </Button>
@@ -564,7 +540,7 @@ export function ProjectsPage() {
                           role="menuitem"
                           onClick={() => {
                             setMenuFor(null);
-                            void startTask(project.actionPath ?? project.path);
+                            void startTask(project);
                           }}
                         >
                           <IconChat size={14} />
@@ -637,6 +613,7 @@ export function ProjectsPage() {
                         <button
                           type="button"
                           role="menuitem"
+                          data-action="toggle-project-archive"
                           onClick={() => void toggleProjectArchive(project)}
                         >
                           {selectedArchived ? (
@@ -670,9 +647,10 @@ export function ProjectsPage() {
                             type="button"
                             role="menuitem"
                             className="danger"
+                            data-action="close-project"
                             onClick={() => {
                               setMenuFor(null);
-                              void closeProjectFromIndex(project.path);
+                              void closeProjectFromIndex(project);
                             }}
                           >
                             <IconX size={14} />
@@ -686,6 +664,7 @@ export function ProjectsPage() {
               ) : null
             }
           />
+          <HistoricalProjectSessions groups={filteredHistory} onOpen={(id) => void openProjectSession(id)} />
         </div>
       )}
       {instructionsFor ? (

@@ -1,3 +1,4 @@
+import { sessionProjectDisplayName } from "./session-projects.ts";
 import type { ProjectMeta } from "./sidebar-preferences.ts";
 import { normalizeProjectPath } from "./sidebar-preferences.ts";
 import { projectColor, type RecentProject } from "./recent-projects.ts";
@@ -54,6 +55,7 @@ export type SessionIndexRecord = {
   title: string;
   projectPath?: string | null;
   memoryProjectId?: string;
+  projectName?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -113,6 +115,32 @@ export function sessionMatchesQuery(
     session.title.toLocaleLowerCase().includes(normalizedQuery) ||
     session.id.toLocaleLowerCase().includes(normalizedQuery)
   );
+}
+
+/** Sessions whose saved owner is absent have navigation, but no project actions. */
+export function historicalSessionGroups(
+  sessions: readonly SessionIndexRecord[],
+  projects: readonly Pick<ProjectIndexItem, "memoryProject">[],
+  query: string,
+) {
+  const owners = new Set(projects.map((project) => project.memoryProject?.id));
+  const groups = new Map<string, SessionIndexRecord[]>();
+  const search = query.trim().toLocaleLowerCase();
+  for (const session of sessions) {
+    const id = session.memoryProjectId;
+    if (!id || owners.has(id)) continue;
+    const group = groups.get(id) ?? [];
+    group.push(session);
+    groups.set(id, group);
+  }
+  return [...groups].flatMap(([id, group]) => {
+    group.sort((a, b) => sessionTimestamp(b.updatedAt) - sessionTimestamp(a.updatedAt));
+    const name = sessionProjectDisplayName({ projectName: group[0].projectName, projectPath: group[0].projectPath ?? undefined }) || id;
+    const matchesGroup = [id, name].some((label) => label.toLocaleLowerCase().includes(search));
+    const matches = matchesGroup ? group : group.filter((session) => sessionMatchesQuery(session, search)
+      || session.projectPath?.toLocaleLowerCase().includes(search));
+    return matches.length ? [{ id, name, sessions: matches }] : [];
+  });
 }
 
 export function sessionMatchesIndexProject(

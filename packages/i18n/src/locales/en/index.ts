@@ -2193,6 +2193,7 @@ sklm: {
     resultCount_other: "{{count}} of {{total}} projects",
     groupPinned: "Pinned",
     groupProjects: "All projects",
+    historicalSessions: "Past project conversations",
     groupArchived: "Archived",
     sortBy: "Sort projects",
     sortRecent: "Recent",

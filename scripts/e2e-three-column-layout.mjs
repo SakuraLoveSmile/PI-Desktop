@@ -20,6 +20,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,6 +156,15 @@ async function seedSidebarProjects(hostBinary, dataDir, tempDirs) {
     }
     await importRow("e2e-fold-beta-0", betaRows[0][0], beta, betaRows[0][1]);
     await importRow("e2e-old-checkout", "Historical checkout task", legacy, Date.now() - 30 * 86400_000);
+    await importRow("e2e-former-owner", "Earlier repository task", legacy, Date.now() - 31 * 86400_000);
+    // Upgrade fixture: a saved session binding whose repository is no longer listed.
+    const fixtureDb = new DatabaseSync(join(dataDir, "pi.sqlite"));
+    try {
+      fixtureDb.prepare("INSERT INTO kv(ns,key,value_json,updated_at) VALUES(?,?,?,?)")
+        .run("projectMemorySessions/v1", "e2e-former-owner", JSON.stringify("former-owner"), 1);
+    } finally {
+      fixtureDb.close();
+    }
     await importRow("e2e-state-standalone", "standalone state probe", null, Date.now());
     for (const [index, [title, updatedMs]] of standaloneRows.entries()) {
       await importRow(`e2e-standalone-${index}`, title, null, updatedMs);
@@ -379,6 +389,20 @@ async function checkLegacyProjectRecovery(cdp, path) {
     await waitFor(() => cdp.evaluate(`!!document.querySelector(${projectRow})`), "checkout in Project archive");
     await cdp.evaluate(`document.querySelector(${projectRow}).click()`);
   };
+  await cdp.evaluate('window.__PI_DESKTOP__.setSettingsTab("projects")');
+  const history = '[data-history-project="former-owner"]';
+  await waitFor(() => cdp.evaluate(`!!document.querySelector(${JSON.stringify(history)})`), "former repository history");
+  await cdp.evaluate(`document.querySelector('${history} summary').click()`);
+  check(await cdp.evaluate(`document.querySelector('${history}').querySelectorAll('button').length === 1`),
+    "the historical owner offers only its conversation");
+  await cdp.evaluate(`document.querySelector('${history} button').click()`);
+  const historyRow = '[data-sidebar-session-row="e2e-former-owner"].active';
+  await waitFor(() => cdp.evaluate(`!!document.querySelector(${JSON.stringify(historyRow)})`), "former owner's selected task");
+  check(await cdp.evaluate(`!document.querySelector('${historyRow}').closest('[data-sidebar-project-group]')`),
+    "the selected historical task is not attached to the current path owner");
+  await cdp.evaluate('window.__PI_DESKTOP__.selectSession("e2e-state-standalone")');
+  check(await cdp.evaluate(`!document.querySelector('[data-sidebar-session-row="e2e-former-owner"]')`),
+    "leaving a historical owner hides its temporary sidebar entry");
   await visitArchive();
   const historicalTask = '.projects-detail-task[title^="Historical checkout task"]';
   await waitFor(() => cdp.evaluate(`!!document.querySelector(${JSON.stringify(historicalTask)})`),

@@ -1990,6 +1990,7 @@ sklm: {
     resultCount_other: "{{total}} 個專案中的 {{count}} 個",
     groupPinned: "已置頂",
     groupProjects: "全部專案",
+    historicalSessions: "歷史專案對話",
     groupArchived: "已歸檔",
     sortBy: "專案排序",
     sortRecent: "最近",

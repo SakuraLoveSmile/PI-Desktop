@@ -32,6 +32,32 @@ existing owners. No database migration or data cleanup is involved.
 - The desktop renderer built and typechecked. The focused sidebar, project, session refresh and navigation suites passed all 262 tests. Style tokens, scenario index, source-test quality, agent policy and documentation checks passed.
 - Electron Project Edit passed the existing folder-edit journey against its IPC fixture. The three-column Electron suite used the real renderer, local Host, throwaway profile, synthetic sessions and test directories. All 219 checks passed, including one empty named project spanning two non-Git directories, default visibility for an old checkout, reading its historical conversation, switching away, and explicitly reopening across reload.
 
+## PR 119 review fixes
+
+- The regression suite initially reproduced a hidden secondary root becoming
+  active, a close that could not handle both roots, missing historical owners,
+  and loss of visibility after restoring an archived legacy tab.
+- Close and archive use the checkouts held by the sidebar row in Settings and
+  the sidebar. Navigation selects one remaining visible checkout, or clears the
+  workspace. A newer navigation cancels an outstanding close.
+- A saved memory identity without a current Host project has a searchable
+  conversation-only section. Selecting a task temporarily shows that session.
+  The stored source path, session binding, and Host action scopes are preserved.
+- Explicit restoration and new imports retain archived legacy tabs. An import
+  restores the open roots of the matching row, including when only its secondary
+  root received a session. Old identities at reused paths stay separate.
+
+### Review validation
+
+On the refreshed candidate based on `a5bdba7b3`, all 270 focused desktop
+tests and all 32 locale tests passed. The desktop renderer typechecked and
+built. The real Electron layout suite passed 222/222 checks against the local
+Host in a disposable profile, including a fixture with a saved session binding
+and no live owner. The Electron project editor suite exercised archive/restore
+through the secondary folder, close with both folders open, and the existing
+edit journey against its IPC fixture. Architecture, style, agent policy,
+source-test quality, scenario index, documentation and whitespace checks passed.
+
 ## Delivery
 
 The user requested a pull request targeting `main`. The task checkout stays
