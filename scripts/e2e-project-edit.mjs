@@ -44,7 +44,7 @@ await writeFile(join(temp, "main.cjs"), `
 const {app,BrowserWindow,ipcMain}=require('electron');
 const path=require('node:path');
 app.setPath('userData',path.join(__dirname,'profile'));
-let group={id:'website',name:'Website',primaryPath:'/fixture/website',lastOpenedAt:1,pinned:false,
+let group={id:'website',name:'Website',legacy:false,primaryPath:'/fixture/website',lastOpenedAt:1,pinned:false,
  roots:[{path:'/fixture/website',name:'website',position:0},{path:'/fixture/assets',name:'assets',position:1}]};
 ipcMain.handle('pi-desktop/project-group/list',()=>({ok:true,data:{groups:[group]}}));
 ipcMain.handle('pi-desktop/project-group/update',(_event,input)=>{

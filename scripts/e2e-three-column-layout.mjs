@@ -20,6 +20,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,7 +92,9 @@ async function seedSidebarProjects(hostBinary, dataDir, tempDirs) {
   const beta = join(projectRoot, "beta");
   const gamma = join(projectRoot, "gamma");
   const delta = join(projectRoot, "delta");
-  for (const dir of [alpha, beta, gamma, delta]) mkdirSync(dir, { recursive: true });
+  const assets = join(projectRoot, "assets");
+  const legacy = join(projectRoot, "release-verify-old");
+  for (const dir of [alpha, beta, gamma, delta, assets, legacy]) mkdirSync(dir, { recursive: true });
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -123,6 +126,7 @@ async function seedSidebarProjects(hostBinary, dataDir, tempDirs) {
   const host = new Host(hostBinary, dataDir);
   try {
     await host.start();
+    await host.call("project.group.create", { name: "Gamma workspace", folders: [gamma, assets] });
     await host.call("workspace.set", { path: alpha });
     const importRow = async (id, title, projectPath, updatedMs) => {
       const result = await host.call("session.import", {
@@ -151,6 +155,16 @@ async function seedSidebarProjects(hostBinary, dataDir, tempDirs) {
       alphaSessionIds.push(id);
     }
     await importRow("e2e-fold-beta-0", betaRows[0][0], beta, betaRows[0][1]);
+    await importRow("e2e-old-checkout", "Historical checkout task", legacy, Date.now() - 30 * 86400_000);
+    await importRow("e2e-former-owner", "Earlier repository task", legacy, Date.now() - 31 * 86400_000);
+    // Upgrade fixture: a saved session binding whose repository is no longer listed.
+    const fixtureDb = new DatabaseSync(join(dataDir, "pi.sqlite"));
+    try {
+      fixtureDb.prepare("INSERT INTO kv(ns,key,value_json,updated_at) VALUES(?,?,?,?)")
+        .run("projectMemorySessions/v1", "e2e-former-owner", JSON.stringify("former-owner"), 1);
+    } finally {
+      fixtureDb.close();
+    }
     await importRow("e2e-state-standalone", "standalone state probe", null, Date.now());
     for (const [index, [title, updatedMs]] of standaloneRows.entries()) {
       await importRow(`e2e-standalone-${index}`, title, null, updatedMs);
@@ -172,6 +186,8 @@ async function seedSidebarProjects(hostBinary, dataDir, tempDirs) {
       alpha: canonical("e2e-fold-alpha-0"),
       beta: canonical("e2e-fold-beta-0"),
       gamma,
+      assets,
+      legacy: canonical("e2e-old-checkout"),
       delta: canonical("e2e-fold-delta-0"),
     };
     if (!paths.alpha || !paths.beta || !paths.delta) {
@@ -362,6 +378,49 @@ let activeCdp = null;
 function check(ok, label, detail = "") {
   results.push({ ok, label, detail });
   console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail ? ` — ${detail}` : ""}`);
+}
+
+async function checkLegacyProjectRecovery(cdp, path) {
+  const selector = (prefix) => JSON.stringify(prefix + JSON.stringify(path) + "]");
+  const projectRow = selector(".projects-row[title=");
+  const sidebarRow = selector("[data-sidebar-project-group=");
+  const visitArchive = async () => {
+    await cdp.evaluate('window.__PI_DESKTOP__.setSettingsTab("projects")');
+    await waitFor(() => cdp.evaluate(`!!document.querySelector(${projectRow})`), "checkout in Project archive");
+    await cdp.evaluate(`document.querySelector(${projectRow}).click()`);
+  };
+  await cdp.evaluate('window.__PI_DESKTOP__.setSettingsTab("projects")');
+  const history = '[data-history-project="former-owner"]';
+  await waitFor(() => cdp.evaluate(`!!document.querySelector(${JSON.stringify(history)})`), "former repository history");
+  await cdp.evaluate(`document.querySelector('${history} summary').click()`);
+  check(await cdp.evaluate(`document.querySelector('${history}').querySelectorAll('button').length === 1`),
+    "the historical owner offers only its conversation");
+  await cdp.evaluate(`document.querySelector('${history} button').click()`);
+  const historyRow = '[data-sidebar-session-row="e2e-former-owner"].active';
+  await waitFor(() => cdp.evaluate(`!!document.querySelector(${JSON.stringify(historyRow)})`), "former owner's selected task");
+  check(await cdp.evaluate(`!document.querySelector('${historyRow}').closest('[data-sidebar-project-group]')`),
+    "the selected historical task is not attached to the current path owner");
+  await cdp.evaluate('window.__PI_DESKTOP__.selectSession("e2e-state-standalone")');
+  check(await cdp.evaluate(`!document.querySelector('[data-sidebar-session-row="e2e-former-owner"]')`),
+    "leaving a historical owner hides its temporary sidebar entry");
+  await visitArchive();
+  const historicalTask = '.projects-detail-task[title^="Historical checkout task"]';
+  await waitFor(() => cdp.evaluate(`!!document.querySelector(${JSON.stringify(historicalTask)})`),
+    "historical conversation in checkout details");
+  await cdp.evaluate(`document.querySelector(${JSON.stringify(historicalTask)}).click()`);
+  await waitFor(() => cdp.evaluate(`!!document.querySelector('[data-sidebar-session-row="e2e-old-checkout"].active')`),
+    "historical conversation selected");
+  await cdp.evaluate('window.__PI_DESKTOP__.selectSession("e2e-state-standalone")');
+  check(await cdp.evaluate(`!document.querySelector(${sidebarRow})`),
+    "visiting the historical conversation does not retain its folder");
+  await visitArchive();
+  await cdp.evaluate(`document.querySelector(${projectRow}).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
+  await waitFor(() => cdp.evaluate(`!document.querySelector(".settings-shell") && !!document.querySelector(${sidebarRow})`),
+    "explicitly reopened project appears in sidebar");
+  await cdp.send("Page.reload");
+  await waitFor(() => cdp.evaluate(`!!document.querySelector(${sidebarRow}) && !document.querySelector(".startup-splash")`),
+    "explicitly opened checkout restored after reload");
+  check(await cdp.evaluate(`!!document.querySelector(${sidebarRow})`), "explicitly opening a checkout retains it across reload");
 }
 
 async function main() {
@@ -1532,14 +1591,14 @@ async function main() {
         sidebarSeed.pinnedSessionIds.map((id) => [id, { pinned: true }]),
       ),
       projectMeta: {
-        [sidebarSeed.paths.alpha]: { order: 0 },
-        [sidebarSeed.paths.beta]: { order: 1 },
+        [sidebarSeed.paths.alpha]: { order: 0, explicitlyOpened: true },
+        [sidebarSeed.paths.beta]: { order: 1, explicitlyOpened: true },
         [sidebarSeed.paths.gamma]: { order: 2 },
-        [sidebarSeed.paths.delta]: { order: 3 },
+        [sidebarSeed.paths.delta]: { order: 3, explicitlyOpened: true },
       },
       projectSort: "manual",
       sessionView: { sort: "recent", archived: false },
-      openProjectPaths: sidebarSeed.keys,
+      openProjectPaths: [...sidebarSeed.keys, sidebarSeed.paths.legacy, sidebarSeed.paths.assets],
     };
     await cdp.evaluate(
       `window.localStorage.setItem("pi.desktop.sidebarPreferences", ${JSON.stringify(JSON.stringify(sidebarPreferences))})`,
@@ -1577,6 +1636,12 @@ async function main() {
       "the seeded project groups are back after a renderer reload",
       JSON.stringify(reloadState),
     );
+    const gammaHeader = groupSelector(sidebarSeed.paths.gamma) + " .sidebar-session-group-title";
+    check(!reloadedKeys.includes(sidebarSeed.paths.assets) &&
+      await cdp.evaluate(`document.querySelector(${JSON.stringify(gammaHeader)})?.textContent.includes("Gamma workspace")`),
+      "two retained folders of an empty named project share its single sidebar row");
+    check(!reloadedKeys.includes(sidebarSeed.paths.legacy),
+      "a retained legacy checkout with history stays off the sidebar after reload");
     if (reloadState?.sidebar === false) {
       await clickSidebarToggle();
     }
@@ -1890,6 +1955,8 @@ async function main() {
 
     await checkSidebarRowStates({ cdp: recoveryCdp, check, waitFor, seed: sidebarSeed });
     await checkSidebarNavAndScroll({ cdp: recoveryCdp, check, waitFor, seed: sidebarSeed });
+
+    await checkLegacyProjectRecovery(recoveryCdp, sidebarSeed.paths.legacy);
 
     const failed = results.filter((entry) => !entry.ok);
     console.log(

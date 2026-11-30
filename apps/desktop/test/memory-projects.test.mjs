@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSidebarMemoryProjects, collapseMemoryProjectGroups, memoryProjectForPath } from "../src/lib/memory-projects.ts";
+import { buildSidebarMemoryProjects, collapseMemoryProjectGroups, memoryProjectForPath, retainedSidebarPaths } from "../src/lib/memory-projects.ts";
+
+import { visibleSidebarProjects } from "../src/lib/sidebar-session-groups.ts";
+import { buildProjectIndex, relatedProjectSessions } from "../src/lib/project-archive.ts";
 
 const memoryProject = { id: "music", name: "Music", primaryPath: "/repos/music",
   paths: ["/repos/music", "/worktrees/music/review", "/pool/music/slot-3"] };
@@ -155,4 +158,34 @@ test("a shared project keeps its host-verified name when a removed checkout's ta
   assert.equal(entries[0].name, "MediaPlayer",
     "one removed checkout's stored project name must not rename the shared row");
   assert.deepEqual(entries[0].sessions.map((session) => session.id), ["planned-task"]);
+});
+
+test("only owned or deliberately opened projects survive in the default sidebar", () => {
+  const retained = ["/old/release-verify-1", "/old/plan", "/old/run", "/another/run", "/manual/plan", "/new"];
+  const legacy = retained.map((path) => ({ id: "legacy:" + path, legacy: true, primaryPath: path,
+    name: path.split("/").at(-1), roots: [{ path, position: 0, name: path.split("/").at(-1) }] }));
+  const history = { ...sessions[0], id: "past", projectPath: "/old/run" };
+  const args = { groups: [...legacy.slice(0, -1), { ...legacy.at(-1), id: "new", legacy: false }],
+    openPaths: retained, workspaces: [], sessions: [history], activePath: "/old/plan",
+    projectMeta: { "/manual/plan": { explicitlyOpened: true } } };
+  const rows = buildSidebarMemoryProjects(args);
+  const visible = (options) => visibleSidebarProjects(rows, { showArchived: false, ...options }).map(row => row.path);
+  assert.deepEqual(visible(), ["/manual/plan", "/new"]);
+  assert.deepEqual(retainedSidebarPaths(retained, args.groups, args.projectMeta), visible());
+  assert.deepEqual(visible({ showArchived: true }), ["/manual/plan", "/new"]);
+  assert.deepEqual(visible({ displayedSessionId: history.id, displayedProjectPath: history.projectPath }),
+    ["/old/run", "/manual/plan", "/new"]);
+  const index = buildProjectIndex({ durableProjects: args.groups, recents: [], sessionProjects: [], projectMeta: {} });
+  assert.deepEqual(relatedProjectSessions([history], index.find(project => project.path === "/old/run")), [history]);
+});
+
+test("an explicit folder group owns its secondary roots when Git metadata is unavailable", () => {
+  const roots = ["/website", "/assets"].map((path, position) => ({ path, position, name: path.slice(1) }));
+  const group = { id: "group", name: "Website design", primaryPath: roots[0].path, roots, legacy: false };
+  const task = { ...sessions[0], projectPath: "/assets", projectName: "assets" };
+  const rows = buildSidebarMemoryProjects({ groups: [group], openPaths: ["/assets", "/website"],
+    activePath: "/assets", projectMeta: {}, workspaces: [], sessions: [task] });
+  assert.deepEqual(rows.map(row => [row.name, row.path, row.actionPath, row.sessions.map(s => s.id)]),
+    [["Website design", "/website", "/website", [task.id]]]);
+  assert.equal(task.projectPath, "/assets");
 });

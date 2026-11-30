@@ -1901,6 +1901,7 @@ export const ptBR = {
     resultCount_other: "{{count}} de {{total}} projetos",
     groupPinned: "Fixados",
     groupProjects: "Todos os projetos",
+    historicalSessions: "Conversas de projetos anteriores",
     groupArchived: "Arquivados",
     sortBy: "Ordenar projetos",
     sortRecent: "Mais recentes",

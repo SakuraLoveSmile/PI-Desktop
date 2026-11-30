@@ -261,7 +261,6 @@ export function Sidebar({
   const forkSessionAction = useAppStore((s) => s.forkSession);
   const openProject = useAppStore((s) => s.openProject);
   const refreshProject = useAppStore((s) => s.refreshProject);
-  const clearProject = useAppStore((s) => s.clearProject);
   const activateProject = useAppStore((s) => s.activateProject);
   const closeProjectAction = useAppStore((s) => s.closeProject);
   const renameProject = useAppStore((s) => s.renameProject);
@@ -277,7 +276,7 @@ export function Sidebar({
   const setSessionArchiveVisibility = useAppStore((s) => s.setSessionArchiveVisibility);
   const toggleProjectPinned = useAppStore((s) => s.toggleProjectPinned);
   const archiveProjectAction = useAppStore((s) => s.archiveProject);
-  const restoreProject = useAppStore((s) => s.restoreProject);
+  const restoreProjects = useAppStore((s) => s.restoreProjects);
   const setProjectCollapsed = useAppStore((s) => s.setProjectCollapsed);
   const setProjectSort = useAppStore((s) => s.setProjectSort);
   const reorderProjects = useAppStore((s) => s.reorderProjects);
@@ -734,10 +733,9 @@ export function Sidebar({
   const { groups: memoryGroups, refresh: refreshMemoryGroups } = useProjectMemoryGroups(
     JSON.stringify([openProjectPaths, workspace?.path, selectedSessionId, sessions.map((session) => session.id)]),
   );
-  const displayedSessionProjectPath = useMemo(() => {
-    const displayed = sessions.find((session) => session.id === selectedSessionId);
-    return normalizeProjectPath(displayed?.projectPath);
-  }, [sessions, selectedSessionId]);
+  const displayedSession = sessions.find((session) => session.id === selectedSessionId);
+  const displayedSessionProjectPath = displayedSession?.memoryProjectId
+    ? null : normalizeProjectPath(displayedSession?.projectPath);
   const projectEntries = useMemo(() => {
     const result = visibleSidebarProjects(
       buildSidebarMemoryProjects({ groups: memoryGroups, openPaths: openProjectPaths,
@@ -791,6 +789,7 @@ export function Sidebar({
     projectMeta,
     showArchived,
     displayedSessionProjectPath,
+    selectedSessionId,
     displayProjectSort,
     sessionMeta,
     compareSessions,
@@ -799,6 +798,10 @@ export function Sidebar({
 
   const projectEntriesBySession = useMemo(() => new Map(projectEntries.flatMap((entry) =>
     entry.sessions.map((session) => [session.id, entry] as const))), [projectEntries]);
+
+  const historicalSession = displayedSession?.memoryProjectId && !projectEntriesBySession.has(displayedSession.id)
+    && filtered.includes(displayedSession) && !pinnedSessionIds.has(displayedSession.id)
+    ? displayedSession : undefined;
 
   projectEntriesRef.current = projectEntries;
 
@@ -1028,10 +1031,11 @@ export function Sidebar({
         if (!pinnedSessionIds.has(s.id)) ids.push(s.id);
       }
     }
+    if (historicalSession) ids.push(historicalSession.id);
     // Then temporary (standalone) sessions
     for (const s of temporarySessionHistory) ids.push(s.id);
     return ids;
-  }, [pinnedSessionGroups, projectEntries, pinnedSessionIds, temporarySessionHistory]);
+  }, [pinnedSessionGroups, projectEntries, pinnedSessionIds, temporarySessionHistory, historicalSession]);
 
   /** Handle multi-select click on a session row. Returns true if the click was consumed by multi-select. */
   const handleMultiSelectClick = (event: React.MouseEvent, sessionId: string): boolean => {
@@ -1590,40 +1594,10 @@ export function Sidebar({
   };
 
   const archiveProject = async (entry: ProjectEntry) => {
-    const archived = Boolean(entry.meta.archived);
-    const wasActive = entry.active;
-    const next = !archived
-      ? projectEntries.find(
-          (candidate) =>
-            candidate.key !== entry.key && !candidate.meta.archived,
-        )
-      : undefined;
+    closeMenus();
     try {
-      closeMenus();
-      // A grouped row hides while any checkout it holds open is archived, so
-      // restore clears each archived open checkout instead of only the one the
-      // row last represented.
-      if (archived) {
-        const restored = new Set<string>();
-        for (const path of [...entry.paths, entry.actionPath]) {
-          const key = normalizeProjectPath(path);
-          if (!key || restored.has(key) || !projectMeta[key]?.archived) continue;
-          if (!openProjectPaths.some((open) => normalizeProjectPath(open) === key)) continue;
-          restored.add(key);
-          restoreProject(path);
-        }
-        return;
-      }
-      // Move the visible context before hiding the active project. This
-      // prevents an archived, invisible project from remaining active.
-      if (wasActive) {
-        if (next) {
-          if (!(await selectProject(next.actionPath))) return;
-        } else {
-          await clearProject();
-        }
-      }
-      archiveProjectAction(entry.actionPath);
+      if (entry.meta.archived) restoreProjects(entry.openPaths);
+      else await archiveProjectAction(entry.openPaths);
     } catch (error) {
       reportError(error);
     }
@@ -1632,9 +1606,7 @@ export function Sidebar({
   const closeProject = async (entry: ProjectEntry) => {
     closeMenus();
     try {
-      const members = openProjectPaths.filter((path) =>
-        entry.paths.some((candidate) => normalizeProjectPath(candidate) === path));
-      for (const path of members.length ? members : [entry.path]) await closeProjectAction(path);
+      await closeProjectAction(entry.openPaths);
     } catch (error) {
       reportError(error);
     }
@@ -2783,7 +2755,14 @@ export function Sidebar({
             onDragLeave={onProjectsAreaDragLeave}
             onDrop={onProjectsAreaDrop}
           >
-            {projectEntries.length > 0 ? projectEntries.map(renderProjectGroup) : (
+            {projectEntries.map(renderProjectGroup)}
+            {historicalSession && (
+              <section className="sidebar-session-group" aria-label={t("project.historicalSessions")}>
+                <div className="sidebar-list-label">{t("project.historicalSessions")}</div>
+                {renderSessionRows([historicalSession])}
+              </section>
+            )}
+            {projectEntries.length === 0 && !historicalSession && (
               <section className="sidebar-session-group" aria-labelledby="sidebar-project-group-label">
                 <div className="sidebar-session-group-header">
                   <button type="button" id="sidebar-project-group-label" className="sidebar-session-group-title" onClick={() => void openProjectPicker()}>

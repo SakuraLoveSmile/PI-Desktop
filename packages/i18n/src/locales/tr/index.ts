@@ -1951,6 +1951,7 @@ sklm: {
     resultCount_other: "{{total}} projeden {{count}}",
     groupPinned: "Sabitlenen",
     groupProjects: "Tüm projeler",
+    historicalSessions: "Geçmiş proje konuşmaları",
     groupArchived: "Arşivlenen",
     sortBy: "Projeleri sırala",
     sortRecent: "Son",

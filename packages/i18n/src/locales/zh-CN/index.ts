@@ -2154,6 +2154,7 @@ sklm: {
     resultCount_other: "{{total}} 个项目中的 {{count}} 个",
     groupPinned: "已置顶",
     groupProjects: "全部项目",
+    historicalSessions: "历史项目对话",
     groupArchived: "已归档",
     sortBy: "项目排序",
     sortRecent: "最近",

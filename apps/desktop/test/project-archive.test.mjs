@@ -216,3 +216,25 @@ test("reused checkout paths do not move historical tasks into another memory pro
   assert.equal(sessionMatchesProjectRoots(oldTask, oldProject.roots.map((root) => root.path)), false);
   assert.equal(sessionMatchesProjectRoots(oldTask, newProject.roots.map((root) => root.path)), true);
 });
+
+test("session activity updates the verified archive owner after a checkout is reused", async () => {
+  const { collectSessionProjects } = await import("../src/lib/session-projects.ts");
+  const session = { projectPath: "/slot", updatedAt: "2026-01-02", projectName: "Work" };
+  const owners = [{ primaryPath: "/known", memoryProject: { id: "known" } }];
+  const seeds = collectSessionProjects(["known", "former"].map((id) => ({ ...session, memoryProjectId: id })), owners);
+  assert.deepEqual(seeds, [{ path: "/known", name: "Work", updatedAt: Date.parse(session.updatedAt) }]);
+});
+
+test("unavailable repository histories are searchable by session and stay separate at a reused path", async () => {
+  const { historicalSessionGroups } = await import("../src/lib/project-archive.ts");
+  const session = { projectPath: "/pool/run", title: "Investigation", createdAt: "2026-01-01", updatedAt: "2026-01-02" };
+  const records = ["former", "older", "current"].map((id) => ({ ...session, id, memoryProjectId: id }));
+  const owners = [{ memoryProject: { id: "current" } }];
+  const ids = (groups) => groups.map((group) => [group.id, group.sessions.map((item) => item.id)]);
+  assert.deepEqual(ids(historicalSessionGroups(records, owners, "investigation")), [
+    ["former", ["former"]], ["older", ["older"]],
+  ]);
+  assert.deepEqual(ids(historicalSessionGroups(records, owners, "older")), [["older", ["older"]]]);
+  assert.deepEqual(historicalSessionGroups(records, owners, "absent"), []);
+  assert.equal(historicalSessionGroups(records, [], "").length, 3);
+});

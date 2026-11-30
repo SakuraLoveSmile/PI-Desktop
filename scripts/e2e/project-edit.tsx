@@ -15,7 +15,7 @@ await i18n.init({ lng: "en", resources: { en: { translation: en } }, initImmedia
 useAppStore.setState({
   sessions: [],
   workspace: null,
-  openProjectPaths: ["/fixture/website"],
+  openProjectPaths: ["/fixture/assets"],
   projectMeta: {},
   runningSessions: { background: true },
 });
@@ -76,6 +76,25 @@ async function openEditor() {
 }
 
 globalThis.projectEditProbe = async () => {
+  const openMenu = async () => {
+    const row = await until(() => document.querySelector<HTMLButtonElement>('.projects-row[title="/fixture/website"]'), "Website row");
+    if (row.getAttribute("aria-expanded") !== "true") row.click();
+    await click("Open actions for Website");
+  };
+  async function action(name: string) {
+    await openMenu();
+    (await until(() => document.querySelector<HTMLButtonElement>(`.projects-menu [data-action="${name}"]`), name)).click();
+  }
+  await action("toggle-project-archive");
+  await until(() => useAppStore.getState().projectMeta["/fixture/assets"]?.archived === true, "secondary folder archived");
+  await until(() => document.querySelector(".projects-row-block.archived"), "archive badge on project row");
+  await action("toggle-project-archive");
+  await until(() => useAppStore.getState().projectMeta["/fixture/assets"]?.archived === false, "secondary folder restored");
+  useAppStore.setState({ openProjectPaths: ["/fixture/assets", "/fixture/website"] });
+  await action("close-project");
+  await until(() => useAppStore.getState().openProjectPaths.length === 0, "both project folders closed");
+  const expanded = document.querySelector<HTMLButtonElement>('.projects-row[aria-expanded="true"]');
+  expanded?.click();
   await openEditor();
   inputName("Website redesign");
   await click("Remove folder: assets");

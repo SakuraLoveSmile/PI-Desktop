@@ -288,7 +288,7 @@ export type AppState = {
   refreshProject: (path: string) => Promise<ProjectWorkspace | null>;
   activateProject: (
     path: string,
-    opts?: NavigationOptions,
+    opts?: NavigationOptions & { retainInSidebar?: boolean },
   ) => Promise<ProjectWorkspace | null>;
   openProjectPath: (path: string) => Promise<ProjectWorkspace | null>;
   switchProjectPath: (path: string) => Promise<ProjectWorkspace | null>;
@@ -320,10 +320,10 @@ export type AppState = {
   toggleProjectArchived: (path: string) => void;
   restoreProject: (path: string) => void;
   restoreProjects: (paths: string[]) => void;
-  archiveProject: (path: string) => void;
+  archiveProject: (paths: string | string[]) => Promise<boolean>;
   setProjectCollapsed: (path: string, collapsed?: boolean) => void;
   toggleProjectCollapsed: (path: string) => void;
-  closeProject: (path: string) => Promise<void>;
+  closeProject: (paths: string | string[]) => Promise<boolean>;
   setProjectSort: (sort: ProjectSort) => void;
   reorderProjects: (paths: string[]) => void;
   getVisibleSessions: (options?: {

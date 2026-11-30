@@ -358,7 +358,7 @@ test("persists retained project paths and per-project collapse state", () => {
     saveSidebarPreferences({
       sessionMeta: {},
       projectMeta: {
-        "/work/a": { collapsed: true, order: 2 },
+        "/work/a": { collapsed: true, order: 2, explicitlyOpened: true },
         "/work/b": { pinned: true, order: 1 },
       },
       projectSort: "name",
@@ -369,6 +369,8 @@ test("persists retained project paths and per-project collapse state", () => {
     const loaded = loadSidebarPreferences();
     assert.deepEqual(loaded.openProjectPaths, ["/work/a/", "/work/b"]);
     assert.equal(projectIsCollapsed("/work/a", loaded.projectMeta), true);
+    assert.equal(loaded.projectMeta["/work/a"].explicitlyOpened, true);
+    assert.equal(loaded.projectMeta["/work/b"].explicitlyOpened, undefined);
     assert.equal(loaded.projectMeta["/work/a"].order, 2);
     assert.equal(loaded.projectMeta["/work/b"].order, 1);
     assert.equal(loaded.projectSort, "name");

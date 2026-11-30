@@ -4192,7 +4192,9 @@ workflow. They are not gates or promised outputs of the current Release run.
   9) Delete a disposable conversation through the distinct Delete action.
   10) Archive the primary checkout of the shared-memory project, then open a
   worktree of the same project through the picker or an external dispatch and
-  inspect its sidebar row.
+  inspect its sidebar row. 11) In Settings, archive and restore a named
+  two-folder project with only its secondary folder open. Open both folders
+  and close the project from Settings. Confirm both tabs close together.
 - **Expected**: Section create and sort controls are visually quiet at rest and
   reveal on toolbar hover or keyboard focus; project `+` and overflow actions
   follow the same rule without shifting labels. Sort precedes New Chat in the
@@ -15333,7 +15335,8 @@ plugin-form fixtures in an isolated temporary directory at runtime.
 - **Preconditions**: A durable project has been archived in the renderer
   sidebar preferences and is hidden from the default sidebar. A core import
   candidate has that project's path, and a test plugin can import a session
-  with an explicit host project id.
+  with an explicit host project id. Repeat with an older retained folder
+  whose sole preference is its archived flag.
 - **Steps**:
   1. Open Settings → Project archive and confirm the archived project remains
      available there while the default sidebar omits it.
@@ -15405,6 +15408,17 @@ plugin-form fixtures in an isolated temporary directory at runtime.
      measure both titlebar actions and compare their rest/hover styling with the
      shared work-panel toggle. Reopen the sidebar, collapse it again, and use
      New Task to return to an editable chat composer on each route.
+  7. Restore explicitly opened projects (including an empty one) alongside an
+     old checkout with history and no owner or explicit-open preference.
+     Keep both folders of a named empty project open and verify it has one
+     sidebar row bearing the project name. Verify the old checkout stays off the sidebar. Open its conversation from
+     Settings → Project archive, switch to Temporary, then explicitly open
+     the checkout as a project and reload. The conversation opens in its
+     original folder, the temporary reveal ends on switch, and the explicit
+     project row survives reload. Also open a conversation whose saved repository
+     identity no longer has a Host project row. Its historical group offers only
+     conversation navigation. Selecting it reveals the session outside the live
+     project rows until the user switches away. Acceptance C covers session switching.
 - **Expected**: The ordinary `.main-titlebar` actions (without a preview chrome
   ancestor) render as centered 28px square targets, with the shared transparent
   rest surface, secondary ink, radius, and semantic hover wash/primary ink.

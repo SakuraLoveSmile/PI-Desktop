@@ -133,6 +133,8 @@ function sessionHarness(t, initialSessions) {
   const restoredPaths = [];
   let state = {
     sessions: initialSessions,
+    projectMeta: {},
+    openProjectPaths: [],
     sessionMeta: {},
     activeSessionId: "parent",
     workspace: { path: "/parent-project" },
@@ -244,4 +246,22 @@ test("failed imports leave session and archive state intact and can retry", asyn
   await retry;
   assert.deepEqual(harness.restoredPaths, [["/imported"]]);
   assert.equal(harness.commits.length, 1);
+});
+
+test("an import reveals the archived roots of its row and skips a former owner at the same path", async (t) => {
+  const harness = sessionHarness(t, []);
+  const roots = ["/www", "/assets"].map((path, position) => ({ path, name: path.slice(1), position }));
+  const group = { id: "site", name: "Website", primaryPath: "/www", roots, legacy: false };
+  harness.updateState({ projectMeta: { "/www": { archived: true }, "/assets": { archived: true } },
+    openProjectPaths: ["/www", "/assets"] });
+  t.mock.method(api, "listProjectGroups", async () => ({ groups: [group] }));
+  const old = { ...session("old", "/assets"), memoryProjectId: "former" };
+  const first = harness.refresh({ revealImportedProjects: true });
+  harness.host.requests[0].resolve({ sessions: [old] });
+  await first;
+  assert.deepEqual(harness.restoredPaths, [[]]);
+  const second = harness.refresh({ revealImportedProjects: true });
+  harness.host.requests[1].resolve({ sessions: [old, session("current", "/assets")] });
+  await second;
+  assert.deepEqual(new Set(harness.restoredPaths[1]), new Set(["/www", "/assets"]));
 });

@@ -1,6 +1,7 @@
 import i18n from "i18next";
 import type { ProjectWorkspace } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
+import { retainedSidebarPaths } from "../../lib/memory-projects";
 import {
   rememberProject,
   removeRecentProject,
@@ -46,7 +47,6 @@ export type ProjectSliceDependencies = StoreAccess & {
     projectMeta: Record<string, ProjectMeta>,
   ) => ProjectWorkspace;
   promoteProjectPath: (paths: string[], path: string) => string[];
-  removeProjectPath: (paths: string[], path: string) => string[];
   upsertWorkspace: (
     projects: ProjectWorkspace[],
     workspace: ProjectWorkspace,
@@ -228,7 +228,6 @@ export function createProjectSlice({
   withoutRecordKey,
   withProjectDisplayName,
   promoteProjectPath,
-  removeProjectPath,
   upsertWorkspace,
   persistCurrentSidebar,
 }: ProjectSliceDependencies): Pick<
@@ -271,6 +270,47 @@ export function createProjectSlice({
   | "getVisibleSessions"
   | "getSortedProjects"
 > {
+  // Closing and archiving operate on the checkouts held by one display row.
+  // Resolve the next workspace once, before changing any tab or preference.
+  async function updateProjectRow(target: string | string[], action: "close" | "archive") {
+    const paths = Array.isArray(target) ? target : [target];
+    const keys = new Set(paths.map(normalizeProjectPath).filter((key): key is string => !!key));
+    if (!keys.size) return false;
+    const keepsPath = (path?: string) => !keys.has(normalizeProjectPath(path) ?? "");
+    const state = get();
+    const intent = runtime.beginNavigationIntent();
+    if (!keepsPath(state.activeProjectPath)) {
+      const remaining = state.openProjectPaths.filter(keepsPath);
+      const groups = remaining.length ? await api.listProjectGroups().then((result) => result.groups)
+        .catch(() => {
+          console.warn("Project groups unavailable while leaving a project; using sidebar preferences");
+          return [];
+        }) : [];
+      if (!runtime.navigationIntentIsCurrent(intent)) return false;
+      const fallback = retainedSidebarPaths(get().openProjectPaths.filter(keepsPath), groups, get().projectMeta).at(-1);
+      if (fallback) {
+        const workspace = await get().activateProject(fallback, { navigationIntent: intent, retainInSidebar: false });
+        if (!runtime.navigationIntentIsCurrent(intent)) return false;
+        if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
+      } else {
+        await get().clearProject({ navigationIntent: intent });
+      }
+      if (!runtime.navigationIntentIsCurrent(intent)) return false;
+    }
+    set((current) => {
+      const projectMeta = { ...current.projectMeta };
+      for (const key of keys) {
+        if (action === "archive") projectMeta[key] = { ...projectMeta[key], archived: true };
+        else if (projectMeta[key]?.explicitlyOpened) projectMeta[key] = { ...projectMeta[key], explicitlyOpened: undefined };
+      }
+      if (action === "archive") return { projectMeta };
+      return { projectMeta, openProjectPaths: current.openProjectPaths.filter(keepsPath),
+        openProjects: current.openProjects.filter((project) => keepsPath(project.path)) };
+    });
+    persistCurrentSidebar(get);
+    return true;
+  }
+
   return {
     activateProject: async (path, opts) => {
       const intent = opts?.navigationIntent ?? runtime.beginNavigationIntent();
@@ -282,7 +322,8 @@ export function createProjectSlice({
       const workspace = result.workspace
         ? withProjectDisplayName(result.workspace, get().projectMeta)
         : null;
-      if (!workspace?.path) return null;
+      const key = normalizeProjectPath(workspace?.path);
+      if (!workspace || !key) return null;
       if (
         normalizeProjectPath(get().activeProjectPath) !==
           normalizeProjectPath(workspace.path) &&
@@ -305,6 +346,9 @@ export function createProjectSlice({
           activeProjectPath: workspace.path,
           openProjectPaths,
           openProjects,
+          ...(opts?.retainInSidebar !== false && {
+            projectMeta: { ...state.projectMeta, [key]: { ...state.projectMeta[key], explicitlyOpened: true } },
+          }),
           page: "chat" as const,
           ...(switchesVisibleProject && !preserveConversation
             ? {
@@ -354,34 +398,12 @@ export function createProjectSlice({
       return applied ? workspace : null;
     },
 
-    openProjectPath: async (path) => get().activateProject(path),
+    // Host navigation events select a working directory without opening a sidebar project.
+    openProjectPath: async (path) => get().activateProject(path, { retainInSidebar: false }),
     switchProjectPath: async (path) => get().activateProject(path),
 
-    closeProjectPath: async (path) => {
-      const intent = runtime.beginNavigationIntent();
-      const key = normalizeProjectPath(path);
-      if (!key) return;
-      const state = get();
-      const isActive = normalizeProjectPath(state.activeProjectPath) === key;
-      const nextPaths = removeProjectPath(state.openProjectPaths, path);
-      if (isActive) {
-        const fallbackPath = nextPaths[nextPaths.length - 1];
-        if (fallbackPath) {
-          await get().activateProject(fallbackPath, { navigationIntent: intent });
-        } else {
-          await get().clearProject({ navigationIntent: intent });
-        }
-        if (!runtime.navigationIntentIsCurrent(intent)) return;
-      }
-      set((current) => ({
-        openProjectPaths: removeProjectPath(current.openProjectPaths, path),
-        openProjects: current.openProjects.filter(
-          (project) => normalizeProjectPath(project.path) !== key,
-        ),
-      }));
-      persistCurrentSidebar(get);
-    },
-    closeProject: async (path) => get().closeProjectPath(path),
+    closeProjectPath: async (path) => { await updateProjectRow(path, "close"); },
+    closeProject: (paths) => updateProjectRow(paths, "close"),
 
     cloneProject: async (url) => {
       const intent = runtime.beginNavigationIntent();
@@ -634,17 +656,7 @@ export function createProjectSlice({
       get().setSessionArchiveVisibility(show);
     },
 
-    archiveProject: (path) => {
-      const key = normalizeProjectPath(path);
-      if (!key) return;
-      set((state) => ({
-        projectMeta: {
-          ...state.projectMeta,
-          [key]: { ...(state.projectMeta[key] || {}), archived: true },
-        },
-      }));
-      persistCurrentSidebar(get);
-    },
+    archiveProject: (paths) => updateProjectRow(paths, "archive"),
 
     toggleProjectPinned: (path, requestedPinned) => {
       const key = normalizeProjectPath(path);
@@ -697,31 +709,11 @@ export function createProjectSlice({
     },
 
     toggleProjectArchived: (path) => {
-      const key = normalizeProjectPath(path);
-      if (!key) return;
-      set((state) => {
-        const archived = !projectIsArchived(key, state.projectMeta);
-        return {
-          projectMeta: {
-            ...state.projectMeta,
-            [key]: { ...(state.projectMeta[key] || {}), archived },
-          },
-        };
-      });
-      persistCurrentSidebar(get);
+      if (projectIsArchived(path, get().projectMeta)) get().restoreProject(path);
+      else return get().archiveProject(path);
     },
 
-    restoreProject: (path) => {
-      const key = normalizeProjectPath(path);
-      if (!key) return;
-      set((state) => ({
-        projectMeta: {
-          ...state.projectMeta,
-          [key]: { ...(state.projectMeta[key] || {}), archived: false },
-        },
-      }));
-      persistCurrentSidebar(get);
-    },
+    restoreProject: (path) => get().restoreProjects([path]),
 
     restoreProjects: (paths) => {
       const keys = new Set<string>();
@@ -735,10 +727,12 @@ export function createProjectSlice({
       if (archivedKeys.length === 0) return;
       set((state) => {
         const projectMeta = { ...state.projectMeta };
+        const open = new Set(state.openProjectPaths.map(normalizeProjectPath));
         for (const key of archivedKeys) {
-          projectMeta[key] = { ...(projectMeta[key] || {}), archived: false };
+          projectMeta[key] = { ...projectMeta[key], archived: false, explicitlyOpened: true };
         }
-        return { projectMeta };
+        const restoredTabs = archivedKeys.filter((key) => !open.has(key));
+        return { projectMeta, openProjectPaths: [...state.openProjectPaths, ...restoredTabs] };
       });
       persistCurrentSidebar(get);
     },

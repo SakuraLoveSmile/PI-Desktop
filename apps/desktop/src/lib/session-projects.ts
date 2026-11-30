@@ -1,4 +1,4 @@
-import type { SessionSummary } from "@pi-desktop/shared";
+import type { ProjectGroupRecord, SessionSummary } from "@pi-desktop/shared";
 
 /// Display name for a session's project, applying the frozen precedence:
 /// the Host-persisted `projectName` first, the directory basename otherwise.
@@ -50,18 +50,24 @@ export function appendSessionToOpenProject(
   return true;
 }
 
-export function collectSessionProjects(sessions: SessionSummary[]): SessionProject[] {
+export function collectSessionProjects(
+  sessions: SessionSummary[],
+  groups?: readonly ProjectGroupRecord[],
+): SessionProject[] {
+  const ownerPaths = groups && new Map(groups.flatMap((group) =>
+    group.memoryProject ? [[group.memoryProject.id, group.primaryPath] as const] : []));
   const projects = new Map<string, SessionProject>();
 
   for (const session of sessions) {
-    const normalizedPath = normalizedProjectKey(session.projectPath);
-    if (!normalizedPath || !session.projectPath) continue;
+    const path = ownerPaths && session.memoryProjectId ? ownerPaths.get(session.memoryProjectId) : session.projectPath;
+    const normalizedPath = normalizedProjectKey(path);
+    if (!normalizedPath || !path) continue;
 
     const updatedAt = Date.parse(session.updatedAt);
     const existing = projects.get(normalizedPath);
     if (!existing) {
       projects.set(normalizedPath, {
-        path: session.projectPath,
+        path,
         // Frozen precedence (KaneoPilot protocol §5.23.10 T6): the Host
         // persisted `projectName` outranks the directory basename. Workspace
         // identity stays keyed by the canonical path, so two worktrees of the

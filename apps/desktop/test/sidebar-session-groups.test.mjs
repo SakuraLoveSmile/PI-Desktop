@@ -242,6 +242,7 @@ test("grouped member labels spend row width on role and display name without rep
 
 function projectRow(overrides = {}) {
   return {
+    legacy: false,
     actionPath: "/work/run",
     paths: ["/work/run"],
     meta: {},

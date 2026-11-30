@@ -1945,6 +1945,7 @@ sklm: {
     "resultCount_other": "{{count}} sur {{total}} projets",
     "groupPinned": "Épinglé",
     "groupProjects": "Tous les projets",
+    "historicalSessions": "Conversations des anciens projets",
     "groupArchived": "Archivé",
     "sortBy": "Trier les projets",
     "sortRecent": "Récent",
