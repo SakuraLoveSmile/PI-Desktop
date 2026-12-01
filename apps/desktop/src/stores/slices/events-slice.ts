@@ -164,7 +164,9 @@ export function createEventsSlice({
         );
         const executionActive = isActivePlanExecution(checkpoint);
         const planExecutionWasActive = isActivePlanExecution(previousCheckpoint);
-        const planExecutionRunChanged = executionActive || planExecutionWasActive;
+        const reportsExecutionState = (event.proposal?.executionState ?? event.executionState) !== undefined;
+        const planExecutionRunChanged = (reportsExecutionState || (planExecutionWasActive && !executionActive)) &&
+          runtime.claimPlanRunUpdate(event.sessionId, executionActive);
         return {
           planningStates: {
             ...state.planningStates,
@@ -214,6 +216,7 @@ export function createEventsSlice({
     handleAgentEvent: (envelope) => {
       const event = envelope.event;
       if (event.type === "agent_end" || event.type === "error") {
+        runtime.releasePlanRunOwnership(envelope.sessionId);
         runtime.submittedComposerDrafts.delete(envelope.sessionId);
       }
       if (!flushingStreamUpdates) {
@@ -300,6 +303,7 @@ export function createEventsSlice({
         event.type === "turn_start" ||
         event.type === "compaction_start"
       ) {
+        runtime.releasePlanRunOwnership(envelope.sessionId);
         set((state) => ({
           runningSessions: {
             ...state.runningSessions,
