@@ -112,7 +112,9 @@ globalThis.settingsModelsUsabilityProbe = async () => {
       scenarios.push(`${locale}:edit-failure-draft-retry-key-retention-and-local-errors`);
 
       const next = modelFixtureProvider("second"); next.models = [{ ...next.models[0], id: "second-chat" }]; next.defaultModelId = "second-chat";
-      fixture.providers.push(next); settings = { ...settings, defaultProviderId: provider.id, defaultModelId: "fixture-chat" };
+      // Keep the saved default after another option so focusing the first row fails the test.
+      fixture.providers.unshift(next);
+      settings = { ...settings, defaultProviderId: provider.id, defaultModelId: "fixture-chat" };
       useAppStore.setState({ settings, providers: structuredClone(fixture.providers) });
       render(<ModelConfigPage key={`${locale}-default`} />); await tick();
       const defaultTrigger = button("settings.changeDefaultModel")!;
@@ -121,7 +123,9 @@ globalThis.settingsModelsUsabilityProbe = async () => {
       click(button("settings.changeDefaultModel")); await tick();
       const modelMenu = () => document.querySelector<HTMLElement>('.model-default-menu[role="listbox"]');
       assert(modelMenu()?.parentElement === document.body && !host.contains(modelMenu()), "Default model options portal outside the clipped settings host");
-      assert(modelMenu()?.querySelector('[role="option"][aria-selected="true"]'), "The current default is identified in the model options");
+      const savedOption = modelMenu()?.querySelector('[role="option"][aria-selected="true"]');
+      assert(savedOption?.getAttribute("aria-label")?.endsWith(" · fixture-chat"), "The saved model is marked as selected");
+      await until(() => document.activeElement === savedOption, "Opening the picker focuses the saved model");
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
       await until(() => !modelMenu(), "Escape closes the default model picker");
       assert(document.activeElement === defaultTrigger, "Closing the picker returns keyboard focus to its trigger");

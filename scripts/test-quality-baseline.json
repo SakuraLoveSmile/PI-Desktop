@@ -1613,8 +1613,8 @@
       ]
     },
     "apps/desktop/test/default-model-picker.test.mjs": {
-      "assertions": 32,
-      "cases": 4,
+      "assertions": 29,
+      "cases": 3,
       "signatures": [
         "093583faee731433f2c8",
         "0dd58761cbd9229710e2",
@@ -1624,16 +1624,13 @@
         "1e04c35cfeb60b262abf",
         "2446214b9ac03f1dc24b",
         "25b9836db0257648e376",
-        "2ecc54c81481e02a016e",
         "322efcf59800282e838b",
-        "4bb754a0d99d00f00a7d",
         "75f7ead43379ab1a51d3",
         "778d3f2f5d2bac4fd7a7",
         "793f13e8c7f63fe4a232",
         "80f949bdb46bbb916a51",
         "84e6405db7ffcca81382",
         "8f97ead7316a8ff347d2",
-        "940a764183cba1399200",
         "9545a44c2b8b1dfc2912",
         "9ad57fc68e9ce17c4cb2",
         "9c4650e73c8e4da8029b",

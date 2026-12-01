@@ -22,7 +22,8 @@ Worktree: fork-pi-desktop/20261201-feat-pi-ui-1201-composer-redesign under the r
 - Inspected actual rendered dark and light composers, the high effort picker, a running branch menu and a nested creation form with synthetic data. Images are in the ignored worktree evidence directory and copied to the original design review folder.
 - Updated obsolete fold, tick-label and Goal-description expectations to assert the approved visible behaviors. Converted superseded source-pattern assertions to render/interaction checks and removed their allowances from the shrink-only inventory.
 - The optional bulk screenshot gallery stopped on the separate sidebar Skill-suggestions hover check. Its pointer target was covered by the suggestions flyout. The standard transcript suite and the five focused review captures passed.
+- PR #125 exposed a default-picker test coupled to the spelling of the shared menu selector. Moved the focus checks into the existing settings-models-usability Electron suite. With the saved default behind another option, opening the picker focuses the saved model and Escape returns focus to the trigger. All nine fixture scenarios passed locally, including the picker flow in English and Simplified Chinese.
 
 ## Delivery
 
-Local working changes on the fetched main baseline. Production data, providers and the installed client were not used. Hosted integration, installer and release verification: NOT RUN. Keep this unmerged worktree for user review. Recheck the upstream base and run the applicable delivery gates before landing; verify cleanup after merge.
+[Draft PR #125](https://github.com/SakuraLoveSmile/PI-Desktop/pull/125) targets main. Its [checks](https://github.com/SakuraLoveSmile/PI-Desktop/pull/125/checks) track hosted integration for the latest push. Installer and release verification: NOT RUN. Keep the worktree for review until merge.

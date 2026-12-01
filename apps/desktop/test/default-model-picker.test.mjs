@@ -5,6 +5,8 @@ import { loadStyles } from "./helpers/styles.mjs";
 
 const read = (rel) => readFile(new URL(rel, import.meta.url), "utf8");
 
+// The settings-models-usability Electron suite checks focus on open and after Escape.
+
 /**
  * The shared settings row owns the inset inside the panel frame. Keeping this
  * geometry shared prevents the default control from becoming a visually
@@ -75,16 +77,4 @@ test("picking a default opens a bounded floating menu, not an inline list", asyn
     the menu must not invent a higher value.
   */
   assert.match(menu[1], /z-index: 60;/);
-});
-
-// Portal, dismissal and focus behavior run in e2e-settings-models-usability.mjs.
-test("the default picker keeps keyboard focus contained", async () => {
-  const menuSource = await read("../src/components/settings/AnchoredMenu.tsx");
-
-  // Opening focuses the current option, so Enter re-confirms the default
-  // instead of committing whichever service happens to be listed first.
-  assert.match(menuSource, /aria-selected="true"\]:not\(\[disabled\]\)/);
-  // Closing hands focus back to the trigger rather than dropping it on <body>.
-  assert.match(menuSource, /anchorRef\?\.current \?\? triggerRef\.current/);
-  assert.match(menuSource, /\?\.focus\(\)/);
 });
