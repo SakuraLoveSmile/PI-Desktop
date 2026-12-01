@@ -26,9 +26,9 @@ export type { ActivityAttentionItem, ActivityRailItem } from "./activity-rail-ty
 
 export type SessionActivityRailProps = {
   sessionId: string; visible: boolean; plans: ActivityRailItem[]; goals?: ActivityRailItem[]; agents: ActivityRailItem[];
-  outputs: ActivityRailItem[]; sources: ActivityRailItem[]; teamMembers?: ActivityRailItem[];
+  outputs: ActivityRailItem[]; sources: ActivityRailItem[];
   attentionItems?: ActivityAttentionItem[]; processes: BackgroundProcessSummary[]; processesLoading: boolean;
-  goalsAttentionReady?: boolean; agentsNotice?: ReactNode; resourcesNotice?: ReactNode; teamNotice?: ReactNode; showTeamMembers?: boolean; processesError?: string | null;
+  goalsAttentionReady?: boolean; agentsNotice?: ReactNode; resourcesNotice?: ReactNode; processesError?: string | null;
   onRefreshProcesses: () => void; onOpenProcess: (id: string) => void;
   suggestions?: ReactNode; processDetails?: ReactNode; rangeLimited?: boolean; groupsRangeLimited?: boolean;
   /** The process whose details are open: a server's show under its row in Servers, any other process's under Background processes. */
@@ -36,7 +36,7 @@ export type SessionActivityRailProps = {
   supported?: boolean; onLoadEarlier?: () => void; onReturnToLatest?: () => void;
   historyLoading?: boolean; hasMoreBefore?: boolean;
   /** Notices that only say data is still loading: they show inside a group that has rows, but never open an empty one. */
-  pendingNotices?: { activity?: boolean; team?: boolean };
+  pendingNotices?: { activity?: boolean };
   /** False when the skills section has nothing to list yet and only offers to propose some. */
   suggestionsHaveRows?: boolean;
   /** What the rail mirrors of the workspace; each section shows only when its data is given. */
@@ -44,9 +44,9 @@ export type SessionActivityRailProps = {
   onOpenContext?: () => void; onOpenReview?: () => void;
   /** The model-written session summary, pinned above everything else; there is no card without one. */
   summary?: ActivitySummary;
-  /** The session checklist and the Team board summary; each count decides whether its section shows at all. */
+  /** The session checklist decides its own rows by its count; the Team's one 专家团 group decides by its own data. */
   todos?: { count: number; node: ReactNode };
-  teamTasks?: { count: number; node: ReactNode };
+  teamTasks?: ReactNode;
   /** This session's sub-agent panorama, offered from the sub-agent heading whenever there are sub-agents. */
   onOpenPanorama?: () => void;
   /** One line at the top when the canonical session metadata could not be re-read. */
@@ -56,7 +56,7 @@ export type SessionActivityRailProps = {
 };
 
 // Sections that hold several groups: revealing a group nested inside one opens the section too.
-const LIVE_GROUPS = ["agents", "team-members", "processes", "ended-processes"] as const;
+const LIVE_GROUPS = ["agents", "processes", "ended-processes"] as const;
 const ARTIFACT_GROUPS = ["outputs", "sources"] as const;
 const groupItem = (group: string) => (item: { id: string; status?: string; attentionStatus?: string }) =>
   ({ id: `${group}:${item.id}`, status: item.status, attentionStatus: item.attentionStatus });
@@ -71,17 +71,17 @@ export function SessionActivityRail(props: SessionActivityRailProps) {
 const hiddenEndedProcesses = new Map<string, Set<string>>();
 const NO_STOPS: ReadonlySet<string> = new Set();
 
-function SessionActivityRailContent({ sessionId, visible, agentsNotice, resourcesNotice, teamNotice, showTeamMembers = false, plans, goals = [], agents, outputs, sources, processes,
+function SessionActivityRailContent({ sessionId, visible, agentsNotice, resourcesNotice, plans, goals = [], agents, outputs, sources, processes,
   processesLoading, processesError, onRefreshProcesses, onOpenProcess, suggestions, processDetails, selectedProcessId = null,
   rangeLimited = false, groupsRangeLimited = rangeLimited, supported = true, goalsAttentionReady = true,
-  attentionItems = [], teamMembers = [], onLoadEarlier, onReturnToLatest, historyLoading = false, hasMoreBefore = false,
+  attentionItems = [], onLoadEarlier, onReturnToLatest, historyLoading = false, hasMoreBefore = false,
   pendingNotices = {}, suggestionsHaveRows = true, environment, contextUsage, changes, onOpenContext, onOpenReview,
   onOpenServerAddress, onStopServer, stoppingServers = NO_STOPS, summary, todos, teamTasks, onOpenPanorama, metadataNotice }: SessionActivityRailProps) {
   const { t } = useTranslation();
   const rail = useRef<HTMLElement>(null);
   const [reveal, setReveal] = useState<ActivityReveal>();
   const [hiddenProcessIds, setHiddenProcessIds] = useState(() => hiddenEndedProcesses.get(sessionId) ?? new Set<string>());
-  const now = useSubagentClock(visible && [...agents, ...teamMembers].some((item) => subagentTimingIsLive(item.status, item.timing)));
+  const now = useSubagentClock(visible && agents.some((item) => subagentTimingIsLive(item.status, item.timing)));
   const { servers, rest: otherProcesses } = splitServerProcesses(processes, sessionId);
   // A server's details open under its own row, so opening them never adds an empty Live status section for it.
   const detailsInServers = Boolean(processDetails) && selectedProcessId !== null && servers.some((server) => server.id === selectedProcessId);
@@ -94,7 +94,7 @@ function SessionActivityRailContent({ sessionId, visible, agentsNotice, resource
       : `${item.label} · ${item.statusLabel ?? t("panel.activity.status.failed")}`,
   }));
   const issues: ActivityAttentionItem[] = [...attentionItems];
-  for (const item of [...failures(goals, "goals"), ...failures(plans, "plans"), ...failures(agents, "agents"), ...failures(teamMembers, "team-members"),
+  for (const item of [...failures(goals, "goals"), ...failures(plans, "plans"), ...failures(agents, "agents"),
     ...activityFailures(sessionProcesses).map((process) => ({ id: `processes:${process.id}`, itemId: process.id, group: "processes" as const,
       label: `${backgroundProcessTitle(process.command)} · ${t(`panel.activity.status.${process.status}`)}` }))]) {
     if (!issues.some((issue) => issue.group === item.group && issue.itemId === item.itemId)) issues.push(item);
@@ -158,10 +158,10 @@ function SessionActivityRailContent({ sessionId, visible, agentsNotice, resource
   // An empty group or section is left out; a notice that only says "still loading" never opens one.
   const shown = (notice: ReactNode, pending?: boolean) => Boolean(notice) && !pending;
   const show = activityRailVisibility({
-    goals: goals.length, plans: plans.length, todos: todos?.count ?? 0, teamTasks: teamTasks?.count ?? 0,
-    agents: agents.length, teamMembers: teamMembers.length, processes: sessionProcesses.length, servers: servers.length,
+    goals: goals.length, plans: plans.length, todos: todos?.count ?? 0, teamTasks: Boolean(teamTasks),
+    agents: agents.length, processes: sessionProcesses.length, servers: servers.length,
     outputs: outputs.length, sources: sources.length,
-    processesNotice: !supported || Boolean(processesError) || Boolean(liveProcessDetails), teamNotice: shown(teamNotice, pendingNotices.team),
+    processesNotice: !supported || Boolean(processesError) || Boolean(liveProcessDetails),
     agentsNotice: shown(agentsNotice, pendingNotices.activity), resourcesNotice: shown(resourcesNotice, pendingNotices.activity),
     rangeNotice: Boolean(rangeNotice), suggestions: Boolean(suggestions), suggestionsHaveRows,
   });
@@ -173,10 +173,10 @@ function SessionActivityRailContent({ sessionId, visible, agentsNotice, resource
     trackAttention={visible} label={t("panel.activity.plans")} items={plans}
     collapsedSummary={onlyItem(plans)?.statusLabel}>{rows(plans, "plan", "plans")}</ActivityRailGroup> });
   if (show.todos && todos) sections.push({ id: "todos", node: todos.node });
-  if (show.teamTasks && teamTasks) sections.push({ id: "teamTasks", node: teamTasks.node });
+  if (show.teamTasks && teamTasks) sections.push({ id: "teamTasks", node: teamTasks });
   if (show.live) sections.push({ id: "live", node: <ActivityRailGroup sessionId={sessionId} group="live" reveal={reveal} revealAlso={LIVE_GROUPS} sectionHeading
     trackAttention={visible && !processesLoading && !processesError} label={t("panel.activity.liveStatus")}
-    items={[...agents.map(groupItem("agents")), ...teamMembers.map(groupItem("team-members")), ...sessionProcesses.map(groupItem("processes"))]}>
+    items={[...agents.map(groupItem("agents")), ...sessionProcesses.map(groupItem("processes"))]}>
     {show.emptyHint ? <p className="session-activity-empty">{t("panel.activity.emptyLive")}</p> : <>
       {rangeNotice}{agentsNotice}
       {agents.length > 0 && <ActivityRailGroup sessionId={sessionId} group="agents" reveal={reveal} trackAttention={visible} label={t("panel.activity.subagents")} items={agents}
@@ -184,8 +184,6 @@ function SessionActivityRailContent({ sessionId, visible, agentsNotice, resource
           <span>{t("team.viewPanorama")}</span><IconArrowUpRight size={14} aria-hidden />
         </Button>}>
         {rows(agents, "agent", "agents")}</ActivityRailGroup>}
-      {show.team && <ActivityRailGroup sessionId={sessionId} group="team-members" reveal={reveal} trackAttention={visible && !teamNotice} label={t("panel.activity.teamMembers")} items={teamMembers}>
-        {teamNotice}{teamMembers.length > 0 && rows(teamMembers, "agent", "team-members")}</ActivityRailGroup>}
       {show.processes && <ActivityRailGroup sessionId={sessionId} group="processes" reveal={reveal} trackAttention={visible && !processesLoading && !processesError} label={t("panel.activity.processes")} items={sessionProcesses} action={supported &&
         <TooltipButton type="button" className="session-activity-action" tooltip={t("panel.activity.refresh")} disabled={processesLoading} onClick={onRefreshProcesses}><IconRefresh size={13} aria-hidden /></TooltipButton>}>
         {!supported ? <p className="session-activity-empty">{t("panel.activity.unsupported")}</p> : <>

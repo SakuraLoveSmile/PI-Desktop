@@ -2979,7 +2979,8 @@ the Lead assigns tasks to specialized teammates via `task_create` and `task_upda
 - **Live Projection:** The existing Team snapshot is authoritative for the task subject,
   visual state and owner identity. `buildTeamTaskRows` supplies the same owner projection
   as Overview; identity text is the localized role followed by the display name
-  (for example, `Researcher Alex`). Avatar selection uses the durable member session ID.
+  (for example, `Researcher Alex`). The avatar is the generated identicon seeded by the
+  member's routing handle, so the same member draws the same block on every surface.
   When no live row is available, the tool-derived card supplies subject, owner handle
   and status; unknown or missing status falls back to pending.
 - **States:** Pending, in progress, completed, failed and cancelled use
@@ -3040,26 +3041,43 @@ message field, persisted state, IPC, or localized copy.
 
 ### 10C.1 Purpose
 
-Show the Host-owned roster and revisioned task board for a Team Lead session.
-The Composer profile selector remains the entry point for choosing Expert
-Team; the panel does not change the surrounding chat layout.
+Show one Team Lead session's Expert Team surface: the workbench that reports what the team
+is doing and what may need the user, and the confirm-the-team view while a proposed team
+waits for confirmation. The Composer profile selector remains the entry point for choosing
+Expert Team; the panel does not change the surrounding chat layout.
 
 ### 10C.2 Content and interactions
 
-The panel shows member identity, context kind, lifecycle phase, available model
-and diagnostic state, plus live non-deleted tasks with owner, status,
-dependencies, readiness, and advisory overlapping write scopes. Roster and board
-snapshots must describe the same Team revision. Refresh results from a prior
-Team or older request cannot replace a newer snapshot.
-At narrow widths and larger text scales, the aggregate header truncates its
-title label before displacing the status badge or either 28px action button.
-The Team icon retains its configured scale and both actions remain clickable.
+The tab projects one Host snapshot in a fixed order: a header, the attention strip, the
+task progress bar, the member list and the task list. Task rows, task numbers, member order
+and every count derive from the same non-deleted tasks and roster, so the surfaces cannot
+disagree within a render. The roster and task snapshots describe one Team revision, and a
+refresh result from a prior Team or an older request cannot replace a newer snapshot.
 
 For local Desktop sessions, one revisioned Host snapshot also carries the
 queued Team-mail count and the current launch review/execution decision so a
 shared read does not remove the existing approval panel. Failed refreshes keep
 the last good snapshot visibly stale with Retry. Remote and native sessions
 retain their source-specific projections and do not call local Team IPC.
+
+The header carries the Team icon, the localized `专家团` title, one status line, `全景` and
+the overflow menu. The status line is the only element that gives way: it reads
+`等待你确认阵容` while a review waits, `已暂停`, `已完成`, or `运行中` with `负责人等 N 位成员` while
+members run, prefixed by a dot in the matching tone, and it truncates at narrow widths and
+larger text scales before either action can move. `全景` opens the panorama tab. The overflow
+menu holds exactly one item, `刷新`, which refetches the snapshot.
+
+While a launch review is pending, the tab shows the confirm-the-team view instead of the
+workbench: the same header with `等待你确认阵容`, one accent strip that names the proposed team
+and states that members are created and dispatch starts only after confirmation, the lead's
+reason as a quote with its caption, one row per proposed expert, and a sticky footer with
+`取消提议` and `确认并启动 N 位专家`. An expert row keeps its avatar, the localized role and name
+with a `新成员` or `复用成员` tag, and the duty line, and ends with one route chip that reads the
+model and thinking level together and opens a popover holding the provider, model and
+thinking selects plus a read-only context line; the row carries no selects or context
+badge of its own. The model half of the chip truncates first. Route errors render inside the popover;
+a revision conflict and a coordination failure render under the strip with their existing
+strings.
 
 Member display identity is presentation metadata `{ role, displayName }` over
 the immutable Host routing handle and durable Session ID. A Lead's
@@ -3069,7 +3087,7 @@ trusted confirmation; only confirmation stores the bounded presentation in
 Host KV. Legacy handles receive a stable renderer projection without renaming
 the Host record. Local pixel portraits are deterministic and decorative.
 
-Launch review cards use the localized role plus proposed displayName when
+Launch review rows use the localized role plus proposed displayName when
 presentation is present; reviews without presentation keep their original routing
 handle as the fallback. The same Lead is instructed to supply a one- or two-sentence
 reason, a one-sentence core responsibility per member and short readable display
@@ -3087,22 +3105,66 @@ saves that visible selection with the new route. A member edit submits only that
 member, so another stale route does not prevent repair. Host confirmation still
 validates every proposed expert.
 
-The Team Overview shows compact task progress with a five-row limit and direct
-task, board, and panorama navigation. The board uses a compact filter/search
-list; descriptions, dependencies, write scopes, diagnostics, results, and
-transcripts remain in the existing detail views. Only pending tasks with
-unresolved prerequisites display as waiting for dependencies. Task status does
-not stand in for member activity.
+The attention strip names what may need the user, in a fixed order: the paused team, or a
+hard limit that is still finishing its current batch while the team is not paused yet; a
+stale snapshot or failed refresh; each failed task by task number; each failed member in
+roster order; each overlapping write scope whose pair still holds an unfinished task; then
+the wrap-up limit. It shows three items and offers `还有 N 条` to reveal the rest, then `收起`;
+expansion is component state and starts collapsed. The strip takes the tone of its first
+item — the error tone when that item names a failure, the warning tone otherwise — and has
+no dismiss control. Each item carries at most one action: a primary `恢复团队` on the paused
+item, whose sub line adds the reached hours and, while resuming is still blocked, the hint
+to extend or turn off the limit; `重试` on the stale item; one text `查看` that opens the failed
+task's tab, the failed member's tab or the first task of the overlapping pair; and no action
+on the stopping and wrap-up lines, which ellipsize to one line and keep their full text in a
+tooltip. Resume stays available while the limit blocks resuming, and a successful resume
+releases held Team messages and returns the rows to their running order.
+
+Below the strip, one segment bar sizes its segments by count in a fixed order — completed,
+in progress, paused, failed and waiting, where waiting folds blocked and pending tasks
+together — and a legend repeats that order with one item per non-zero count (`N 完成`,
+`N 进行中`, `N 已暂停`, `N 失败`, `N 等待`). Cancelled tasks stay outside the bar and the legend but inside every total;
+with no tasks, the bar and the legend are hidden. One muted line under the legend reports the
+run clock and both limits, or states that the wall-clock limits are off, and is absent when
+the snapshot carries no limits.
+
+The `成员` heading counts the lead and every member, and the list opens with the lead row —
+a tile in place of the avatar, the localized `负责人`, a detail line and a phase word — and
+continues with every member in visible-phase order: running members first, drawn as paused
+while the team is paused, then failed, idle, provisioning and completed, with roster order
+breaking ties. A member row shows the generated identicon (5×5 mirrored, seeded by the routing
+handle — the canvas drawing is the final style) with its phase dot, the localized role and
+display name, one detail line derived from the task that member is focused on, and the phase
+word with an elapsed clock while it runs.
+That detail line names the focused task as `#n subject`, the tasks a blocked focus waits for, a
+finished focus waiting for the next task, `等待派发` when nothing is assigned, or the member's
+description while provisioning. Hovering or focusing a row replaces the phase word with the
+open-in-main button, which selects the member's own session in the main window; activating
+the row opens the member tab. A row never carries a model, a provider or a context kind, and
+a member's phase never follows its task.
+
+A hairline separates the member list from the tasks heading, which counts every non-deleted
+task. Rows sit in five groups in a fixed order: `需要关注` for failed tasks, `进行中` (labelled
+`已暂停` while the team is paused), `等待` with blocked tasks before pending ones, `已完成` and
+`已取消`, and numbers ascend inside each group. The first three groups are always open and carry
+no chevron; `已完成` opens only when the three before it are empty, and `已取消` always starts
+closed, so those two are the only toggles. A search field appears once more than eight active
+tasks remain: it matches a case-insensitive substring of the subject or `#n` across every
+group, hides groups without a match, reveals matches inside closed groups while it holds a
+query, and restores the previous open state when the query clears. A row reads `#n subject`,
+appends `等 #n` for a task whose prerequisites are unresolved, and ends with the owner's avatar
+and name, or `未分配`; its 16px status glyph is decorative, because the group and the row's
+own text already carry the state. Activating a row opens the task tab.
+
+The tab carries no roster cards, no `进展` section, no board sub-view and no in-panel member or
+task detail views: members, tasks and their details each own a tab, and the aggregate tab is
+the workbench. Loading, empty, refresh and error states stay visible and localized, and the
+panel never claims a message was delivered from mailbox enqueue state alone.
 
 Sidebar members fold beneath their Lead. A generated `Teammate: <handle>`
 label is presented as the member's role and display name instead of spending
 row width on a repeated routing handle. Custom session titles remain the
 primary label and retain the Team identity context; no stored title changes.
-
-A paused Team exposes Resume; successful resume releases held Team messages.
-Each member row can open that member's durable session. Loading, empty, refresh,
-and error states remain visible and localized. The panel does not claim a
-message was delivered based only on mailbox enqueue state.
 
 ### Overview chrome and task progress
 
@@ -3111,15 +3173,9 @@ All session Overview disclosures and the activity entry use 48px headers with a
 right-hand chevron, rotating left when closed; reduced-motion preferences remove
 the transition. In a normal (non-Expert-Team) session the headers and the activity
 entry use secondary, regular-weight 14px text and dashed `--ds-border-default`
-separators, which is the reference layout. The Expert Team overview keeps
-primary, medium-weight headers and solid subtle separators, because the Team
-progress geometry pins them. The session checklist header is secondary and regular
-in both modes. The subagent summary's panorama link uses the flat 13px text and
-16px arrow of the Team progress link and sits between its label and chevron.
-In Team progress, a long panorama label truncates within its flex allocation at
-narrow widths and larger font scales. Its full tooltip and accessible name, the
-16px arrow (scaled with text), and the fixed 24px disclosure remain available;
-the link must not push the disclosure outside the progress row.
+separators, which is the reference layout. The session checklist header is secondary
+and regular in both modes. The subagent summary's panorama link uses flat 13px text
+and a 16px arrow, and sits between its label and chevron.
 The metadata header remains above the scroll area without shrinking. Its icon
 and title share a compact row; project and model occupy full-width metadata
 rows, followed by mode and message count side by side. Long values truncate
@@ -3133,8 +3189,7 @@ The metadata title uses 16px semibold text, wraps to at most two lines and
 exposes the full title as a tooltip. The activity entry is a header-tier row
 with no tinted background; it follows the header tone and turns primary on hover. Item rows
 (changed-file, attachment, subagent, reference and checklist rows) put a 16px
-leading icon on the 16px inset and start the label 12px later, at 44px, the
-column Team task titles already use. Labels are 14px. Changed-file, attachment and plan-artifact rows stay on one
+leading icon on the 16px inset and start the label 12px later, at 44px. Labels are 14px. Changed-file, attachment and plan-artifact rows stay on one
 line: the file name, then the folder or plan title in muted 12px text, truncated
 with an ellipsis. Changed-file rows lead with a language glyph for markup, style
 and script files (`<>`, `#`, `JS`, `TS`; markup takes the warning tone), plan
@@ -3150,25 +3205,6 @@ Activity rail. Running uses the accent tone, completed the success tone,
 stopped, aborted and timed-out use the neutral tone, and failed and denied use
 the error tone; the panorama node uses the same tone. Project and model values
 expose their full text as a tooltip when they truncate.
-
-Team sessions show one progress section (`进展` / `進展`) with a panorama link,
-arrow, divider and independent 24px disclosure control. The section publishes
-`data-completed` and `data-total` for the current non-deleted tasks; the old
-completed/total disclosure badge is removed. Its body has an initially open
-`Ad-hocs <total>` group and up to five prioritized task rows. Rows are 50px tall:
-a 16px state glyph precedes a secondary 14px `Ad-hoc: <subject>` title; the second
-line shows a 12px decorative avatar and muted 13px role/display-name identity.
-Pending, blocked, in-progress, completed, failed and cancelled use their shared
-state glyphs and localized status labels. Row accessible names include subject
-and status; the snapshot pause flag is carried into the owner projection.
-
-The Team progress body's extra content contains the Lead's current status and
-plan/proposal activity (or localized no-plans copy). Team sessions have no
-separate ordinary progress disclosure; non-Team sessions retain it. Group
-collapse hides only its task rows, while progress collapse hides its entire
-body, including extra activity. Both expose expanded state and controlled IDs.
-The compact board's row declarations remain unchanged. Empty artifact copy is
-muted 13px, with zh-CN `暂无产物`; other locales retain their specified copy.
 
 ### Shared panorama presentation
 
@@ -3196,8 +3232,8 @@ automatic translation of existing tasks. Chinese task labels use `任务：` /
 The status row has a static decorative 12px glyph and localized text. Running uses a muted
 loader with success-colored text; completed uses success, failed error, paused
 warning and idle/todo/blocked muted. A supplied status label overrides the
-standard phase label. The Team root label is `Lead Agent` in every locale;
-zh copy reads `协调专家任务` / `協調專家任務` and running `进行中` / `進行中`.
+standard phase label. The Team root label is `Lead` in every locale except zh-CN, which reads
+`负责人`; the root task reads `协调专家任务` / `協調專家任務` and a running root reads `进行中` / `進行中`.
 
 The toolbar sits 20px from the top/right and uses accessible icon-only tooltip
 buttons: optional Back plus divider, Zoom out, numeric percentage, Zoom in,
@@ -3208,8 +3244,8 @@ across Team snapshots continue unchanged. Node buttons contain phrasing markup.
 
 ### Independent Team tabs
 
-Team aggregate/board, panorama, task and member surfaces coexist in the selected
-chat session's Work Panel. All IDs are built by `teamWorkPanelTabId`; routing
+The Team aggregate (the workbench), panorama, task and member surfaces coexist in the
+selected chat session's Work Panel. All IDs are built by `teamWorkPanelTabId`; routing
 reads `teamTarget.kind` and never parses IDs. `resource` remains the Team session
 ID, and each explicit target navigation increments `teamNavigationSeq`.
 
@@ -3227,13 +3263,14 @@ activity icon, the sub-agent panorama tab the map icon, and the Team panorama ke
 its team icon; all other tab chrome and ordinary subagent behavior stay unchanged.
 Tabs remain in memory and require no persisted-data migration.
 
-A dispatch card, Overview progress row, aggregate progress row or panorama child
-opens its own task/member tab without replacing the aggregate tab. Reopening a
-target activates its existing tab. Board, roster and task-owner drilldown remain
-inside the aggregate/detail panel. The panorama is mounted separately and has
-no in-canvas Back control; return by selecting its retained tab. Its viewport
-scope stays `team:desktop:<teamSessionId>` and its saved viewport survives tab
-and session switches and snapshot refresh.
+A dispatch card, an activity-rail task row or a panorama child opens its own task/member
+tab without replacing the aggregate tab, and `查看全部` in the rail opens the team tab
+scrolled to its tasks section. Reopening a target activates its existing tab. The
+aggregate tab is the workbench: a member or task row inside it opens that row's own tab,
+and a stored `board` target from an older build opens the workbench as well. The panorama
+is mounted separately and has no in-canvas Back control; return by selecting its retained
+tab. Its viewport scope stays `team:desktop:<teamSessionId>` and its saved viewport survives
+tab and session switches and snapshot refresh.
 
 A member focus task requires matching owner session ID when set; only tasks
 without an owner session ID may match the immutable member name. Deleted tasks
@@ -3274,10 +3311,27 @@ marker. Unmount removes subscriptions and ignores stale generation results.
 
 ### 10C.3 Accessibility
 
-- The panel has a localized heading and labeled roster and board sections.
-- Resume and member navigation use shared Button primitives; refresh uses the
-  shared tooltip button.
-- Status, readiness, and overlap warnings use text as well as color.
+- Member rows, task rows and the two collapsible group headings are real buttons, so they
+  are reachable and activated from the keyboard; the two headings expose their expanded
+  state.
+- The open-in-main control is not pointer-only: it is a labeled button that appears while
+  the pointer or the keyboard focus is inside the row, and its accessible name includes the
+  member's identity.
+- Every row, group toggle, strip action, header action and route chip shows the app's
+  existing focus ring.
+- The attention strip gives each item one button at most, keeps the paused item's resume as
+  the workbench's only primary button, and exposes the expanded state of `还有 N 条` / `收起`.
+- Every task and member state is drawn by the same 16px status glyph, whose accessible name
+  is the localized status word, `已暂停` while the team is paused; it is hidden from readers
+  where the adjacent text already says the same thing.
+- The task search is a labeled search input; the members and tasks headings read as text with
+  their counts.
+- Warnings are words as well as color: `失败`, the failing member, the overlap reference and
+  the stale and limit lines are text.
+- Truncation order keeps the header's icon, title and both actions intact by shortening the
+  status line first; member names and detail lines truncate inside their column before the
+  phase word; a task subject truncates before its owner; and a one-line strip item keeps its
+  full text in a tooltip.
 
 ## 11. Composer
 

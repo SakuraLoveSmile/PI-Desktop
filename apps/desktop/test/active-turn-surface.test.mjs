@@ -165,7 +165,6 @@ test("active turns show immediate and phase-specific feedback without a progress
   // the indicators coming and going cannot resize the transcript (issue #323).
   // The running lane stays mounted; an ordinary Agent review can also remain
   // reachable after the Lead's explanatory turn has ended.
-  assert.match(transcript, /const runtimeStatusLane = transcriptRunning \|\| showTeamReview;/);
   assert.match(transcript, /\{runtimeStatusLane \? \(/);
   assert.match(transcript, /className="transcript-runtime-status"/);
   assert.match(

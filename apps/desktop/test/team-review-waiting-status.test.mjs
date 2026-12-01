@@ -62,7 +62,6 @@ function fixture() {
     stub(`components/${component}`, { [component]: empty });
   }
   stub("components/workpanel/AgentPanorama", { AgentPanorama: empty });
-  stub("components/workpanel/team/TeamTaskProgress", { TeamTaskProgress: ({ extra }) => extra });
   stub("plugins/renderer-slots/use-slots", { SlotSessionProvider: passthrough });
   stub("lib/api", { api: {} });
   for (const name of ["TranscriptSearchContext", "DisclosureAnchorContext", "PlanTranscriptContext"]) {
@@ -128,18 +127,21 @@ test("approved Goal waits visibly, opens its review, then resumes normal runtime
   const transcript = () => f.component("features/chat/transcript/ChatTranscript", "ChatTranscript", {
     sessionId: "lead", messages: [], isRunning: true,
   });
-  assert.match(f.render(transcript()), new RegExp(pendingLabel));
-  assert.doesNotMatch(f.render(transcript()), /chat.preparingNextRequest|chat.running/);
-  const button = f.nodes.find((node) => node.props?.["aria-label"] === "chat.teamToolActions.strategy");
-  assert.ok(button, "waiting status exposes a review action");
+  // SPEC §4.8 retires the 等待团队确认 › ghost line: the transcript now shows the review card.
+  const waiting = f.render(transcript());
+  assert.ok(waiting.includes("team.review.proposal") && waiting.includes("team.review.proposalNote"), "the review card is not rendered");
+  assert.ok(!waiting.includes("chat.preparingNextRequest") && !waiting.includes("chat.running"), "waiting card mixed with running copy");
+  const button = f.nodes.find((node) => node.props?.children === "team.review.openTeam");
+  assert.ok(button, "the review card exposes a review action");
   button.props.onClick();
   assert.deepEqual(f.opened, [{ sessionId: "lead", tab: { id: "team:lead", kind: "team", resource: "lead" } }]);
   assert.equal(f.state.runningSessions.lead, true);
   assert.equal(f.state.planCheckpoints.lead.executionState, "running");
   assert.equal(f.snapshot.review.status, "pending");
   f.snapshot.review.status = "confirmed";
-  assert.match(f.render(transcript()), /chat.preparingNextRequest/);
-  assert.doesNotMatch(f.render(transcript()), new RegExp(pendingLabel));
+  const confirmed = f.render(transcript());
+  assert.ok(confirmed.includes("chat.preparingNextRequest"), "confirmed review did not resume the running copy");
+  assert.ok(!confirmed.includes("team.review.proposal"), "the review card survived confirmation");
 });
 
 test("ordinary Agent reviews stay reachable after the turn ends without leaking into other sessions or reading history", () => {
@@ -149,11 +151,11 @@ test("ordinary Agent reviews stay reachable after the turn ends without leaking 
   const render = (extra = {}) => f.render(f.component("features/chat/transcript/ChatTranscript", "ChatTranscript", {
     sessionId: "lead", messages: [], isRunning: false, ...extra,
   }));
-  assert.match(render(), new RegExp(pendingLabel));
-  assert.doesNotMatch(render({ sessionId: "another" }), new RegExp(pendingLabel));
-  assert.doesNotMatch(render({ readingWindow: true }), new RegExp(pendingLabel));
+  assert.ok(render().includes("team.review.proposal"), "the review card is not rendered");
+  assert.ok(!render({ sessionId: "another" }).includes("team.review.proposal"), "the card leaked to another session");
+  assert.ok(!render({ readingWindow: true }).includes("team.review.proposal"), "the card leaked into a reading window");
   f.snapshot.review.launchPolicy = "automatic_plan";
-  assert.doesNotMatch(render(), new RegExp(pendingLabel));
+  assert.ok(!render().includes("team.review.proposal"), "automatic research rendered a review card");
 });
 
 test("active process summaries wait for review while completed historical groups keep their labels", () => {

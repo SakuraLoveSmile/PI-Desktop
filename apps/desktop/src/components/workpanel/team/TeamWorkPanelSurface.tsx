@@ -24,10 +24,11 @@ export function TeamWorkPanelSurface({ tab, fallbackTeamSessionId, onSelectSessi
   if (tab.teamTarget?.kind === "member" && tab.teamTarget.memberSessionId) return <TeamMemberTab key={tab.id} teamSessionId={teamSessionId}
     memberSessionId={tab.teamTarget.memberSessionId} onSelectSession={onSelectSession}
     onOpenTask={(taskId, subject) => open({ kind: "task", taskId }, subject)} />;
+  // A stored board tab from an older build opens the workbench: the board sub-view is gone (SPEC §1).
   return (
-    <TeamPanel teamSessionId={teamSessionId} navigationSeq={tab.teamNavigationSeq}
+    <TeamPanel teamSessionId={teamSessionId}
       onSelectSession={onSelectSession} onOpenPanorama={() => open({ kind: "panorama" })}
       onOpenTask={(taskId, subject) => open({ kind: "task", taskId }, subject)}
-      initialView={tab.teamTarget?.kind === "board" ? "board" : "aggregate"} />
+      onOpenMember={(memberSessionId, label) => open({ kind: "member", memberSessionId }, label)} />
   );
 }

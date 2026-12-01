@@ -120,8 +120,8 @@ test("a rail with only a server shows no empty hint and no Live section", () => 
   const markup = render({ onStopServer() {}, processes: [proc("dev", "vite", { address: "http://localhost:5173" })] });
   assert.deepEqual(ids(markup), ["server"]);
   assert.doesNotMatch(markup, /Subagents and background processes appear here/);
-  const visibility = activityRailVisibility({ goals: 0, plans: 0, agents: 0, teamMembers: 0, processes: 0, outputs: 0, sources: 0, servers: 1,
-    processesNotice: false, teamNotice: false, agentsNotice: false, resourcesNotice: false, rangeNotice: false, suggestions: false, suggestionsHaveRows: false });
+  const visibility = activityRailVisibility({ goals: 0, plans: 0, agents: 0, processes: 0, outputs: 0, sources: 0, servers: 1,
+    processesNotice: false, agentsNotice: false, resourcesNotice: false, rangeNotice: false, suggestions: false, suggestionsHaveRows: false });
   assert.deepEqual([visibility.live, visibility.emptyHint], [false, false]);
 });
 
