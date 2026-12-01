@@ -1,3 +1,4 @@
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import {
   type KeyboardEvent,
   useCallback,
@@ -27,7 +28,6 @@ import {
   projectParentLabel,
   StripMenuSearch,
   StripRowBody,
-  StripTriggerTail,
 } from "./strip-menu-parts";
 
 export type ComposerProjectMenuBodyProps = {
@@ -277,10 +277,10 @@ export function ComposerProjectMenu({
         >
           <IconFolderOpen size={14} aria-hidden />
           <span>{label}</span>
-          <StripTriggerTail />
         </TooltipButton>
       )}
     >
+      <ComposerMenuHeading icon={<IconFolderOpen size={15} aria-hidden />} title={t("project.switchProject")} onClose={close} />
       <ComposerProjectMenuBody
         projects={visible}
         activeKey={activeKey}

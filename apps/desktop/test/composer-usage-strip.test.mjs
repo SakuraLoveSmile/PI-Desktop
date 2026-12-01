@@ -101,11 +101,11 @@ test("the workspace strip closes on the usage entry, outside the workspace contr
     activeSessionId: "local",
     sessions: [{ id: "local", source: "desktop", projectPath: "/isolated/project-a", projectName: "Project A" }],
   });
-  const strings = (key) => key;
   const usage = createElement("div", { className: "composer-usage-item", id: "usage-entry" }, "usage");
   try {
     for (const running of [false, true]) {
-      const html = ssr.render(createElement(ComposerWorkspaceContext, { t: strings, running, usage }));
+      useAppStore.getInitialState().runningSessions = running ? { local: true } : {};
+      const html = ssr.render(createElement(ComposerWorkspaceContext, { usage }));
       const contextEnd = html.indexOf('<div class="composer-usage-item" id="usage-entry">');
       assert.ok(contextEnd > 0, "the usage entry is rendered");
       assert.ok(html.endsWith('<div class="composer-usage-item" id="usage-entry">usage</div></div>'), "and it is the strip's last child");
@@ -115,14 +115,14 @@ test("the workspace strip closes on the usage entry, outside the workspace contr
         "it sits after the workspace controls rather than inside them",
       );
     }
-    const bare = ssr.render(createElement(ComposerWorkspaceContext, { t: strings, running: false }));
+    const bare = ssr.render(createElement(ComposerWorkspaceContext));
     assert.doesNotMatch(bare, /composer-usage-item/, "a strip with no usage entry renders none");
   } finally {
     Object.assign(useAppStore.getInitialState(), initial);
   }
 });
 
-test("during a run the fold toggle joins the branch trigger in one group", async (t) => {
+test("the branch group holds one inspectable menu during a run", async (t) => {
   const ssr = await slotSsr(t);
   const { ComposerWorkspaceContext } = await ssr.load("/src/features/chat/composer/ComposerWorkspaceContext.tsx");
   const { useAppStore } = await ssr.load("/src/stores/app-store.ts");
@@ -131,14 +131,13 @@ test("during a run the fold toggle joins the branch trigger in one group", async
     activeSessionId: "local",
     sessions: [{ id: "local", source: "desktop", projectPath: "/isolated/project-a", projectName: "Project A" }],
   });
-  const strings = (key) => key;
   try {
-    const group = (html) => html.match(/<div class="composer-workspace-branch">([\s\S]*?)<\/div><\/div>(?:<div class="composer-usage-item"|$)/)?.[1] ?? "";
-    const running = group(ssr.render(createElement(ComposerWorkspaceContext, { t: strings, running: true })));
-    assert.match(running, /composer-footer-trigger[\s\S]*<button[^>]*class="composer-top-strip-toggle"/, "the toggle follows the branch trigger");
-    const idle = group(ssr.render(createElement(ComposerWorkspaceContext, { t: strings, running: false })));
-    assert.match(idle, /composer-footer-trigger/);
-    assert.doesNotMatch(idle, /composer-top-strip-toggle/, "an idle strip has nothing to fold");
+    useAppStore.getInitialState().runningSessions = { local: true };
+    const html = ssr.render(createElement(ComposerWorkspaceContext));
+    const group = html.slice(html.indexOf('<div class="composer-workspace-branch">'));
+    assert.equal(group.match(/<button /g)?.length, 1);
+    assert.match(group, /aria-haspopup="dialog"/);
+    assert.match(group, /aria-description="A task is running/);
   } finally {
     Object.assign(useAppStore.getInitialState(), initial);
   }

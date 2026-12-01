@@ -137,13 +137,13 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 4px 10px 6px;
+  padding: 0 0 8px;
   color: var(--ds-text-muted);
   font-size: var(--text-xs);
 }
 
 .composer-model-thinking-title > b {
-  color: var(--ds-text-primary);
+  color: var(--effort-color);
   font-weight: var(--font-weight-medium);
 }
 
@@ -200,3 +200,14 @@
     transition: none;
   }
 }
+
+
+.composer-menu-heading {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  padding: 3px 6px 7px; margin: 0 2px 4px;
+  border-bottom: 1px solid var(--ds-border-default);
+  color: var(--ds-text-primary); font-size: var(--text-sm); font-weight: var(--font-weight-medium);
+}
+.composer-menu-heading > svg { color: var(--ds-text-secondary); }
+.composer-menu-heading .composer-menu-dismiss { margin-inline-start: auto; padding: 3px; color: var(--ds-text-muted); }
+.composer-menu-heading > :last-child { margin-inline-start: auto; }

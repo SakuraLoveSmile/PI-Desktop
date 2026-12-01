@@ -29,9 +29,9 @@ test("the reasoning chip names the off state instead of hiding it", async (conte
   }));
 
   const off = render("off", "chat.thinkingOff");
-  assert.match(off, /class="composer-model-thinking-level">chat\.thinkingOff<\/span>/);
+  assert.match(off, /class="composer-model-thinking-level"[^>]*>chat\.thinkingOff<\/span>/);
   assert.match(off, /class="composer-model-thinking-dot"/);
 
   const high = render("high", "high");
-  assert.match(high, /class="composer-model-thinking-level">high<\/span>/);
+  assert.match(high, /class="composer-model-thinking-level"[^>]*>high<\/span>/);
 });

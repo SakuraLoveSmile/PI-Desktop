@@ -199,9 +199,9 @@ test("the current Goal capsule waits for review then restores one loading status
     f.progressView.progress = progress;
     const running = f.render(capsule());
     assert.equal(running.split("chat.scheduleExecutionState.running").length - 1, 1);
-    assert.equal(f.nodes.some((node) => node.props?.className === "goal-progress-total-num"), false);
+    assert.equal(f.nodes.some((node) => node.props?.className === "goal-progress-capsule-text"), false);
     assert.ok(f.nodes.some((node) => node.props?.className === "goal-progress-indeterminate"));
-    assert.ok(!f.nodes.some((node) => node.props?.className === "goal-progress-ring"));
+    assert.ok(!f.nodes.some((node) => node.props?.className === "goal-progress-meter"));
     assert.equal(f.nodes.filter((node) => node.props?.role === "status").length, 1);
   }
   for (const executionState of ["queued", "completed"]) {
@@ -239,12 +239,12 @@ test("Goal waiting preserves loaded progress and keeps progress read errors obse
     sessionId: "lead", proposal: f.state.planCheckpoints.lead,
   });
   assert.match(f.render(capsule()), new RegExp(pendingLabel));
-  assert.ok(!f.nodes.some((node) => node.props?.className === "goal-progress-ring"));
+  assert.ok(!f.nodes.some((node) => node.props?.className === "goal-progress-meter"));
   assert.equal(f.nodes.find((node) => node.props?.role === "status").props["aria-label"], pendingLabel);
   f.snapshot.review.status = "confirmed";
   f.render(capsule());
   assert.equal(f.nodes.find((node) => node.props?.className === "goal-progress-completed-num").props.children, 1);
-  assert.deepEqual(f.nodes.find((node) => node.props?.className === "goal-progress-total-num").props.children, ["/", 2]);
+  assert.deepEqual(f.nodes.find((node) => node.props?.className === "goal-progress-capsule-text").props.children.slice(1), ["/", 2]);
   assert.equal(f.nodes.find((node) => node.props?.role === "status").props["aria-label"],
     "goal.progressLabel 1/2 · chat.scheduleExecutionState.running");
   f.snapshot.review.status = "pending";

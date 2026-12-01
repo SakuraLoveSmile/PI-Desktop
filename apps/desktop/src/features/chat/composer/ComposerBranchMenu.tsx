@@ -1,3 +1,4 @@
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import type { GitWorkspaceSnapshot } from "@pi-desktop/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,6 @@ import {
   StripMenuSearch,
   StripMenuSubmit,
   StripRowBody,
-  StripTriggerTail,
 } from "./strip-menu-parts";
 
 export type ComposerBranchMenuProps = {
@@ -44,6 +44,7 @@ export type ComposerBranchMenuBodyProps = {
   onQuery: (value: string) => void;
   onName: (value: string) => void;
   onBack: () => void;
+  onClose: () => void;
   onPickBranch: (name: string, current: boolean, occupied: boolean) => void;
   onNewBranch: () => void;
   onSubmit: () => void;
@@ -52,7 +53,7 @@ export type ComposerBranchMenuBodyProps = {
 /** The branch menu's contents: reason banner, search, local branches, or the create form. */
 export function ComposerBranchMenuBody({
   git, creating, query, name, loading, busy, pending, blocked, canMutate, locked, diagnostic,
-  onQuery, onName, onBack, onPickBranch, onNewBranch, onSubmit,
+  onQuery, onName, onBack, onClose, onPickBranch, onNewBranch, onSubmit,
 }: ComposerBranchMenuBodyProps) {
   const { t } = useTranslation();
   const branches = visibleLocalBranches(git, query);
@@ -66,7 +67,7 @@ export function ComposerBranchMenuBody({
         event.preventDefault();
         onSubmit();
       }}>
-        <StripMenuHeader title={t("chat.workspaceMenu.newBranch")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} />
+        <StripMenuHeader title={t("chat.workspaceMenu.newBranch")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} onClose={onClose} />
         <StripMenuField label={t("chat.workspaceMenu.branchName")} value={name} disabled={blocked} onChange={onName} />
         <StripMenuSubmit label={t("chat.workspaceMenu.createSwitch")} disabled={!canMutate || !name.trim()} />
       </form>
@@ -78,7 +79,6 @@ export function ComposerBranchMenuBody({
         value={query}
         onChange={(event) => onQuery(event.target.value)}
       />
-      <div className="composer-footer-heading">{t("chat.workspaceMenu.localBranches")}</div>
       <div className="composer-footer-list" role="menu" aria-label={t("chat.workspaceMenu.localBranches")}>
         {branches.map((branch) => {
           const occupied = git ? branchOccupiedElsewhere(branch, git) : false;
@@ -163,6 +163,7 @@ export function ComposerBranchMenu({ git, loading, busy, error, disabled, locked
       type="button"
       className={cx("composer-workspace-item composer-footer-trigger", open && "active")}
       tooltip={reason ? `${label} · ${reason}` : label}
+      aria-description={reason ?? undefined}
       ariaLabel={label}
       aria-haspopup="dialog"
       aria-expanded={open}
@@ -176,8 +177,9 @@ export function ComposerBranchMenu({ git, loading, busy, error, disabled, locked
         }
         setOpen(!open);
       }}
-    ><IconBranch size={14} /><span>{label}</span><StripTriggerTail locked={locked} /></TooltipButton>}
+    ><IconBranch size={14} /><span>{label}</span></TooltipButton>}
   >
+    {!creating && <ComposerMenuHeading icon={<IconBranch size={15} aria-hidden />} title={t("chat.workspaceMenu.localBranches")} onClose={() => setOpen(false)} />}
     <ComposerBranchMenuBody
       git={git}
       creating={creating}
@@ -192,6 +194,7 @@ export function ComposerBranchMenu({ git, loading, busy, error, disabled, locked
       diagnostic={diagnostic}
       onQuery={setQuery}
       onName={setName}
+      onClose={() => setOpen(false)}
       onBack={() => setCreating(false)}
       onPickBranch={(branchName, current, occupied) => {
         if (current) setOpen(false);

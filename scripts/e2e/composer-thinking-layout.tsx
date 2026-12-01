@@ -1,3 +1,4 @@
+import { chooseReasoningLevel } from "./choose-reasoning-level";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -110,7 +111,7 @@ globalThis.composerThinkingPointerProbe = {
   },
   target(level) {
     const target = level
-      ? [...document.querySelectorAll<HTMLButtonElement>(".composer-thinking-tick")].find((button) => button.textContent === level)
+      ? document.querySelector<HTMLElement>(`.composer-thinking-dot[data-level="${level}"]`)
       : element(".composer-model-thinking-chip");
     if (!target) throw new Error(`Missing mouse target ${level}`);
     const rect = target.getBoundingClientRect();
@@ -118,7 +119,7 @@ globalThis.composerThinkingPointerProbe = {
   },
   async settle() {
     await settle();
-    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    await Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished));
     await settle();
   },
   snapshot() {
@@ -173,10 +174,7 @@ globalThis.composerThinkingLayoutProbe = async () => {
       failures.push(`${index}: opened menu did not align its right edge to the trigger (${initialMenuRect.right - initialTriggerRect.right}px)`);
     }
     for (const level of ["low", "omit", "high", "max", "off", "low"]) {
-      const tick = [...document.querySelectorAll<HTMLButtonElement>(".composer-thinking-tick")]
-        .find((button) => button.textContent === level);
-      if (!tick) throw new Error(`Missing stop ${level}`);
-      tick.click();
+      chooseReasoningLevel(menu, level);
       await settle();
       const trigger = element(".composer-model-thinking-chip").getBoundingClientRect();
       const wrapper = element(".composer-model-thinking").getBoundingClientRect();

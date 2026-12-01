@@ -365,7 +365,7 @@ Collapsed (48px):
 | 会话已完成 | 未选择该行时呈绿色复选标记 |
 | 会话失败 | 未选择该行时，红色圆圈警告标记 |
 | 行悬停 | 项目标题与所有会话行共享整行 `--ds-bg-hover` 背景、圆角和过渡；会话选中背景优先。悬停或聚焦的行在右端让出 58px 并隐藏行尾次要上下文，窗口失焦时恢复静止样式 |
-| 当前工作区 | 项目标题通过圆点标记当前工作区，不绘制持久选中背景；顶栏跟随该工作区，输入框上方的工作区条显示项目、位置和分支（运行时折叠为分支），并自 PI-UI-1117 起作为与输入壳同一张卡的头部带（同宽、色调台阶、内描边），输入卡本身不公开工作区身份 |
+| 当前工作区 | 项目标题通过圆点标记当前工作区，不绘制持久选中背景；顶栏跟随该工作区，输入框上方的工作区条显示项目、位置和分支，任务运行期间也保持可见，输入卡本身不公开工作区身份 |
 | 导航选中 | 仅聊天页当前会话使用 `--ds-bg-active`，包括置顶和独立会话；折叠分组不会把选中态转交给标题。没有选中会话或离开聊天页时，没有选中的会话行 |
 | 键盘焦点 | 焦点控件保留可见轮廓；项目标题按钮保持透明，独立操作按钮保留自己的悬停反馈 |
 | 崩溃的项目 | 标题保持可见；儿童对话被隐藏 |
@@ -2175,9 +2175,7 @@ MainChat 底部的输入区域，用于撰写和发送提示。支持多行输�
 ### 11.3 布局
 
 - 高度：草稿增长前保留两个输入行，最多七个可见行，之后编辑器内部滚动。
-- 工作空间上下文：并入卡片顶部的工作区条在空闲时放项目、位置和分支菜单，运行期间折叠为
-  分支，主页与停靠模式相同。它取代了 D095 移除的被动轨道（这里的菜单可交互），并以右端的
-  上下文用量入口收尾（D652）。
+- 工作区栏在输入卡上方独立成行，主页和会话内都常驻显示当前项目、位置、分支和用量。运行时空草稿显示「补充消息…」，聚焦后显示当前发送和立即转向的按键提示。
 - 背景：单一语义 composer 表面，没有内部渐变、背景图片或装饰性底纹。
 - 圆角/描边：`radius-lg`（16px）、克制柔和阴影，以及两种主题中的中性 1px
   `--ds-border-subtle` 描边。此已批准的 Composer 处理仅对该表面替代 D297 的无描边外壳；
@@ -2238,7 +2236,7 @@ MainChat 底部的输入区域，用于撰写和发送提示。支持多行输�
 - 固定在 MainChat 底部。主页占位使用 `chat.placeholderHome`、`chat.placeholderHomeHint`、
   `chat.placeholderShortcut`；会话使用 `chat.placeholder`、`chat.placeholderHint` 和相同快捷键提示。
   页面/会话不变时文案保持稳定；切换首页/会话或活动会话才推进，不依赖焦点、草稿或 IME 定时器。
-  运行中的 Composer 在没有文本或文件草稿时改为显示本地化的后续消息/立即转向提示。
+  运行中且草稿为空时，输入框显示简短的补充消息占位文案。聚焦编辑区后显示发送后续消息和立即转向的快捷键。
   发送快捷键根据 Enter 发送偏好和平台显示为 `Enter` 或 `⌘/Ctrl+Enter`；转向快捷键为
   `⌥/Alt+Enter`。输入草稿后恢复上下文提示。
   可见文案通过 keyed opacity fade 切换，textarea 原生 placeholder 保留给辅助技术。
@@ -2383,9 +2381,8 @@ MainChat 底部的输入区域，用于撰写和发送提示。支持多行输�
 - 打开模型 × 推理菜单立即显示列表并加载元数据。首屏使用缓存或已配置绑定；后台更新不把别名换成 wire ID。
 - 菜单在 `bottom: calc(100% + 8px)` 使用 `role="menu"`，两种主题都为不透明
   `--ds-bg-elevated-opaque`，不透出草稿/正文。模型行至少 6px 间隔，使用 `menuitemradio`。
-  选定模型有多档时，列表下方显示每档一个标签的滑杆（D458）；轨道点、thumb、标签列中心对齐，
-  标签列内省略但保持可见。选中点/标签用 accent，其余 muted。标签可点但不进入 Tab 顺序，range
-  是无障碍控件。只持久化请求档位，不保存动画中间值；拖动不使用过渡，reduced-motion 禁用位移。
+  选定模型有多档时，列表下方显示 28px 轨道与白色滑块，每个支持的档位对应一个刻度点，标题显示当前值。
+  较高档位使用蓝紫渐变和星点。可点击、拖动或使用键盘选择；拖动直接跟随指针。减少动态效果时停用位移动画并冻结星点。
   乐观提交失败恢复已确认档位，迟到结果不能覆盖新选择；重开直接显示当前档位。
   `omit` 保留为会话级档位，不发送提供商思考覆盖（ADR 0295）。模型/等级行公开 `aria-checked`、
   选中样式、末尾勾选。模型/等级选择持久化完整配置，保持列表可调；滑杆提交不关闭菜单。
@@ -3518,14 +3515,7 @@ Team 快照只在 leadTurnId 匹配当前 Host 策略 scope 时暴露待审批�
 
 ### Progress source clarity (2026-10-08)
 
-Goal execution progress and the session Todo checklist are independent Host
-resources and their counts must not be merged. The Goal ring/count is inline
-with its title in one shared Button disclosure, labeled Goal progress, with
-expanded state and a labeled Goal task list. There is no detached centered
-progress capsule. At narrow widths the title wraps onto a second row. The
-Overview section explicitly says Session checklist and keeps its independent
-inline ordered list. Both lists retain live updates and existing recovery/lifecycle
-semantics; this presentation supersedes the earlier centered-capsule geometry.
+目标时间线和会话待办各自读取所属的 Host 数据，计数和折叠状态独立。目标进度默认展开，旗标、标题、分段计量和真实完成数共用一个可操作的标题区。当前步骤高亮，已完成步骤打勾，待处理步骤使用空心节点，失败步骤显示状态文字。步骤名可换行。收起后摘要显示当前步骤，目标原文可在任务契约中查看。
 
 ### Expert Team settings and reference-aligned Overview (2026-10-08)
 
@@ -3561,7 +3551,7 @@ viewport restoration remain intact.
 
 ### 输入框元数据与紧凑智能体行
 
-输入框上方的工作区条显示当前会话项目、本地/远程 host、已知本地 Git 分支；运行时折叠为分支。没有项目路径或为远程会话时不显示分支；分离 HEAD 以短提交号显示（`分离 HEAD · abc1234`），只有分支和提交都未知时才显示 `无分支`。远程会话
+输入框上方的工作区条显示当前会话项目、本地/远程 host、已知本地 Git 分支，任务运行期间也常驻。没有项目路径或为远程会话时不显示分支；分离 HEAD 以短提交号显示（`分离 HEAD · abc1234`），只有分支和提交都未知时才显示 `无分支`。远程会话
 不借用本地分支。模型菜单完整列出模型，没有搜索。用量入口收在工作区条右端：上下文环形加「已用/剩余」标签与百分比，
 宿主报告后再加 `·` 与会话令牌总数。
 轮/步/tokens/缓存命中由宿主从 turn ledger 汇总（`session.usageTotals`），渲染进程不得用已加载的
@@ -3607,7 +3597,7 @@ viewport restoration remain intact.
 
 ### 输入框工作区菜单（Plus）
 
-输入框上方的工作区条提供三个锚定菜单（运行时只保留分支菜单），保留中性 token 和不透明弹层。项目搜索匹配名称/路径，当前项目勾选。
+输入框上方的工作区条提供三个锚定菜单（适用入口在任务运行时常驻），保留中性 token 和不透明弹层。项目搜索匹配名称/路径，当前项目勾选。
 选择另一项目/无工作区走既有 `newSession` 导航，不重新绑定已有正文的会话。
 新工作区打开已有项目框；Connect SSH 打开 Remote Hosts 设置，不自动连接/安装。
 
@@ -3620,8 +3610,7 @@ Local/Worktree 反映真实 Git checkout，不是 agent/chat/plan mode。新 Wor
 未提交 HEAD 和陈旧身份阻止分支修改。错误在菜单可见；结果不能导航或覆盖其他所属会话元数据。
 方向键、Enter、Escape 保留文本编辑、焦点返回和窄视口可达性。
 
-三个菜单共用一套行语言（PI-UI-1126，D652）。触发器末尾是菜单箭头，菜单展开时翻转；项目内有任务运行时，
-位置与分支触发器以锁取代箭头，菜单顶部用提示条说明为何整列不可用，而不是无缘由地置灰；运行中的提示优先于
+菜单共用标题、图标、关闭按钮和行距。工作区触发器直接显示项目、位置和分支。项目内有运行中的任务时，位置和分支菜单仍可打开，菜单内用文字说明暂时无法切换。运行提示优先于
 脏 checkout 提示，被其他 checkout 占用的分支只在列表本可修改时带「占用中」标签。行高 32px，带第二行时 44px：
 项目行是名称加所在目录（主目录写作 `~`，从开头截断以保留紧邻项目的目录；位于根目录的项目没有第二行；行的
 可访问名称是项目名），本地与工作树行各带一行说明。当前行用对勾和中等字重标记，不使用底色；悬停与键盘高亮是
@@ -3637,7 +3626,7 @@ Local/Worktree 反映真实 Git checkout，不是 agent/chat/plan mode。新 Wor
 ### 输入卡中的目标进度（2026-10-10）
 
 目标披露条是聊天输入卡内的首个常规布局子项，位于编辑区和工具栏上方。
-它不再有独立背景、外描边、圆角或卡片间距，只保留底部分隔线。
+时间线在卡片内独占一个圆角主题色块。
 标题区只有一份可见的实时状态：首次读取显示加载进度；读取成功但无快照时，
 显示执行阶段与不确定态；有真实条目时显示实际计数与执行阶段。
 无快照不显示虚构的 0/0 或百分比；专家确认等待覆盖普通进度，读取失败仍可见。
@@ -3674,12 +3663,7 @@ Final lifecycle and evidence scope: Continuation supports text and ordinary file
   而不是被 26px 不可见带隔开的孤岛：24px 操作带恰好落入行间 24px 间隙。
   只有相邻行共享该间隙：一轮的最后一行保留流内操作带，因为其后是运行时状态条
   或决策卡（transcript-status E2E 钉住该 52px 等待间隙）。
-- **输入卡。** `.composer-top-strip` 是输入卡的头部带，而非塞在卡下的更窄
-  标签页：与卡同宽（`margin: 0 0 -12px`）、
-  `color-mix(in oklab, var(--ds-bg-composer) 96%, var(--ds-text-primary))`
-  色调台阶、顶与两侧用内描边绘制而不增加几何，且
-  `.composer-stack:has(> .composer-top-strip) > .composer-shell` 清除顶边
-  描边与顶部圆角，使两个面读作同一张卡。
+- **输入卡。** PI-UI-1201 将工作区栏移至输入卡上方，卡片自身呈现完整圆角与描边。
 - **设置分组卡。** 子元素仅为 `.settings-row` 的 `.settings-panel` 保留单块
   `--ds-tile` 底板；行平铺其内（`padding: 12px 16px`，自身无填充与圆角），
   相邻行以内嵌 `--ds-border-subtle` 发丝线分隔；首末行承载底板

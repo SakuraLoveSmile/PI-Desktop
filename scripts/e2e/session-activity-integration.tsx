@@ -112,14 +112,10 @@ export async function sessionActivityIntegrationProbe() {
     const workspaceContext=()=>strip()?.querySelector('.composer-workspace-context');
     const stripToggle=()=>strip()?.querySelector<HTMLButtonElement>('.composer-top-strip-toggle');
     await until(()=>Boolean(workspaceContext()?.textContent?.includes('main')),'workspace branch did not load');
-    check(strip()?.dataset.expanded==='false'&&workspaceContext()?.querySelectorAll('.composer-footer-trigger').length===1&&!workspaceContext()?.textContent?.includes('PI-Desktop')&&!workspaceContext()?.textContent?.includes('本地'),'running workspace strip defaults to the branch alone');
-    check(stripToggle()?.getAttribute('aria-expanded')==='false'&&stripToggle()?.getAttribute('aria-label')===i18n.t('chat.topStripExpand'),'folded strip exposes its accessible expansion action');
-    click(stripToggle());
-    check(strip()?.dataset.expanded==='true'&&workspaceContext()?.textContent?.includes('PI-Desktop')&&workspaceContext()?.textContent?.includes('本地')&&workspaceContext()?.textContent?.includes('main'),'running strip expands to actual project host and branch');
-    check(stripToggle()?.getAttribute('aria-expanded')==='true'&&stripToggle()?.getAttribute('aria-label')===i18n.t('chat.topStripCollapse'),'expanded strip exposes its accessible collapse action');
-    click(stripToggle());
-    check(strip()?.dataset.expanded==='false'&&workspaceContext()?.querySelectorAll('.composer-footer-trigger').length===1,'running strip collapses back to the branch');
-    click(stripToggle());
+    const localStripVisible = () => workspaceContext()?.querySelectorAll('.composer-footer-trigger').length === 3
+      && ['PI-Desktop', '本地', 'main'].every(label => workspaceContext()?.textContent?.includes(label)) && !stripToggle();
+    check(localStripVisible(), 'a running workspace keeps project, location and branch visible');
+    check(workspaceContext()?.querySelectorAll('button[aria-description]').length === 2, 'both checkout menus explain the active run');
     const visiblePane=host.querySelector('.session-pane[data-visible="true"]')!;
     const taskCard=visiblePane.querySelector('.subagent-tasks-card')!;const taskRow=taskCard?.querySelector('.subagent-tasks-row');
     check(!taskCard.querySelector('.subagent-tasks-action-btn')&&!taskCard.textContent?.includes('查看全景'),'subagent rows have no panorama entry');
@@ -137,7 +133,7 @@ export async function sessionActivityIntegrationProbe() {
     click([...rail()!.querySelectorAll('button')].find(button=>button.querySelector('.session-activity-group-title')?.textContent==='子智能体'));
     set({activeSessionId:'activity-b',retainedSessionIds:['activity-b','activity-a'],messages:second,isRunning:false});await until(()=>rail()?.getAttribute('data-session-id')==='activity-b','Session B did not display');
     check(!rail()?.textContent?.includes('state-review'),'A tasks do not leak into B');
-    check(strip()?.dataset.expanded==='true'&&!stripToggle(),'idle switched session shows workspace controls without a disclosure');
+    check(Boolean(workspaceContext())&&!stripToggle(),'idle switched session shows workspace controls without a disclosure');
     check(!host.querySelector('.composer-workspace-context')?.textContent?.includes('main'),'pathless session does not borrow another project branch');
     const localSessions = useAppStore.getState().sessions;
     set({sessions:localSessions.map(item=>item.id==='activity-b'?{...item,source:'remote',projectPath:'/isolated/music',projectName:'Remote project'}:item)});
@@ -145,7 +141,7 @@ export async function sessionActivityIntegrationProbe() {
     set({sessions:localSessions});
 
     set({activeSessionId:'activity-a',retainedSessionIds:['activity-a','activity-b'],messages,isRunning:true});await until(()=>rail()?.getAttribute('data-session-id')==='activity-a','Retained A did not return');
-    check(strip()?.dataset.expanded==='false'&&!workspaceContext()?.textContent?.includes('PI-Desktop'),'session switch resets another session manual strip expansion');
+    await until(localStripVisible, 'session switch did not restore the owning project and branch');
     await until(()=>rail()?.querySelector('[data-activity-group="processes"] .session-activity-group-count')?.textContent==='1','Returning process snapshot did not load');
     check(rail()?.querySelector('[data-activity-group="processes"] .session-activity-disclosure')?.getAttribute('aria-expanded')==='false','unchanged running process preserves manual collapse after hide/show');
     const heading=[...rail()!.querySelectorAll('button')].find(button=>button.querySelector('.session-activity-group-title')?.textContent==='子智能体')!;check(heading.getAttribute('aria-expanded')==='false','session switch preserves group disclosure');click(heading);
@@ -201,7 +197,11 @@ export async function sessionActivityIntegrationProbe() {
     set({ sessions: toolbarSessions.map(item => item.id === 'activity-a' ? { ...item, mode: 'plan' } : item), planCheckpoints: { 'activity-a': { ...plan, executionState: 'running' } } });
     check(Boolean(host.querySelector('.composer-contract-chip[data-mode="plan"]')), 'Plan execution keeps the Plan contract indicator');
     set({ sessions: toolbarSessions, planCheckpoints: {}, planningStates: {} });
-    const runningPlaceholder = i18n.t('chat.placeholderRunning', { sendShortcut: 'Enter', steerShortcut: '⌥Enter' });
+    const runningPlaceholder = i18n.t('chat.followUpPlaceholder');
+    const hint = () => host.querySelector<HTMLElement>('.composer-shortcut-hint');
+    editor()?.focus();
+    check(editor()?.getAttribute('aria-describedby') === hint()?.id && getComputedStyle(hint()!).display !== 'none'
+      && [...(hint()?.querySelectorAll('kbd') ?? [])].map(key => key.textContent).join(' / ') === 'Enter / ⌥Enter' && hint()?.textContent?.includes('发送后续消息'), 'focusing an empty running draft reveals its configured shortcuts');
     check(editor()?.getAttribute('aria-placeholder') === runningPlaceholder
       && host.querySelector('.composer-placeholder')?.textContent === runningPlaceholder, 'running empty draft exposes follow-up and steering shortcuts visually and accessibly');
     const emptyInputStyle = getComputedStyle(editor()!);
@@ -210,7 +210,7 @@ export async function sessionActivityIntegrationProbe() {
     check(Math.abs(Number.parseFloat(emptyInputStyle.minHeight) - inputLineHeight * 2) < 1
       && Math.abs(emptyInputHeight - inputLineHeight * 2) < 1, 'empty chat draft starts at two input lines');
     set({ settings: { ...useAppStore.getState().settings!, enterToSend: false } });
-    check(editor()?.getAttribute('aria-placeholder') === i18n.t('chat.placeholderRunning', { sendShortcut: '⌘Enter', steerShortcut: '⌥Enter' }), 'running placeholder follows the configured send shortcut');
+    check(hint()?.querySelector('kbd')?.textContent === '⌘Enter', 'focused hint follows the configured send shortcut');
     set({ settings: { ...useAppStore.getState().settings!, enterToSend: true } });
     input(Array.from({ length: 12 }, (_, index) => `Draft line ${index + 1}`).join('\n'));
     await until(() => editor()!.scrollHeight > editor()!.clientHeight, 'long draft did not scroll');
@@ -269,7 +269,7 @@ export async function sessionActivityIntegrationProbe() {
     }
     check(Boolean(right.querySelector('.composer-enhance-btn')&&right.querySelector('.send-btn')),'enhancement and send use right toolbar');
     set({runningSessions:{},isRunning:false});
-    check(strip()?.dataset.expanded==='true'&&!stripToggle()&&workspaceContext()?.textContent?.includes('PI-Desktop')&&workspaceContext()?.textContent?.includes('本地'),'idle workspace restores project and host automatically');
+    check(Boolean(workspaceContext())&&!stripToggle()&&workspaceContext()?.textContent?.includes('PI-Desktop')&&workspaceContext()?.textContent?.includes('本地'),'idle workspace restores project and host automatically');
     const profile=()=>host.querySelector('.composer-profile-chip');
     click(profile());await until(()=>Boolean(document.querySelector('.composer-profile-menu.is-open')),'Profile menu missing');
     await Promise.all(document.querySelector('.composer-profile-menu')!.getAnimations().map(animation=>animation.finished));
@@ -326,7 +326,7 @@ export async function sessionActivityIntegrationProbe() {
     // Keep the mixed completed regression above separate from the running demo.
     const previewMessages=messages.filter(message=>message.id!=='activity-wait').map(message=>message.id==='activity-task'?{...message,toolStatus:'running' as const}:message.id==='activity-child-answer'?{...message,status:'streaming' as const}:message);
     set({messages:previewMessages,retainedTranscripts:{'activity-a':previewMessages,'activity-b':second},runningSessions:{'activity-a':true},isRunning:true});
-    check(strip()?.dataset.expanded==='false'&&workspaceContext()?.querySelectorAll('.composer-footer-trigger').length===1,'new run resets idle workspace strip to the branch');
+    check(localStripVisible(),'starting another run retains the workspace controls');
     const meter=()=>host.querySelector<HTMLButtonElement>('.composer-usage-context-btn');
     check(Boolean(host.querySelector('.composer-usage-context[data-unavailable="true"]')&&meter()?.disabled&&meter()?.textContent?.includes('—')),'missing usage displays unknown rather than a fabricated percentage');
     check(meter()?.querySelector('.composer-usage-label')?.textContent === i18n.t('chat.usageContextLabel'), 'unknown context footer includes its visible label');
@@ -346,7 +346,7 @@ export async function sessionActivityIntegrationProbe() {
     const contextPanel=document.querySelector<HTMLElement>('.context-inspector-popover')!;
     check(contextPanel.querySelectorAll('.context-inspector-session-row').length===2&&contextPanel.querySelector('.context-inspector-session .context-inspector-label')?.textContent===i18n.t('chat.usageSessionLabel'),'the popup carries the labelled session block with its two cumulative rows');
     check(contextPanel.querySelectorAll('.context-inspector-actions > .btn').length===2,'the popup groups its dashboard and compaction actions');
-    check(strip()?.dataset.expanded==='false'&&workspaceContext()?.textContent?.includes('main')&&!workspaceContext()?.textContent?.includes('PI-Desktop')&&!workspaceContext()?.textContent?.includes('本地'),'context popup leaves the running workspace strip folded to its branch');
+    check(localStripVisible(),'context popup preserves the running workspace controls');
     check(Boolean(contextPanel.textContent?.includes('生成速度'))&&Boolean(contextPanel.textContent?.includes('本轮合计')),'context popup retains speed and turn statistics');
     check(Boolean(contextPanel.querySelector('[role="progressbar"][aria-valuenow="11"]')),'context panel displays total occupancy');
     const panelTrack=contextPanel.querySelector('.context-inspector-occupancy-track')!.getBoundingClientRect();const panelFill=contextPanel.querySelector('.context-inspector-occupancy-fill')!.getBoundingClientRect();
@@ -641,15 +641,14 @@ export async function sessionActivityIntegrationProbe() {
     check(inlineBar()?.querySelector('[role="status"]')?.textContent === i18n.t('goal.progressInitializing'), 'First read shows loading only');
     const goalSurface = inlineBar()!.querySelector<HTMLElement>('.goal-progress-bar')!;
     const goalStyle = getComputedStyle(goalSurface);
-    check(goalStyle.borderTopWidth === '0px' && goalStyle.borderBottomWidth === '1px' && goalStyle.borderRadius === '0px', 'Goal uses only the input-card divider');
+    check(Number.parseFloat(goalStyle.borderRadius) > 0 && goalStyle.backgroundColor !== getComputedStyle(inlineBar()!.parentElement!).backgroundColor, 'Goal timeline has its own rounded surface inside the input card');
     resolveInlineProgress({ progress: null });
     await until(() => inlineBar()?.querySelector('[role="status"]')?.textContent === i18n.t('chat.scheduleExecutionState.running'), 'Empty successful read did not show Running');
     check(Boolean(inlineBar()?.querySelector('.goal-progress-indeterminate')) && !inlineBar()?.querySelector('.goal-progress-completed-num'), 'Running without a snapshot uses an indeterminate indicator without a fake count');
     inlineListener?.({ sessionId: 'activity-a', executionId: inlineGoal.executionId!, revision: 1 });
     await until(() => inlineBar()?.querySelector('.goal-progress-completed-num')?.textContent === '1', 'Real progress did not replace the indeterminate indicator');
     check(inlineBar()?.querySelector('[role="status"]')?.getAttribute('aria-label')?.includes('1/2'), 'True Goal count remains announced');
-    click(inlineBar()?.querySelector('.goal-progress-toggle-btn'));
-    await until(() => Boolean(inlineBar()?.querySelector('[role="list"]')), 'Inline Goal did not expand its recorded task list');
+    check(inlineBar()?.querySelector('[role="list"]')?.children.length === 2, 'Inline Goal opens showing both recorded steps');
     click(inlineBar()?.querySelector('.goal-progress-toggle-btn'));
     check(!inlineBar()?.querySelector('[role="list"]'), 'Inline Goal task list collapses without detaching the input');
     const inlineWidth = host.style.width;

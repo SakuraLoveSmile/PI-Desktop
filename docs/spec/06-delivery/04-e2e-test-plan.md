@@ -4333,27 +4333,18 @@ workflow. They are not gates or promised outputs of the current Release run.
 
 - **Preconditions**: One catalogued reasoning model, one non-reasoning model,
   and one unknown free-form model id.
-- **Steps**: 1) Open the Composer model × reasoning chip. 2) Confirm the root
-  contains the Model and Reasoning level entries with current values, plus a
-  slider with one track dot per supported level on a rail directly beneath the
-  Reasoning level entry; confirm every level keeps a visible label under the
-  rail, each centered on its track dot. 3) Drag and click the slider across
-  multiple supported levels and click a tick label, confirming the chip
-  updates while the menu stays at the root and the selected track dot sits
-  under the thumb. 4) Open Model, search for a model, and select a
-  model from a provider group; confirm the menu remains open at the root.
-  5) Open Reasoning level and choose a level from the radio list. 6) Repeat
-  with a non-reasoning provider and an unknown free-form model id; exercise
-  Escape, outside click, Up/Down, Enter, Left, and the slider's arrow keys.
+- **Steps**: Open the combined chip. Select a configured model directly from
+  its provider group. Inspect the current value and one dot per supported
+  level on the 28px reasoning rail. Click, drag and use keyboard arrows to
+  select levels. Confirm the menu stays open and the chip updates. Repeat
+  with a non-reasoning provider and an unknown model binding. Exercise
+  Escape, outside click and keyboard model selection.
   In both roomy and crowded toolbars, switch `omit`, `low`, `high`, `max`,
   and `off` without closing the menu: its horizontal position stays stable,
   and the trigger stays inside its slot, including with a long model name.
   Moving the anchor and dispatching a viewport resize must reposition the
-  menu without an event-target type error. In dark mode, `.composer-model-thinking-menu` uses an anti-bleed surface with
-  96% opacity (`color-mix(in oklab, var(--ds-bg-elevated-opaque) 96%, transparent)`)
-  and `backdrop-filter: blur(40px)`, falling back to solid `--ds-bg-elevated-opaque`
-  where `backdrop-filter` is unsupported; light mode maintains a solid background so
-  underlying transcript text is obscured while menu text and slider labels remain sharp.
+  menu without an event-target type error. The popover uses the opaque theme
+  surface, so underlying content stays obscured in dark and light mode.
   Automated geometry and surface coverage:
   `node scripts/e2e-composer-thinking-layout.mjs` (isolated Electron fixture,
   production React picker and compiled styles; no live providers).
@@ -4361,10 +4352,8 @@ workflow. They are not gates or promised outputs of the current Release run.
   reasoning levels, close, and reopen three times with motion enabled. The
   menu must retain its opening position on every selection; synthetic DOM
   `click()` alone does not exercise the trigger's `:active` transition.
-  Hover each dot and its label: the corresponding label highlights. Unfilled
-  dots brighten and enlarge slightly; filled dots and the selected thumb stay unchanged
-  without shifting the menu. Move outside: the preview clears and the selected
-  value remains unchanged. Reduced motion disables hover transitions.
+  Hover across dots and verify the level and menu position remain stable.
+  Higher effort adds colored fill and stars; reduced motion freezes the stars.
   Click a non-adjacent level and verify the thumb travels through intermediate
   positions while the selected value already equals the target. Interrupt
   travel with another click; the thumb retargets without jumping to the old
@@ -4376,19 +4365,11 @@ workflow. They are not gates or promised outputs of the current Release run.
   With reduced motion enabled, the target is shown without a transition.
 - **Expected**: The chip is in the right toolbar with a Bot icon, before the
   standalone prompt-enhancement Sparkles action and Send/Abort; Off shows the
-  localized Off label. The single anchored menu replaces its root
-  with an in-place back row and submenu, never opens tabs or a second popover,
-  and always reopens at the root. Model search filters sticky provider groups;
-  reasoning levels come from `omit` then the selected model binding's enabled
-  levels in canonical order. The root carries a drag slider with one labeled
-  stop per level directly beneath the Reasoning level entry when more than
-  one level is listed (a single-level binding hides the slider). Dragging
-  across several stops persists only the last pending level; tick labels are
-  not tab stops. Slider and tick commits update the chip immediately while
-  the menu stays at the root. The Reasoning level entry opens the radio list,
-  which uses radio semantics, a trailing check, and the current model support
-  note. Selecting either value immediately updates the chip and root value,
-  clears model filtering, and keeps the menu open. A
+  localized Off label. The anchored menu lists configured models directly.
+  The range is the only focusable effort control. It offers omit and the
+  model binding's enabled levels in canonical order when multiple stops
+  exist. Rapid changes persist the last pending level and the popup stays
+  open. Closing and reopening restores the current selection. A
   non-reasoning or unknown model starts at `off`, but an explicit Settings
   binding can make its configured levels available; discovery never promotes it
   automatically. Refreshing discovered model data cannot overwrite the binding.
@@ -17123,11 +17104,12 @@ renderer's durable transcript reads. No real model or provider is contacted.
   produce no transcript result card or automatic Work Panel opening; interrupted progress
   disappears without waiting. Completed report navigation and persistence remain intact.
 - **Progress:** Approved Goal progress accepts pending/in-progress/completed/failed items.
-  Expanding the composer Goal row shows those items first, with full wrapping
-  labels and explicit localized status text. The original Goal description is
-  initially collapsed after the checklist and can be opened independently.
-  Loading, unreadable or unreported progress remains explicit instead of
-  displaying the goal description as if it were completion evidence. Live
+  The composer initially shows the reported items as a timeline with full
+  wrapping labels, distinct markers and accessible localized statuses.
+  Verify the highlighted current step, completed checks, pending nodes,
+  failure text and true fraction. Collapse the header and verify the current
+  step remains visible. Reopen and verify that the proposal text is absent.
+  Check loading, read errors, missing progress and pending expert review. Live
   updates refresh item statuses; an all-completed checklist retains a running
   execution badge until the authoritative execution actually finishes.
   Unauthorized turns and stale revisions are rejected. A new execution ignores old report
@@ -18545,7 +18527,7 @@ prove account/region eligibility or call a real model.
 
 ### Composer metadata and compact agent rows
 
-The workspace strip above the input card shows the current session's project, local/remote host, and known local Git branch; during a run it folds to the branch. Unavailable project/branch metadata is omitted; remote sessions never borrow a local branch. A detached HEAD is named by its short commit (`Detached HEAD · abc1234`), and `No branch` appears only when neither a branch nor a commit is known. Model menus list all models without a search field. Generation speed, full-turn token totals, cache metrics and context details are available from the context meter at the right end of the workspace strip. Subagent entries use transparent gradient-avatar rows with name, task, localized status and measured elapsed time; clicking a row opens read-only details, with no panorama entry. Validate model keyboard selection, workspace metadata, context details and agent navigation in the isolated composer/transcript fixtures, including narrow layouts.
+The workspace strip above the input card shows the current session's project, local/remote host, and known local Git branch, including during a run. Unavailable project/branch metadata is omitted; remote sessions never borrow a local branch. A detached HEAD is named by its short commit (`Detached HEAD · abc1234`), and `No branch` appears only when neither a branch nor a commit is known. Model menus list all models without a search field. Generation speed, full-turn token totals, cache metrics and context details are available from the context meter at the right end of the workspace strip. Subagent entries use transparent gradient-avatar rows with name, task, localized status and measured elapsed time; clicking a row opens read-only details, with no panorama entry. Validate model keyboard selection, workspace metadata, context details and agent navigation in the isolated composer/transcript fixtures, including narrow layouts.
 
 ### E2E-COMPOSER-toolbar-footer
 
@@ -19402,3 +19384,14 @@ push or PR authorization.
   `node scripts/e2e-composer-paste.mjs` retains production Electron history,
   restart and session/workspace draft paths. This verifies Chromium composition
   events, not an operating-system candidate-window or Windows-device session.
+
+### PI-UI-1201 Composer controls during a run
+
+Keep the current project, host, local branch and usage entry reachable in a
+separate row above the card in dark and light themes. Inspect branch and
+location during a project run: the available popup explains the restriction
+and disables mutations. Switch sessions and verify ownership. Exercise
+popup dismissal, Escape and ArrowDown from search into the filtered results.
+Focus the empty follow-up editor and check both configured shortcut keycaps.
+Verify the initially expanded Goal timeline, compact summary and realistic
+model ladder in a narrow column with increased font size.

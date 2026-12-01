@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import { Host, resolveHostBinary } from "./e2e/host.mjs";
-import { resolveElectronBinary } from "./e2e/boot.mjs";
+import { findDesktopRendererTarget, resolveElectronBinary } from "./e2e/boot.mjs";
 import { waitFor } from "./e2e/wait.mjs";
 import { scheduledModelFixture } from "./e2e/scheduled-model.mjs";
 
@@ -92,12 +92,8 @@ try {
   await waitFor(
     async () => {
       try {
-        target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(
-          (entry) =>
-            entry.type === "page" &&
-            entry.url.includes("index.html") &&
-            !entry.url.includes("plugin-launcher"),
-        );
+        const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
+        target = findDesktopRendererTarget(targets, appDir);
         return !!target;
       } catch {
         return false;
@@ -252,7 +248,13 @@ try {
   await key("Enter", 13);
   await waitFor(() => evaluate(`document.querySelector('.composer-model-option[aria-checked="true"]')?.closest('.composer-model-group')?.getAttribute('aria-label') === 'Scheduled alternate model'`), 5000, "task model selection remains on the direct list");
   // Reasoning remains on the same surface as the directly visible model list.
-  await click("high", ".composer-thinking-tick");
+  await evaluate(`(() => {
+    const input = document.querySelector('.composer-thinking-range');
+    const index = [...document.querySelectorAll('.composer-thinking-dot')].findIndex(dot => dot.dataset.level === 'high');
+    if (!input || index < 0) throw new Error('Missing scheduled high reasoning level');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, String(index));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
   await waitFor(() => evaluate(`document.querySelector('.composer-thinking-range')?.getAttribute('aria-valuetext') === 'high'`), 5000, "reasoning slider at high");
   await key("Escape", 27);
   const unchangedDefaults = await invoke("settingsGet");

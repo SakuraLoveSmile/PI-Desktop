@@ -153,6 +153,13 @@
   --ds-danger: var(--ds-error);
   --ds-info: var(--gray-300);
   --ds-purple: #c27aff;
+  --effort-blue: #4d93f8;
+  --effort-value-violet: #a78bfa;
+  --effort-knob: var(--gray-0);
+  --effort-night: #3b1178;
+  --effort-mid: #6d28d9;
+  --effort-violet: #9333ea;
+  --effort-light: #c084fc;
   --ds-goal: #2dd4bf;
   --ds-goal-soft: color-mix(in oklab, var(--ds-goal) 15%, transparent);
   /* Data visualization is chromatic while chrome stays monochrome. The usage
@@ -240,6 +247,8 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --effort-blue: #2664b9;
+  --effort-value-violet: #6d28d9;
   /* Codex electron-light */
   --ds-bg-primary: #ffffff;
   --ds-settings-rail-bg: #f3f3f3;
