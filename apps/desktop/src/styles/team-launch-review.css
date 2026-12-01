@@ -56,6 +56,7 @@
 }
 /* The avatar render contract, so the row draws its pixel art even where
    .team-pixel-avatar (team-panel.css) is not loaded. */
+.team-rv-row .team-pixel-avatar { width: calc(20px * var(--font-scale)); height: auto; aspect-ratio: 1; }
 .team-rv-row > img { flex: none; border-radius: var(--radius-xs); image-rendering: pixelated; }
 .team-rv-expert { display: flex; flex: 1; min-width: 0; flex-direction: column; }
 .team-rv-expert-name {

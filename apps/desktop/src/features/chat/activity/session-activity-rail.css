@@ -240,6 +240,7 @@
 /* The avatar line: 16px avatars with the phase dot on the corner, then one line that truncates (§3.1, §5.12). */
 .session-activity-team-avatars { display: flex; min-width: 0; align-items: center; gap: 4px; margin-top: 10px; }
 .session-activity-team-avatar { position: relative; display: inline-flex; flex: none; }
+.session-activity-team-avatar .team-pixel-avatar { width: calc(16px * var(--font-scale)); height: auto; aspect-ratio: 1; }
 .session-activity-team-avatar-dot {
   position: absolute; right: -2px; bottom: -2px; width: 6px; height: 6px; border-radius: var(--radius-full);
   background: var(--ds-text-muted); box-shadow: 0 0 0 1.5px var(--ds-bg-primary);

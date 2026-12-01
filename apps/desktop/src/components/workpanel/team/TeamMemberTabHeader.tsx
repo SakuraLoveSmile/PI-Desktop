@@ -4,6 +4,9 @@ import type { MemberView, TeamMemberVisualPhase } from "../../../lib/team-presen
 import { IconExternal } from "../../icons";
 import { TooltipButton } from "../../ui";
 import { MemberIdentity } from "./MemberIdentity";
+// The header owns its own skin so a surface that renders it alone (the fidelity
+// frames) gets the two-row layout the member tab ships.
+import "../../../styles/team-work-tab.css";
 import { TeamStatusGlyph, glyphStateForMemberPhase } from "./TeamStatusGlyph";
 
 export type TeamMemberTabHeaderProps = {

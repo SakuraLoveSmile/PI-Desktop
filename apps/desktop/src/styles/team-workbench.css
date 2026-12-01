@@ -210,6 +210,9 @@
 .team-wb-avatar[data-phase="paused"] .team-wb-avatar-dot { background: var(--ds-warning); }
 .team-wb-avatar[data-phase="completed"] .team-wb-avatar-dot { background: var(--ds-success); }
 .team-wb-avatar[data-phase="failed"] .team-wb-avatar-dot { background: var(--ds-error); }
+/* The avatar box follows the row metrics: SPEC §3.3 keeps avatars on the --font-scale
+   ladder, so the portrait must not stay at its 20px attribute size at 125% text. */
+.team-wb-avatar .team-pixel-avatar { width: calc(20px * var(--font-scale)); height: auto; aspect-ratio: 1; }
 .team-wb-lead-tile {
   display: inline-flex;
   align-items: center;

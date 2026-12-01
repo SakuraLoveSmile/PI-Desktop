@@ -34,6 +34,7 @@ import { TeamReviewView } from "../../apps/desktop/src/components/workpanel/team
 import { TeamRailGroup } from "../../apps/desktop/src/components/workpanel/team/TeamRailGroup";
 import { TeamMemberTabHeader } from "../../apps/desktop/src/components/workpanel/team/TeamMemberTabHeader";
 import { TeamAttentionCard } from "../../apps/desktop/src/features/chat/transcript/TeamAttentionCard";
+import { TeamDispatchCard } from "../../apps/desktop/src/features/chat/transcript/TeamDispatchCard";
 import { memberFocusTask, memberVisualPhase, projectMemberIdentities } from "../../apps/desktop/src/lib/team-presentation";
 import {
   CANVAS_NOW, MODEL_IDS, PROVIDER_NAMES, PROVIDER_IDS, reviewFor, teamSnapshotFor, modelLabelFor, rosterFor,
@@ -213,6 +214,19 @@ function PanelFrame({ config }: { config: FrameConfig }) {
   );
 }
 
+/** The frame's Team snapshot, read by the stubbed bridge (the dispatch cards ask for it). */
+declare global { var __PI_FIDELITY_SNAPSHOT__: unknown; }
+
+// A frame has no Host: the dispatch card reads its live row through the bridge, so
+// the bridge answers with the fixture snapshot and every other channel with null.
+(globalThis as unknown as { piDesktop: unknown }).piDesktop = undefined;
+(globalThis as unknown as { window: { piDesktop?: unknown } }).window.piDesktop = {
+  invoke: async (channel: string) => (channel === "pi-desktop/team/getSnapshot"
+    ? { ok: true, data: globalThis.__PI_FIDELITY_SNAPSHOT__ }
+    : { ok: true, data: null }),
+  on: () => () => undefined,
+};
+
 const MODEL_ALIASES: Record<string, string> = Object.fromEntries(
   Object.entries(MODEL_IDS).map(([label, id]) => [id, label]),
 );
@@ -281,6 +295,7 @@ function RailFrame({ config }: { config: FrameConfig }) {
 function ChatFrame({ config }: { config: FrameConfig }) {
   const { t } = useTranslation();
   const snapshot = teamSnapshotFor(config.state);
+  globalThis.__PI_FIDELITY_SNAPSHOT__ = snapshot;
   const review = config.state === "review" ? reviewFor("review") : null;
   const paused = config.state === "pause";
   return (
@@ -290,17 +305,17 @@ function ChatFrame({ config }: { config: FrameConfig }) {
           {config.state === "review" ? "存储引擎、并发和测试三块可以并行。我提议组建一个 4 人专家团，确认后开始分工。" : "我把工作拆成 7 项，先派给 3 位专家。"}
         </p>
         <div className="team-fidelity-chat-cards" hidden={config.state === "review"}>
-          {["lin", "mia", "alan"].map((key) => (
-            <div className="team-fidelity-dispatch" key={key}>
-              <div className="team-fidelity-dispatch-row">
-                <span className="team-fidelity-dispatch-identity">{key === "lin" ? "执行者 小林" : key === "mia" ? "调研员 米娅" : "规划师 阿岚"}</span>
-                <span className="team-fidelity-dispatch-status">{t("team.taskStatus.in_progress")}</span>
-              </div>
-              <div className="team-fidelity-dispatch-row">
-                <span className="team-fidelity-dispatch-connector" aria-hidden />
-                <span>{key === "lin" ? "实现 WAL 与崩溃恢复" : key === "mia" ? "编写基准测试" : "设计存储引擎接口"}</span>
-              </div>
-            </div>
+          {[
+            { taskId: "task-2", subject: "实现 WAL 与崩溃恢复", status: "in_progress" as const },
+            { taskId: "task-3", subject: "编写基准测试", status: "in_progress" as const },
+            { taskId: "task-1", subject: "设计存储引擎接口", status: "completed" as const },
+          ].map((entry) => (
+            <TeamDispatchCard key={entry.taskId} card={{
+              teamSessionId: snapshot.teamSessionId,
+              taskId: entry.taskId,
+              task: { subject: entry.subject, status: entry.status },
+              firstCreateMessageId: `fixture-${entry.taskId}`,
+            }} />
           ))}
         </div>
         {review ? (
@@ -448,6 +463,12 @@ async function render(): Promise<{ frame: string; width: number; height: number 
   });
   await document.fonts.ready;
   await nextFrame();
+  // The dispatch cards read their live row through the bridge; give that read a
+  // couple of frames to land before the frame is measured.
+  for (let attempt = 0; attempt < 8 && config.surface === "chat" && config.state !== "review"; attempt += 1) {
+    if (document.querySelector('[data-testid="team-dispatch-glyph"]')) break;
+    await nextFrame();
+  }
   host.setAttribute("data-ready", "true");
   return { frame: frameName(config), width: config.width, height: measure() };
 }
@@ -501,6 +522,10 @@ function probe(): FrameProbe {
       card: rect('.team-attention-card'),
       chatMessage: rect('.team-fidelity-chat-message'),
       chatCards: rect('.team-fidelity-chat-cards'),
+      leadName: rect('[data-testid="team-member-lead"] .team-wb-member-name'),
+      memberName: rect('[data-testid="team-member-row"] .team-wb-member-name'),
+      mtabHeader: rect('.team-work-tab-header'),
+      mtabMeta: rect('[data-testid="team-member-tab-meta"]'),
     },
   };
 }
