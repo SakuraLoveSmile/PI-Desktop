@@ -389,4 +389,5 @@ Each ADR includes:
 | session-usage-totals-owner | [Host owns session-cumulative usage totals](session-usage-totals-owner.md) | Accepted for the implementation candidate |
 | background-server-adoption | [Background commands that start a local server keep running](background-server-adoption.md) | Accepted for implementation |
 
+- [Display the Magpie Plus agent effort in chat](magpie-effort-display.md)
 - [Explicit Team task dispatch and queued-message age](team-task-dispatch-age.md)

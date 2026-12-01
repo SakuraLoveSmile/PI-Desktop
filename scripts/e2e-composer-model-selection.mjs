@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +41,17 @@ try {
     }],
   });
 
+  await build({
+    entryPoints: [join(root, "apps/desktop/electron/main/magpie-effort.ts")],
+    outfile: join(temp, "magpie-effort.cjs"), bundle: true, platform: "node", format: "cjs",
+  });
+  const config = join(temp, ".config");
+  await mkdir(join(config, "magpie-piplus/plugin"), { recursive: true });
+  await mkdir(join(config, "magpie"), { recursive: true });
+  await writeFile(join(config, "magpie-piplus/plugin/manifest.json"), JSON.stringify({
+    id: "local.magpie-piplus", magpieModel: "fixture/model", contributes: { providers: [{ id: "magpie" }] },
+  }));
+  await cp(join(root, "apps/desktop/out/preload/index.cjs"), join(temp, "preload.cjs"));
   const renderer = join(root, "apps/desktop/out/renderer");
   const appHtml = await readFile(join(renderer, "index.html"), "utf8");
   const css = [...appHtml.matchAll(/href="([^" ]+\.css)"/g)].map((match) => match[1]);
@@ -53,14 +64,31 @@ try {
   await writeFile(
     join(temp, "main.cjs"),
     `
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, ipcMain } = require("electron");
+const { readMagpieEffort } = require("./magpie-effort.cjs");
+const { writeFile } = require("node:fs/promises");
 const path = require("node:path");
 app.setPath("userData", path.join(__dirname, "profile"));
 app.whenReady().then(async () => {
-  const window = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { offscreen: true, backgroundThrottling: false, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  const config = path.join(__dirname, ".config");
+  ipcMain.handle("pi-desktop/providers/magpie-effort", async () => ({ ok: true, data: await readMagpieEffort(__dirname, config) }));
+  const setAgentEffort = level => writeFile(path.join(config, "magpie/settings.json"),
+    JSON.stringify({ agentEfforts: level ? { pidesktopplusformagpie: level } : {} }));
+  const window = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { preload: path.join(__dirname, "preload.cjs"), offscreen: true, backgroundThrottling: false, sandbox: true, contextIsolation: true, nodeIntegration: false } });
   try {
     await window.loadFile(path.join(__dirname, "index.html"));
     const result = await window.webContents.executeJavaScript("globalThis.composerModelSelectionProbe()");
+    const check = (...args) => window.webContents.executeJavaScript("globalThis.checkMagpiePicker(..." + JSON.stringify(args) + ")");
+    await setAgentEffort("max");
+    await check("session", "max", true);
+    await check("draft", "max", true);
+    await setAgentEffort("low");
+    await check("refresh", "low", true);
+    await setAgentEffort(null);
+    await check("refresh", "high", false);
+    await setAgentEffort("max");
+    await check("refresh", "max", true);
+    await check("other", "high", false);
     console.log("COMPOSER_MODEL_SELECTION " + JSON.stringify(result));
     app.quit();
   } catch (error) {
@@ -106,6 +134,7 @@ app.whenReady().then(async () => {
       { modelId: "model-b", thinkingLevel: "low" },
     ],
   );
+  console.log("PASS Magpie override in sessions and drafts, focus refresh, clear and provider switch");
   console.log("PASS Composer applies a switched model default and preserves same-model manual thinking");
 } finally {
   await rm(temp, { recursive: true, force: true });

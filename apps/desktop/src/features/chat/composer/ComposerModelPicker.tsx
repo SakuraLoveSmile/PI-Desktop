@@ -9,6 +9,7 @@ import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { Button, TooltipButton } from "../../../components/ui";
 import { ComposerModelList } from "./ComposerModelList";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
+import { thinkingLevelLabel } from "./thinking-level-label";
 import { ThinkingLevelSlider } from "./ThinkingLevelSlider";
 
 type ModelMenuController = ReturnType<typeof useComposerModelMenu>;
@@ -32,7 +33,7 @@ export function ComposerModelPicker({
   t,
   controller,
   modelLabel,
-  thinkingLabel,
+  thinkingLabel: sessionLabel,
   thinkingLevel,
   selectedProviderId,
   selectedModelId,
@@ -48,11 +49,14 @@ export function ComposerModelPicker({
     setModelHighlight,
     modelListRef,
     modelGroups,
-    thinkingMenuLevels,
+    thinkingMenuLevels: sessionLevels,
+    magpieEffort,
     selectModel,
     commitThinkingLevel,
     onMenuKeyDown,
   } = controller;
+  const thinkingLabel = magpieEffort ? thinkingLevelLabel(magpieEffort, t) : sessionLabel;
+  const thinkingMenuLevels = magpieEffort ? [] : sessionLevels;
 
   return (
     <AnchoredMenu
@@ -101,6 +105,12 @@ export function ComposerModelPicker({
         setModelHighlight={setModelHighlight} selectModel={selectModel}
         selectedProviderId={selectedProviderId} selectedModelId={selectedModelId}
       />
+      {magpieEffort && (
+        <div className="composer-model-thinking-title">
+          <span>Magpie · {t("chat.reasoningLevel")}</span>
+          <b>{thinkingLabel}</b>
+        </div>
+      )}
       {thinkingMenuLevels.length > 1 ? (
         <>
           <div className="composer-menu-separator" />
