@@ -231,7 +231,7 @@ test("the boot surfaces keep the window controls, so a stuck launch is closable"
     /\{\(ready && !showSplash\) \|\| startupPhase !== "starting" \? \(\s*<WindowControls \/>/,
   );
   assert.equal((shell.match(/<WindowControls\s*\/>/g) ?? []).length, 1);
-  assert.match(css, /\.app-shell:has\(> \.startup-recovery\) > \.window-controls \{\n\s+z-index: 1500;/);
+  // The rendered shell test compares the recovery and window-controls layers.
 });
 
 test("the menu acknowledgement follows a retried startup too", () => {

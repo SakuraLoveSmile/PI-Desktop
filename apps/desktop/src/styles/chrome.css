@@ -35,13 +35,13 @@
  * `ready` flips would bleed through the tint. Hide it until the exit fade,
  * then cross-fade without replaying the dock's explicit toggle animation.
  */
-:root[data-platform="darwin"] .app-shell.is-booting:has(.startup-splash:not(.is-exiting))
+:root[data-platform="darwin"] .app-shell[data-splash-phase="loading"]
   > :not(.startup-splash) {
   visibility: hidden;
   opacity: 0;
 }
 
-:root[data-platform="darwin"] .app-shell.is-booting:has(.startup-splash.is-exiting)
+:root[data-platform="darwin"] .app-shell[data-splash-phase="exiting"]
   > :not(.startup-splash) {
   opacity: 1;
   transition: opacity var(--motion-duration-normal) var(--motion-ease-out);
@@ -181,7 +181,7 @@
     opacity: 0.55;
   }
   :root[data-platform="darwin"]
-    .app-shell.is-booting:has(.startup-splash.is-exiting)
+    .app-shell[data-splash-phase="exiting"]
     > :not(.startup-splash) {
     transition-duration: 0.01ms;
   }
@@ -215,7 +215,7 @@
  * have no close control at all. Keep them above it: the surface's own Quit
  * action must not be the only way out of a stuck startup.
  */
-.app-shell:has(> .startup-recovery) > .window-controls {
+.app-shell.has-startup-recovery > .window-controls {
   z-index: 1500;
 }
 
@@ -1165,7 +1165,7 @@
 }
 
 /* Follow the adjacent titlebar surface when the dock occupies the right edge. */
-.app-shell:has(.work-panel) > .window-controls {
+.app-shell.has-work-panel > .window-controls {
   background: var(--ds-bg-dock-raised);
 }
 

@@ -863,7 +863,9 @@ High-frequency workstation feedback must remain compositor-friendly and bounded:
 - Sidebar and work-panel dock transitions animate their allocated `width` and
   `flex-basis` together with the bounded opacity/transform offset. MainChat must
   reflow continuously during the 150–200ms transition, never jump to the final
-  dock width before the first painted frame.
+  dock width before the first painted frame. Opening the sidebar must not
+  restyle the entire mounted transcript to update window chrome or width transitions.
+  Only the transcript, home stack, and composer width owners change motion timing.
 - Replaceable streamed message/tool partials may be coalesced until the next
   animation frame; terminal, permission, planning, and error states flush first
   and remain synchronous.
