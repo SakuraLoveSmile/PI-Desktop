@@ -24,6 +24,30 @@ export type MemberView = {
   paused: boolean;
 };
 
+/** The phase a reader sees: a paused Team freezes its still-running members as paused (SPEC §5.4). */
+export type TeamMemberVisualPhase = TeamMemberPhase | "paused";
+
+export function memberVisualPhase(member: Pick<TeamMemberRecord, "phase">, paused: boolean): TeamMemberVisualPhase {
+  return paused && member.phase === "running" ? "paused" : member.phase;
+}
+
+/** The status word a member shows, taken from the visible phase rather than the stored one. */
+export function memberPhaseLabelKey(member: Pick<TeamMemberRecord, "phase">, paused: boolean): string {
+  return memberVisualPhase(member, paused) === "paused" ? "team.pausedBadge" : `team.phase.${member.phase}`;
+}
+
+const visualPhaseOrder: Record<TeamMemberVisualPhase, number> = {
+  running: 0, paused: 0, failed: 1, idle: 2, provisioning: 3, completed: 4,
+};
+
+/** Running first, then failed, idle, provisioning and completed; ties keep roster order. */
+export function orderTeamMembers<T extends Pick<TeamMemberRecord, "phase">>(members: readonly T[], paused: boolean): T[] {
+  return members
+    .map((member, index) => ({ member, index }))
+    .sort((a, b) => visualPhaseOrder[memberVisualPhase(a.member, paused)] - visualPhaseOrder[memberVisualPhase(b.member, paused)] || a.index - b.index)
+    .map(({ member }) => member);
+}
+
 export type TaskVisualState = TeamTaskRecord["status"] | "blocked";
 export function taskStateLabelKey(state: TaskVisualState): string {
   return state === "blocked" ? "team.waitingForDependencies" : `team.taskStatus.${state}`;

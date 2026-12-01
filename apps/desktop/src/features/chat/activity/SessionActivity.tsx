@@ -9,7 +9,7 @@ import type { ActivityAttentionItem } from "./activity-rail-types";
 import { useSessionActivity } from "../../../hooks/useSessionActivity";
 import { mergeActivitySubagents } from "../../../stores/runtime/session-activity-runtime";
 import { useTeamSnapshot } from "../../../hooks/useTeamSnapshot";
-import { localTeamSessionId } from "../../../lib/team-presentation";
+import { localTeamSessionId, memberPhaseLabelKey, memberVisualPhase } from "../../../lib/team-presentation";
 import { resolvePlanArtifactPath } from "../../../lib/plan-artifact";
 import { browserPluginTab, fileWorkPanelTab, goalReportWorkPanelTab, panoramaWorkPanelTab, subagentWorkPanelTab, teamWorkPanelTab, toolWorkPanelTab } from "../../../lib/work-panel-tabs";
 import { openContextInsights } from "../../context-entry/open-context-insights";
@@ -129,8 +129,8 @@ export function SessionActivity({ sessionId, messages, visible, rangeLimited }: 
   if (teamId && team.snapshot) for (const member of team.snapshot.members) {
     if (member.memberSessionId === sessionId) continue;
     teamMembers.push({ id: `team:${member.memberSessionId}`, label: member.presentation?.displayName || member.name,
-      detail: member.description, roleLabel: member.presentation ? t(`team.roles.${member.presentation.role}`) : undefined, status: member.phase,
-      statusLabel: t(`team.phase.${member.phase}`),
+      detail: member.description, roleLabel: member.presentation ? t(`team.roles.${member.presentation.role}`) : undefined,
+      status: memberVisualPhase(member, team.snapshot.paused), statusLabel: t(memberPhaseLabelKey(member, team.snapshot.paused)),
       onOpen: () => open(sessionId, teamWorkPanelTab(teamId, { kind: "member", memberSessionId: member.memberSessionId })),
     });
   }

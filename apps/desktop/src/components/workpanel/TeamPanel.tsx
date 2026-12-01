@@ -13,6 +13,8 @@ import { useAppStore } from "../../stores/app-store";
 import {
   buildTeamTaskRows,
   localizedTeamSnapshotError,
+  memberPhaseLabelKey,
+  memberVisualPhase,
   projectMemberIdentities,
   selectOverviewTaskRows,
   type BoardFilter,
@@ -390,8 +392,8 @@ export function TeamPanel({
                     <span className="team-badge team-badge-context">
                       {t(`team.context.${member.contextKind}`)}
                     </span>
-                    <span className={`team-badge team-phase-${member.phase}`}>
-                      {t(`team.phase.${member.phase}`)}
+                    <span className={`team-badge team-phase-${memberVisualPhase(member, isPaused)}`}>
+                      {t(memberPhaseLabelKey(member, isPaused))}
                     </span>
                   </div>
                 </div>
