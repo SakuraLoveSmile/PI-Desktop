@@ -1,7 +1,7 @@
 # PI-RUN-1201 — Clear the running indicator after a settled Goal
 
 Status: 待体验. Tier T1. Target: main.
-Candidate base: `82dea8dd3345` on main.
+Original candidate base: `82dea8dd3345` on main. Integration base: `5284b6507`.
 Branch: `fix/20261201-pi-run-1201-stale-running-indicator`.
 Worktree: `20261201-fix-pi-run-1201-stale-running-indicator` under the registered project worktree root.
 
@@ -47,5 +47,8 @@ user's running app and real providers were excluded from testing.
 | Static and documentation checks | Test quality, agent policy, E2E catalog, docs, PR base and whitespace checks passed. |
 | Original renderer trace and real-provider E2E | NOT RUN. The incident's renderer event sequence was unavailable. Live inference was outside the test scope. |
 
-The worktree is retained with the tested changes for review and user acceptance.
-The reported installation runs the released 0.15.30 client.
+[PR #126](https://github.com/SakuraLoveSmile/PI-Desktop/pull/126) integrates
+the fix with the Team workbench from PR #127. On that base the transcript
+fixture must supply the Team group to the Activity rail and assert that it
+displays its working member separately from sub-agents. The previous fixture
+passed a removed prop. The production Goal fix is unchanged by this integration.
