@@ -23,7 +23,7 @@ This file defines what the finished UI looks like. It works as a contract: every
 
 | Stand-in in canvas and frames | Real implementation |
 |---|---|
-| Pixel avatars drawn by the canvas | `PixelAvatar` / `MemberIdentity`, same sizes |
+| Pixel avatars drawn by the canvas | Not a stand-in: the canvas drawing is the final style. The shipped `PixelAvatar` generates the same 5×5 mirrored identicon from the member's routing handle at the same sizes (D656, amended 2026-12-01). |
 | Sample names, subjects, reason text, lead chat messages | Live data (fixture for frame capture: `fixtures/canvas-data.json`) |
 | Model display names ("Claude Sonnet 4.5") | The name the composer's model control shows for that model (FD13) |
 | Chat dispatch card body | The existing `TeamDispatchCard`; only the glyph is new (§4.8) |

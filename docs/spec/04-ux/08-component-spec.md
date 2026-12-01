@@ -2979,7 +2979,8 @@ the Lead assigns tasks to specialized teammates via `task_create` and `task_upda
 - **Live Projection:** The existing Team snapshot is authoritative for the task subject,
   visual state and owner identity. `buildTeamTaskRows` supplies the same owner projection
   as Overview; identity text is the localized role followed by the display name
-  (for example, `Researcher Alex`). Avatar selection uses the durable member session ID.
+  (for example, `Researcher Alex`). The avatar is the generated identicon seeded by the
+  member's routing handle, so the same member draws the same block on every surface.
   When no live row is available, the tool-derived card supplies subject, owner handle
   and status; unknown or missing status falls back to pending.
 - **States:** Pending, in progress, completed, failed and cancelled use
@@ -3131,7 +3132,8 @@ The `成员` heading counts the lead and every member, and the list opens with t
 a tile in place of the avatar, the localized `负责人`, a detail line and a phase word — and
 continues with every member in visible-phase order: running members first, drawn as paused
 while the team is paused, then failed, idle, provisioning and completed, with roster order
-breaking ties. A member row shows the pixel avatar with its phase dot, the localized role and
+breaking ties. A member row shows the generated identicon (5×5 mirrored, seeded by the routing
+handle — the canvas drawing is the final style) with its phase dot, the localized role and
 display name, one detail line derived from the task that member is focused on, and the phase
 word with an elapsed clock while it runs.
 That detail line names the focused task as `#n subject`, the tasks a blocked focus waits for, a

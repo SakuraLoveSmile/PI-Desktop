@@ -7505,5 +7505,9 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
 - A launch review is confirmed in one view with the merged route chip and its popover;
   the chat lane shows the review or paused card and resumes through the same action
   the strip uses.
+- Member portraits are the design's own identicon, not a substitute: the shipped
+  `PixelAvatar` generates the 5×5 mirrored block whose hue and cells come from the
+  member's routing handle, so the canvas, the frames and the app draw the same avatar
+  for the same member (amended 2026-12-01; the nine hand-drawn portraits are removed).
 - Renderer only. No IPC, Host, protocol, storage or shared-type change; the fidelity
   frames are captured by E2E-TEAM-fidelity-frames and reviewed side by side.

@@ -2063,7 +2063,7 @@ Lead 通过 `task_create` 和 `task_update` 向专长队友分派任务时，在
 ### 视觉与交互规格
 
 - **时间线位置：** 当 Team 回合包含派发卡锚点时，卡片会在回合时间线的锚点位置显示，并替代原始锚点工具行。没有锚点的 Team 回合继续使用现有渲染路径。普通非 Team 回合保留当前详细／精简布局；精简模式继续隐藏思考内容。
-- **实时投影：** 现有 Team 快照是任务主题、视觉状态和负责人身份的权威来源。`buildTeamTaskRows` 提供与概览相同的负责人投影；身份文本为本地化角色加展示名（例如 `Researcher Alex`）。头像根据持久成员 Session ID 选择。没有实时行时，使用工具事件生成的卡片展示主题、负责人 handle 和状态；未知或缺失状态回退为 pending。
+- **实时投影：** 现有 Team 快照是任务主题、视觉状态和负责人身份的权威来源。`buildTeamTaskRows` 提供与概览相同的负责人投影；身份文本为本地化角色加展示名（例如 `Researcher Alex`）。头像是由成员 routing handle 生成的像素头像，因此同一成员在各处画出同一个图案。没有实时行时，使用工具事件生成的卡片展示主题、负责人 handle 和状态；未知或缺失状态回退为 pending。
 - **状态：** pending、in progress、completed、failed 和 cancelled 使用 `team.taskStatus.<state>`。有未解决依赖的 pending 任务显示 `team.waitingForDependencies`（blocked）。状态使用纯文本：默认弱化，进行中使用次级色，completed 使用成功色，failed 使用错误色。
 - **卡片尺寸：** 瓷砖背景、默认边框和 token 化的 8px 圆角包围一个全宽控件。内边距为上方 10px、行内 12px、下方 8px，行间距 4px；高度约 62px（验收范围 58–66px）。第一行包含 16px 头像、13px 次级身份文本和右对齐状态。第二行包含装饰性 CSS L 形连接符和 semibold 14px 标题，起点距内容左侧约 35px。卡片组间距为 12px。遵循 reduced-motion 偏好时禁用动效；保留焦点环。
 - **去重与锚定：** 跨转录消息按 `{teamSessionId, taskId}` 索引卡片，并锚定到初始 `task_create` 消息 ID；后续 `task_update` 事件原位更新卡片状态，不产生重复卡片。
