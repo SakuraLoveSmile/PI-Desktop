@@ -9,7 +9,8 @@ import type { ActivityAttentionItem } from "./activity-rail-types";
 import { useSessionActivity } from "../../../hooks/useSessionActivity";
 import { mergeActivitySubagents } from "../../../stores/runtime/session-activity-runtime";
 import { useTeamSnapshot } from "../../../hooks/useTeamSnapshot";
-import { localTeamSessionId, memberPhaseLabelKey, memberVisualPhase } from "../../../lib/team-presentation";
+import { usePendingTeamExecutionReview } from "../../../hooks/useTeamExecutionReview";
+import { localTeamSessionId } from "../../../lib/team-presentation";
 import { resolvePlanArtifactPath } from "../../../lib/plan-artifact";
 import { browserPluginTab, fileWorkPanelTab, goalReportWorkPanelTab, panoramaWorkPanelTab, subagentWorkPanelTab, teamWorkPanelTab, toolWorkPanelTab } from "../../../lib/work-panel-tabs";
 import { openContextInsights } from "../../context-entry/open-context-insights";
@@ -51,9 +52,11 @@ export function SessionActivity({ sessionId, messages, visible, rangeLimited }: 
   const supported = Boolean(session && (session.source ?? "desktop") === "desktop" && !sessionId.startsWith("remote:") && !sessionId.startsWith("native-pi:"));
   const teamId = localTeamSessionId(session);
   const team = useTeamSnapshot(teamId, { enabled: visible && supported && Boolean(teamId) });
-  // The checklist and the board summary each decide their own rows; only their counts are needed here.
+  // A pending launch review is its own rail state (§4.7), and it is the same signal that opens the Team tab by itself.
+  const pendingTeamReview = usePendingTeamExecutionReview(sessionId, visible && supported);
+  // Only the checklist's count is needed here; the Team's one group decides by its own snapshot, review or read error.
   const todoCount = useAppStore((state) => state.sessionTodos[sessionId]?.todos.length ?? 0);
-  const teamTaskCount = team.snapshot ? team.snapshot.tasks.filter((task) => !task.deleted).length : 0;
+  const teamRailShows = Boolean(teamId && (team.snapshot || pendingTeamReview || team.error));
   const processes = useBackgroundProcessList(sessionId, visible && supported);
   const serverStop = useActivityServerStop(sessionId, processes.refresh, (id) => {
     const command = processes.processes.find((process) => process.id === id)?.command;
@@ -125,15 +128,6 @@ export function SessionActivity({ sessionId, messages, visible, rangeLimited }: 
     timing: agent.timing,
     onOpen: () => open(sessionId, subagentWorkPanelTab(agent.delegationId, agent.agentName || t("chat.subagentUnnamed"))),
   }));
-  const teamMembers: ActivityRailItem[] = [];
-  if (teamId && team.snapshot) for (const member of team.snapshot.members) {
-    if (member.memberSessionId === sessionId) continue;
-    teamMembers.push({ id: `team:${member.memberSessionId}`, label: member.presentation?.displayName || member.name,
-      detail: member.description, roleLabel: member.presentation ? t(`team.roles.${member.presentation.role}`) : undefined,
-      status: memberVisualPhase(member, team.snapshot.paused), statusLabel: t(memberPhaseLabelKey(member, team.snapshot.paused)),
-      onOpen: () => open(sessionId, teamWorkPanelTab(teamId, { kind: "member", memberSessionId: member.memberSessionId })),
-    });
-  }
   // A Team reads its own panorama; any other session opens the sub-agent panorama tab, as the Overview page did.
   const openPanorama = () => open(sessionId, teamId
     ? teamWorkPanelTab(teamId, { kind: "panorama" })
@@ -199,20 +193,17 @@ export function SessionActivity({ sessionId, messages, visible, rangeLimited }: 
         else if (proposal.executionId) open(sessionId, goalReportWorkPanelTab(proposal.executionId, proposal.title)); },
     });
   }
-  return <SessionActivityRail sessionId={sessionId} visible={visible} plans={planOnlyRows} goals={goalRows} agents={agents} teamMembers={teamMembers} attentionItems={attentionItems}
+  return <SessionActivityRail sessionId={sessionId} visible={visible} plans={planOnlyRows} goals={goalRows} agents={agents} attentionItems={attentionItems}
     goalsAttentionReady={plans.every((proposal) => (proposal.executionKind ?? proposal.kind) !== "goal" || !proposal.executionId
       || reportStates[`${sessionId}:${proposal.executionId}`] !== undefined)}
     outputs={distinctOutputs} sources={sources} processes={processes.processes} processesLoading={processes.loading}
     processesError={processes.error} onRefreshProcesses={processes.refresh} onOpenProcess={setSelectedProcess} selectedProcessId={selectedProcess}
-    showTeamMembers={Boolean(teamId)} teamNotice={team.error ? <div role="alert" className="session-activity-error">
-      <p>{t("team.staleData")}: {team.error}</p><Button variant="ghost" size="sm" onClick={() => void team.refresh()}>{t("panel.activity.retry")}</Button>
-    </div> : team.loading && !team.snapshot ? <p role="status" className="session-activity-empty">{t("panel.activity.loading")}</p> : undefined}
     agentsNotice={aggregateNotice} resourcesNotice={aggregateNotice}
-    pendingNotices={{ activity: Boolean(aggregate.loading && !aggregate.error && !aggregate.snapshot?.limited), team: Boolean(team.loading && !team.snapshot && !team.error) }}
+    pendingNotices={{ activity: Boolean(aggregate.loading && !aggregate.error && !aggregate.snapshot?.limited) }}
     suggestionsHaveRows={resources.references.skills.length > 0 || mcpTools.length > 0 || recordedSuggestions.length > 0}
     todos={{ count: todoCount, node: <ActivityTodosSection sessionId={sessionId} visible={visible} /> }}
-    teamTasks={teamId ? { count: teamTaskCount,
-      node: <ActivityTeamTasksSection sessionId={sessionId} teamSessionId={teamId} visible={visible} /> } : undefined}
+    teamTasks={teamRailShows && teamId ? <ActivityTeamTasksSection sessionId={sessionId} teamSessionId={teamId} visible={visible}
+      snapshot={team.snapshot} review={pendingTeamReview} error={team.error} onRetry={() => void team.refresh()} /> : undefined}
     onOpenPanorama={subagents.length > 0 ? openPanorama : undefined}
     metadataNotice={metadataError ? `${t("team.staleData")}: ${metadataError}` : undefined}
     environment={workspace.environment} contextUsage={workspace.context} changes={workspace.changes} summary={summary}
