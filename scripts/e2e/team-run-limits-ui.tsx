@@ -5,7 +5,10 @@ import { I18nextProvider } from "react-i18next";
 import type { AppSettings, TeamSnapshot } from "@pi-desktop/shared";
 import { catalogs } from "@pi-desktop/i18n";
 import { ExpertTeamSettingsPage } from "../../apps/desktop/src/features/settings/ExpertTeamSettingsPage";
-import { TeamRunLimitNotice } from "../../apps/desktop/src/components/workpanel/team/TeamRunLimitNotice";
+import { TeamProgress } from "../../apps/desktop/src/components/workpanel/team/TeamProgress";
+import { TeamAttentionStrip } from "../../apps/desktop/src/components/workpanel/team/TeamAttentionStrip";
+import { buildTeamTaskRows } from "../../apps/desktop/src/lib/team-presentation";
+import { teamAttentionItems } from "../../apps/desktop/src/lib/team-workbench";
 import { api } from "../../apps/desktop/src/lib/api";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 import "../../apps/desktop/src/styles/tokens.css";
@@ -123,22 +126,45 @@ globalThis.teamRunLimitsUiStep = async (step) => {
       enabled: true, runId: "fixture-run", startedAt: 0, elapsedMs: 10 * HOUR,
       softMs: 6 * HOUR, hardMs: 10 * HOUR, softMessageId: "fixture-soft", hardReachedAt: 10 * HOUR,
     };
+    const task = { teamSessionId: "fixture-team", taskId: "fixture-task", revision: 1, subject: "Fixture task",
+      status: "in_progress" as const, blockedBy: [], writeScopes: [], deleted: false,
+      createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:01:00.000Z" };
+    const rows = buildTeamTaskRows([task], [], [], false);
+    const frame = (frameId: string, frameLimits: NonNullable<TeamSnapshot["runLimits"]>, paused = false) => {
+      const snapshot: TeamSnapshot = { runLimits: frameLimits, teamSessionId: "fixture-team", revision: 1, paused,
+        members: [], tasks: [task], readiness: [], scopeOverlaps: [], leadPhase: "running", queuedMessageCount: 0,
+        review: null, decision: null };
+      const items = teamAttentionItems(snapshot, rows, { refreshFailed: false });
+      return (
+        <section className="team-panel team-workbench-panel" data-frame={frameId} key={frameId}>
+          <TeamProgress snapshot={snapshot} rows={rows} />
+          {items.length > 0 ? (
+            <TeamAttentionStrip items={items} expanded onToggleExpanded={() => {}} resuming={false}
+              onResume={() => {}} onRetry={() => {}} onOpenTask={() => {}} onOpenMember={() => {}} />
+          ) : null}
+        </section>
+      );
+    };
     flushSync(() => root.render(<I18nextProvider i18n={i18n}>
-      <section className="team-panel">
-        <h2>{i18n.t("team.runLimitTitle")}</h2>
-        <TeamRunLimitNotice limits={{ ...limits, elapsedMs: 6 * HOUR, hardReachedAt: null }} safelyFinishing={false} />
-        <TeamRunLimitNotice limits={limits} safelyFinishing={true} />
-        <TeamRunLimitNotice limits={limits} safelyFinishing={false} />
-        <TeamRunLimitNotice limits={{ ...limits, enabled: false }} safelyFinishing={false} />
-      </section>
+      <div>
+        {frame("soft", { ...limits, elapsedMs: 6 * HOUR, hardReachedAt: null })}
+        {frame("stopping", limits)}
+        {frame("paused", limits, true)}
+        {frame("disabled", { ...limits, enabled: false })}
+      </div>
     </I18nextProvider>));
     container.scrollTop = 0;
-    const notices = container.querySelectorAll('[role="status"]');
-    assert(notices.length === 4, "notice states are missing");
-    assert(notices[0].textContent?.includes(i18n.t("team.runLimitSoft")), "soft notice missing");
-    assert(notices[1].textContent?.includes(i18n.t("team.runLimitStopping")), "safe finishing notice missing");
-    assert(!notices[2].textContent?.includes(i18n.t("team.runLimitStopping")) && notices[2].textContent?.includes(i18n.t("team.runLimitPaused")), "settled pause incorrectly says tools are finishing");
-    assert(notices[3].textContent?.includes(i18n.t("team.runLimitDisabled")) && notices[3].textContent?.includes("10.0"), "disabled notice loses retained elapsed clock");
+    const frameText = (frameId: string) => container.querySelector(`[data-frame="${frameId}"]`)?.textContent ?? "";
+    const lines = container.querySelectorAll('[data-testid="team-run-limit-line"]');
+    assert(lines.length === 4, "the run-limit line is missing from a state");
+    assert(frameText("soft").includes(i18n.t("team.runLimitSoft")), "soft limit copy missing");
+    assert(frameText("soft").includes("6.0"), "soft limit loses the run clock");
+    assert(frameText("stopping").includes(i18n.t("team.runLimitStopping")), "safe-finishing copy missing");
+    assert(frameText("paused").includes(i18n.t("team.attention.paused")), "paused attention copy missing");
+    assert(frameText("paused").includes(i18n.t("team.attention.extendToResume")), "a blocked resume loses the extend hint");
+    assert(!frameText("paused").includes(i18n.t("team.runLimitStopping")), "a settled pause still says tools are finishing");
+    assert(frameText("paused").includes("10.0"), "paused line loses the run clock");
+    assert(frameText("disabled").includes(i18n.t("team.runLimitDisabled")), "disabled line missing");
     assert(container.scrollWidth <= window.innerWidth, "notices overflow the viewport");
   } else throw new Error(`Unknown UI step: ${step}`);
   return { ok: true, step, writes, policy: canonical.expertTeam?.runLimits,

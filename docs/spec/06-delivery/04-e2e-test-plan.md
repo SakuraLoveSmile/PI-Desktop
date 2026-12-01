@@ -18837,6 +18837,11 @@ and replay/validation acceptance IDs.
 Run `node scripts/e2e-team-run-limits-ui.mjs` with the candidate sources and isolated Electron profile. Real clicks and text input cover enabled 6/10-hour defaults, invalid input, disabled persistence, role-preserving CAS rebasing and policy-conflict refusal. Render the production notice for soft, safe finishing, paused and disabled states. The settings backend is a fixture; Host durable clock, restart and pause/resume authority remain separate domain/RPC acceptance. No live provider, OS-notification presentation or ten-hour soak result is implied.
 
 
+### E2E-TEAM-fidelity-frames
+
+`node scripts/e2e-team-fidelity.mjs` renders the production Team surfaces over the fixture committed with the design package (`docs/design/expert-team/2026-12-01`) inside an isolated Electron window with a temporary profile, DPR 2, forced reduced motion and a frozen clock, then writes one PNG per state into the gitignored `.review-evidence/team-fidelity/`. Every file name matches `frames/target/` and is compared side by side in the package's `compare/compare.html`; the run fails when a name is missing, when a file's pixel width is not twice its CSS width, or when the frame matrix diverges from SPEC §11. This is a review harness, not an assertion suite: it proves layout fidelity, the shared status glyph across all four surfaces (a static spinner under reduced motion), and that no frame overflows its container horizontally. Behavioural interaction (row clicks, chip editing, confirm and cancel) remains covered by the component tests and the other Team E2E suites.
+
+
 ### E2E-TEAM-member-interrupt-production-chain
 
 `node --experimental-strip-types scripts/e2e-team-member-interrupt.mjs` replays real Host interruption through Main delivery, bridge, IPC, sidecar and runtime using a loopback provider. Assert unforced refusal, foreground process termination and interrupted turn state. Block the real session gate, replace the old turn, then release and replay its notification: the replacement remains active. Accepted background work survives abort/dispose and is explicitly stopped in cleanup; background zero is not the turn-cancellation contract.

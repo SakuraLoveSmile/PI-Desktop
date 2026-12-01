@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expert Team fidelity review</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f5; --panel: #ffffff; --fg: #1a1c1f; --muted: #676b72; --line: #dcdee2;
+    --chip: #eceef1; --sel: #e4e6ea; --ok: #1d7a3e; --info: #8a5a00; --bad: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121315; --panel: #1b1c1f; --fg: #e9eaed; --muted: #9b9fa7; --line: #2d2f34;
+      --chip: #26282c; --sel: #2b2d32; --ok: #4fc27c; --info: #e2a341; --bad: #ff6f61;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: grid; grid-template-columns: 340px minmax(0, 1fr);
+    background: var(--bg); color: var(--fg);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  aside { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+  aside header { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 4px; font-size: 14px; }
+  .counts, .meta { color: var(--muted); font-size: 12px; }
+  nav { flex: 1; overflow: auto; padding: 4px 0 12px; }
+  .family { padding: 10px 14px 3px; color: var(--muted); font-size: 12px; }
+  .item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 14px; white-space: nowrap; border: 0; background: transparent; color: inherit; text-align: left; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
+  .item:hover, .item[aria-current="true"] { background: var(--sel); }
+  .item[aria-current="true"] { font-weight: 600; }
+  .dot { flex: none; width: 8px; height: 8px; border: 1.5px solid var(--muted); border-radius: 50%; }
+  .dot.match { background: var(--ok); border-color: var(--ok); }
+  .dot.explained { background: var(--info); border-color: var(--info); }
+  .dot.defect { background: var(--bad); border-color: var(--bad); }
+  .noimpl { margin-left: auto; color: var(--muted); font-size: 11px; }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .name { font-weight: 600; }
+  .seg { display: inline-flex; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+  .seg button { padding: 4px 10px; border: 0; background: transparent; color: var(--fg); font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--chip); font-weight: 600; }
+  .warn { color: var(--bad); font-size: 12px; }
+  .stage { flex: 1; overflow: auto; padding: 16px; }
+  .side { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .col h2 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .frame { position: relative; display: inline-block; outline: 1px solid var(--line); background: repeating-conic-gradient(var(--chip) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .frame img { display: block; }
+  .frame img.over { position: absolute; left: 0; top: 0; }
+  .diff { isolation: isolate; }
+  .diff img.over { mix-blend-mode: difference; }
+  .diff.boost { filter: brightness(4); }
+  .missing { display: grid; place-items: center; width: 260px; min-height: 120px; padding: 8px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; text-align: center; }
+  .blinklabel { margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+  .review { display: grid; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+  .verdicts { display: flex; flex-wrap: wrap; gap: 16px; }
+  textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--chip); color: var(--fg); font: inherit; cursor: pointer; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Expert Team fidelity review</h1>
+    <div class="counts" id="counts"></div>
+  </header>
+  <nav id="list" aria-label="Frames"></nav>
+</aside>
+<main>
+  <div class="bar">
+    <span class="name mono" id="name"></span>
+    <span class="seg" role="group" aria-label="Mode" id="modes">
+      <button data-mode="side">1 Side by side</button><button data-mode="slider">2 Slider</button><button data-mode="diff">3 Difference</button><button data-mode="blink">4 Blink</button>
+    </span>
+    <span class="seg" role="group" aria-label="Zoom" id="zooms"><button data-zoom="1">1×</button><button data-zoom="2">2×</button></span>
+    <label class="meta" id="sliderLabel" hidden>Implementation shown up to <input type="range" id="slider" min="0" max="100" value="50"></label>
+    <label class="meta" id="boostLabel" hidden><input type="checkbox" id="boost"> Amplify ×4</label>
+    <a class="meta" id="canvasLink" target="_blank" rel="noopener">Open this state in the canvas</a>
+    <span class="meta" id="sizes"></span>
+    <span class="warn" id="sizeWarn"></span>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="review">
+    <div class="verdicts" role="radiogroup" aria-label="Verdict">
+      <label><input type="radio" name="verdict" value="match"> Match</label>
+      <label><input type="radio" name="verdict" value="explained"> Difference, explained</label>
+      <label><input type="radio" name="verdict" value="defect"> Defect</label>
+      <label><input type="radio" name="verdict" value=""> Not reviewed</label>
+    </div>
+    <textarea id="note" rows="2" placeholder="An explained difference cites a stand-in (SPEC §0) or a decision (OD or FD number). A defect names the spec ID and what is wrong."></textarea>
+    <div class="row">
+      <button class="btn" id="summaryBtn">Build summary</button>
+      <button class="btn" id="copyBtn">Copy summary</button>
+      <span class="meta">Keys: ↑ ↓ or j k change frame · 1–4 mode · m match · e explained · d defect</span>
+    </div>
+    <textarea id="summary" rows="8" readonly hidden></textarea>
+  </div>
+</main>
+<script>
+// Frame set: same names as frames/target (SPEC §11). Target and implementation PNGs are DPR 2.
+const STATES = ["run", "review", "pause", "done", "edge"];
+const FAMILIES = [
+  { name: "panel-360", q: "frame=panel&w=360" },
+  { name: "panel-360-hover", q: "frame=panel&w=360&hover=1", states: ["run"] },
+  { name: "panel-360-expanded", q: "frame=panel&w=360&expand=1", states: ["edge"] },
+  { name: "panel-414", q: "frame=panel&w=414", states: ["run", "review", "pause", "done"] },
+  { name: "panel-360-scale125", q: "frame=panel&w=360&scale=1.25", states: ["run", "review", "pause", "done"], themes: ["dark"] },
+  { name: "rail", q: "frame=rail" },
+  { name: "chat", q: "frame=chat", states: ["run", "review", "pause", "done"] },
+  { name: "member-tab", q: "frame=mtab", states: ["run", "pause", "done"] },
+];
+const FRAMES = [];
+for (const family of FAMILIES) {
+  for (const state of family.states || STATES) {
+    for (const theme of family.themes || ["dark", "light"]) {
+      const boardQuery = family.q.replace(/frame=[^&]*&?/, "");
+      FRAMES.push({
+        id: `${family.name}.${state}.${theme}`,
+        family: family.name,
+        canvas: `../canvas/reference.html?view=new&state=${state}&theme=${theme}&notes=on${boardQuery ? `&${boardQuery}` : ""}`,
+      });
+    }
+  }
+}
+// ?targets=rerender compares against frames/rerender/ (tools/render-targets.mjs output) instead of frames/target/.
+const TARGET_DIR = new URLSearchParams(location.search).get("targets") === "rerender" ? "../frames/rerender/" : "../frames/target/";
+const LABELS = { match: "Match", explained: "Explained", defect: "Defect", "": "Not reviewed" };
+const KEY = "pi-team-fidelity-v1";
+let store = { frames: {}, prefs: {} };
+try { store = Object.assign(store, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+const prefs = Object.assign({ mode: "side", zoom: 1, index: 0, boost: false, reveal: 50 }, store.prefs);
+// Deep links: ?frame=<frame id>&mode=side|slider|diff|blink (for example from a PR comment).
+const linked = new URLSearchParams(location.search);
+if (FRAMES.some((frame) => frame.id === linked.get("frame"))) prefs.index = FRAMES.findIndex((frame) => frame.id === linked.get("frame"));
+if (["side", "slider", "diff", "blink"].includes(linked.get("mode"))) prefs.mode = linked.get("mode");
+const present = {};
+const save = () => { store.prefs = prefs; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+const $ = (id) => document.getElementById(id);
+const record = (id) => (store.frames[id] ||= { verdict: "", note: "" });
+let blinkTimer = 0;
+let renderToken = 0;
+
+function renderList() {
+  const list = $("list");
+  list.textContent = "";
+  let family = "";
+  FRAMES.forEach((frame, index) => {
+    if (frame.family !== family) {
+      family = frame.family;
+      const heading = document.createElement("div");
+      heading.className = "family";
+      heading.textContent = family;
+      list.append(heading);
+    }
+    const item = document.createElement("button");
+    item.className = "item";
+    item.setAttribute("aria-current", String(index === prefs.index));
+    const dot = document.createElement("span");
+    dot.className = `dot ${store.frames[frame.id]?.verdict || ""}`;
+    item.append(dot, document.createTextNode(frame.id));
+    if (present[frame.id] === false) {
+      const missing = document.createElement("span");
+      missing.className = "noimpl";
+      missing.textContent = "no impl";
+      item.append(missing);
+    }
+    item.addEventListener("click", () => select(index));
+    list.append(item);
+  });
+  const verdicts = FRAMES.map((frame) => store.frames[frame.id]?.verdict || "");
+  const count = (value) => verdicts.filter((verdict) => verdict === value).length;
+  const withImpl = FRAMES.filter((frame) => present[frame.id]).length;
+  $("counts").textContent = `${withImpl}/${FRAMES.length} with impl · ${count("match")} match · ${count("explained")} explained · ${count("defect")} defect · ${count("")} not reviewed`;
+}
+
+function select(index) {
+  prefs.index = (index + FRAMES.length) % FRAMES.length;
+  save();
+  render();
+}
+
+function sizeOf(image) {
+  return image.naturalWidth ? { w: image.naturalWidth / 2, h: image.naturalHeight / 2 } : null;
+}
+
+function sized(image, size) {
+  image.style.width = `${size.w * prefs.zoom}px`;
+  image.style.height = `${size.h * prefs.zoom}px`;
+  return image;
+}
+
+function missingBox(text) {
+  const box = document.createElement("div");
+  box.className = "missing";
+  box.textContent = text;
+  return box;
+}
+
+function render() {
+  clearInterval(blinkTimer);
+  const token = ++renderToken;
+  const frame = FRAMES[prefs.index];
+  $("name").textContent = frame.id;
+  $("canvasLink").href = frame.canvas;
+  for (const button of $("modes").children) button.setAttribute("aria-pressed", String(button.dataset.mode === prefs.mode));
+  for (const button of $("zooms").children) button.setAttribute("aria-pressed", String(Number(button.dataset.zoom) === prefs.zoom));
+  $("sliderLabel").hidden = prefs.mode !== "slider";
+  $("boostLabel").hidden = prefs.mode !== "diff";
+  $("slider").value = prefs.reveal;
+  $("boost").checked = prefs.boost;
+  const entry = record(frame.id);
+  for (const radio of document.querySelectorAll('input[name="verdict"]')) radio.checked = radio.value === entry.verdict;
+  $("note").value = entry.note;
+  renderList();
+  document.querySelector('.item[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+
+  const target = new Image();
+  const impl = new Image();
+  let pending = 2;
+  const done = () => { if (--pending === 0 && token === renderToken) layout(frame, target, impl); };
+  target.onload = target.onerror = done;
+  impl.onload = impl.onerror = done;
+  target.src = `${TARGET_DIR}${frame.id}.png`;
+  impl.src = `../impl/${frame.id}.png`;
+}
+
+function layout(frame, target, impl) {
+  const targetSize = sizeOf(target);
+  const implSize = sizeOf(impl);
+  present[frame.id] = Boolean(implSize);
+  const describe = (size) => (size ? `${size.w}×${size.h}` : "missing");
+  $("sizes").textContent = `target ${describe(targetSize)} · implementation ${describe(implSize)} (CSS px)`;
+  $("sizeWarn").textContent = targetSize && implSize && (targetSize.w !== implSize.w || targetSize.h !== implSize.h)
+    ? "Sizes differ: width, layout or content height does not match."
+    : "";
+  const stage = $("stage");
+  stage.textContent = "";
+  const noImpl = `No impl/${frame.id}.png yet. Capture it as SPEC §11 describes.`;
+  if (!targetSize) { stage.append(missingBox(`Target ${TARGET_DIR.slice(3)}${frame.id}.png is missing.`)); return; }
+
+  if (prefs.mode === "side" || !implSize) {
+    const wrap = document.createElement("div");
+    wrap.className = "side";
+    for (const [title, image, size] of [["Target", target, targetSize], ["Implementation", impl, implSize]]) {
+      const col = document.createElement("div");
+      col.className = "col";
+      const heading = document.createElement("h2");
+      heading.textContent = title;
+      col.append(heading);
+      if (size) {
+        const box = document.createElement("div");
+        box.className = "frame";
+        box.append(sized(image, size));
+        col.append(box);
+      } else {
+        col.append(missingBox(noImpl));
+      }
+      wrap.append(col);
+    }
+    stage.append(wrap);
+    renderList();
+    return;
+  }
+
+  const box = document.createElement("div");
+  box.className = "frame";
+  box.style.width = `${Math.max(targetSize.w, implSize.w) * prefs.zoom}px`;
+  box.style.height = `${Math.max(targetSize.h, implSize.h) * prefs.zoom}px`;
+  if (prefs.mode === "slider") {
+    sized(target, targetSize);
+    sized(impl, implSize).className = "over";
+    impl.style.clipPath = `inset(0 ${100 - prefs.reveal}% 0 0)`;
+    box.append(target, impl);
+  } else if (prefs.mode === "diff") {
+    box.classList.add("diff");
+    box.classList.toggle("boost", prefs.boost);
+    sized(target, targetSize);
+    sized(impl, implSize).className = "over";
+    box.append(target, impl);
+    const hint = document.createElement("div");
+    hint.className = "blinklabel";
+    hint.textContent = "Black means identical. Anything else is a difference to explain or fix.";
+    stage.append(hint);
+  } else {
+    const label = document.createElement("div");
+    label.className = "blinklabel";
+    stage.append(label);
+    let showImpl = false;
+    const flip = () => {
+      showImpl = !showImpl;
+      box.textContent = "";
+      box.append(showImpl ? sized(impl, implSize) : sized(target, targetSize));
+      label.textContent = showImpl ? "Showing: implementation" : "Showing: target";
+    };
+    flip();
+    blinkTimer = setInterval(flip, 600);
+  }
+  stage.append(box);
+  renderList();
+}
+
+function summary() {
+  const lines = [];
+  const rows = FRAMES.map((frame) => ({ id: frame.id, ...record(frame.id) }));
+  const count = (value) => rows.filter((row) => row.verdict === value).length;
+  lines.push(`Fidelity review: ${count("match")} match, ${count("explained")} explained, ${count("defect")} defect, ${count("")} not reviewed, of ${rows.length} frames.`);
+  lines.push("", "| Frame | Verdict | Note |", "|---|---|---|");
+  for (const row of rows) {
+    const note = (row.note || "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+    lines.push(`| \`${row.id}\` | ${LABELS[row.verdict]} | ${note} |`);
+  }
+  return lines.join("\n");
+}
+
+$("modes").addEventListener("click", (event) => { const mode = event.target.dataset?.mode; if (mode) { prefs.mode = mode; save(); render(); } });
+$("zooms").addEventListener("click", (event) => { const zoom = Number(event.target.dataset?.zoom); if (zoom) { prefs.zoom = zoom; save(); render(); } });
+$("slider").addEventListener("input", (event) => {
+  prefs.reveal = Number(event.target.value);
+  save();
+  const over = document.querySelector(".frame img.over");
+  if (over) over.style.clipPath = `inset(0 ${100 - prefs.reveal}% 0 0)`;
+});
+$("boost").addEventListener("change", (event) => { prefs.boost = event.target.checked; save(); document.querySelector(".frame.diff")?.classList.toggle("boost", prefs.boost); });
+for (const radio of document.querySelectorAll('input[name="verdict"]')) {
+  radio.addEventListener("change", () => { record(FRAMES[prefs.index].id).verdict = radio.value; save(); renderList(); });
+}
+$("note").addEventListener("input", (event) => { record(FRAMES[prefs.index].id).note = event.target.value; save(); });
+$("summaryBtn").addEventListener("click", () => { $("summary").hidden = false; $("summary").value = summary(); });
+$("copyBtn").addEventListener("click", async () => {
+  const text = summary();
+  $("summary").hidden = false;
+  $("summary").value = text;
+  try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "Copied"; }
+  catch { $("summary").select(); $("copyBtn").textContent = "Press ⌘C"; }
+  setTimeout(() => { $("copyBtn").textContent = "Copy summary"; }, 1500);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.target.closest("textarea, input[type=range]") || event.metaKey || event.ctrlKey || event.altKey) return;
+  const verdict = { m: "match", e: "explained", d: "defect" }[event.key];
+  if (event.key === "ArrowDown" || event.key === "j") { event.preventDefault(); select(prefs.index + 1); }
+  else if (event.key === "ArrowUp" || event.key === "k") { event.preventDefault(); select(prefs.index - 1); }
+  else if (["1", "2", "3", "4"].includes(event.key)) { prefs.mode = ["side", "slider", "diff", "blink"][Number(event.key) - 1]; save(); render(); }
+  else if (verdict) { record(FRAMES[prefs.index].id).verdict = verdict; save(); render(); }
+});
+
+// Probe which implementation frames exist so the list can flag the missing ones.
+for (const frame of FRAMES) {
+  const probe = new Image();
+  probe.onload = () => { present[frame.id] = true; renderList(); };
+  probe.onerror = () => { present[frame.id] = false; renderList(); };
+  probe.src = `../impl/${frame.id}.png`;
+}
+render();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
   "maxRuntimeTestLines": 800,
   "files": {
     "apps/desktop/test/active-turn-surface.test.mjs": {
-      "assertions": 85,
+      "assertions": 84,
       "cases": 1,
       "signatures": [
         "01a6eebf28e41a5bdc6f",
@@ -19,7 +19,6 @@
         "2375b87cd56f304a5c6a",
         "2436a9cd45ca87f1eca0",
         "268e4d17b7c636fe5a7b",
-        "29c4f1a43363ab011986",
         "2ad2f97c372c217e30a4",
         "2b2ea54e9c22c865ed7e",
         "2ea24d54a03bad451358",
@@ -3048,20 +3047,11 @@
       ]
     },
     "apps/desktop/test/overview-and-team-drilldown.test.mjs": {
-      "assertions": 11,
-      "cases": 2,
+      "assertions": 2,
+      "cases": 1,
       "signatures": [
-        "23374755f499570d8334",
-        "233e41353ce28a20b998",
         "2b138fe68e89d1c6d0db",
-        "32055d784d5a4ccbd84c",
-        "33dc668a887d6ad07125",
-        "6024b523242da27ce1e8",
-        "8bed0aca7291e4fc8217",
-        "ac071dafd558a795009a",
-        "c8d66d9276d1a462a4eb",
-        "ca7901cb2e1dfc2e7d75",
-        "edc0d4be8d3289ffaa06"
+        "ca7901cb2e1dfc2e7d75"
       ]
     },
     "apps/desktop/test/packaging-footprint.test.mjs": {
@@ -7668,7 +7658,7 @@
       ]
     },
     "apps/desktop/test/subagent-progress-panorama.test.mjs": {
-      "assertions": 55,
+      "assertions": 52,
       "cases": 5,
       "signatures": [
         "0d903f9a2f3a74e611a7",
@@ -7684,7 +7674,6 @@
         "54ad0595d58745b33763",
         "5825f449e294ea9e87d9",
         "5ab8cc026af262c11413",
-        "662d8901fa1ad3c27059",
         "690b290a92550d20815a",
         "69c992e9adc8dd91b3e9",
         "6b01296632b4aa0745d3",
@@ -7696,7 +7685,6 @@
         "75f3f4371f2d068bcebf",
         "8e161278e40e4bf620c4",
         "8f71f6a7c611699e0b7c",
-        "9381c1ad3aec11feac0d",
         "96f0667bbfe25f074a65",
         "9b80f6eafb77c6e060bd",
         "9e081eaf6bacab1d1d7d",
@@ -7724,8 +7712,7 @@
         "e1443ae0415710ff22a6",
         "efb612d351763043f119",
         "efb612d351763043f119",
-        "f771c119b2449355f66c",
-        "fe7252c84dfa99be23de"
+        "f771c119b2449355f66c"
       ]
     },
     "apps/desktop/test/subagent-transcript.test.mjs": {
@@ -8012,100 +7999,30 @@
         "939323e2618d74e7087a"
       ]
     },
-    "apps/desktop/test/team-panel-view.test.mjs": {
-      "assertions": 2,
-      "cases": 1,
-      "signatures": [
-        "eed80d004e92805973d9",
-        "ff92c9083f4d67abeb74"
-      ]
-    },
     "apps/desktop/test/team-panel.test.mjs": {
-      "assertions": 60,
-      "cases": 8,
+      "assertions": 6,
+      "cases": 2,
       "signatures": [
-        "00899b38d7211575b0e1",
-        "039f4e9765c2f977893d",
-        "06fd04b9472aabdec3d8",
-        "0b16b133f304ea3f48aa",
-        "157b5566d8dfb8d16a80",
-        "1de6f4e38b642a37d92f",
-        "23ff649550e88f44f4a5",
         "25a75def7b541b61536d",
-        "281ad52fdcbc184751b2",
-        "28fc48525758535a175c",
-        "2c6a4f909ea2a30bdf41",
-        "302ffce4dd96e437cdb5",
         "367bbacd46829fe7811c",
-        "415c4fc6321400b410b1",
-        "44f25c7fd22a0dc95945",
-        "481dadf76ab1dfcc4823",
-        "493674ded37f191b2561",
-        "4ff8deb04fe94e7c698b",
-        "508a1758ff400c9b6acf",
-        "558666159338a8ba1115",
-        "5727075cab3899b6c424",
-        "5867ad24ed2381f1d79b",
-        "58d9a7c94cc4f54689f9",
-        "59a7766d967e69030320",
-        "676395214d71d28bd1cb",
-        "6bb0655dc4639922d326",
-        "6d66144817ffb17e8eb1",
-        "6d91517362200be32909",
         "7f21b22b02ba778bf3f1",
-        "8a178d212070c0924df0",
-        "8aaa2c383810cc4e586f",
-        "8ca1316b6cc761644e33",
-        "90f51b0b57490a9ea469",
-        "9635d92073425c1a3795",
-        "9c9d8f339ed41f3113f6",
-        "a45349c21dd7499f4386",
-        "a6ec61f0d8de5a4330e5",
-        "ac9e6d37a6c7ac6d4250",
-        "b051e6665a31e4dc204c",
-        "b55313fa8804b83a85bf",
-        "b61ca078e9f264ac8eba",
-        "b6279c8287d9ab55bd00",
-        "bae9c020181ca4d10e80",
-        "bbff7514422a6bc3aece",
-        "bdbcf0932016e0603774",
-        "bff2eb1260d47364b081",
         "c6339871ec134159841e",
-        "c7c20453711ecdd12ec7",
-        "cbb2ced7ff7e50721391",
-        "cc99251819bab298d2a1",
-        "cd8d72e8ad23a2122484",
-        "d3b581c882249fa7756c",
-        "d8726f2d538b31556c9c",
         "deced5f3071f8cb116b9",
-        "f227bb39fc81dcb9beb0",
-        "f58d39192dd7de402819",
-        "f59cd6af6576a0a9fec8",
-        "f7327e9208424370e9e4",
-        "fd0d4a4d0149c7583656",
         "ff3d2ef71af418848718"
       ]
     },
     "apps/desktop/test/team-review-waiting-status.test.mjs": {
-      "assertions": 17,
-      "cases": 5,
+      "assertions": 9,
+      "cases": 3,
       "signatures": [
         "1ca26b6d8b57b8697c56",
-        "1caf77109443c6317be3",
-        "1daa54b69aa07c680e27",
-        "225cf8cbfa01b6b72951",
-        "2d187e318b08a7663c60",
         "6d82f73975cb8422eea9",
-        "76f0b89682008831926f",
         "8533db834625b5669264",
         "921e4aa6fbf15a1c33ca",
         "ac3b5fb08bf98eb27d19",
         "b259f82bd81e53786615",
         "b8dd4dd07a59c8eeada1",
         "d22620d62fbe27c17299",
-        "d4d946a5c2ecb4715e3d",
-        "e0c1ea8de84ff383f6fa",
-        "f114c466e6e5195e6e64",
         "fad6a3ec402870402ee2"
       ]
     },

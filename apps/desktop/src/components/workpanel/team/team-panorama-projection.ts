@@ -18,7 +18,7 @@ export function projectTeamPanorama(snapshot: TeamSnapshot, translate: (key: str
       id: task.taskId,
       name: owner?.displayName ?? translate("team.unassigned"),
       roleLabel: owner ? translate(`team.roles.${owner.role}`) : undefined,
-      avatarSeed: owner?.sessionId ?? task.taskId,
+      avatarSeed: owner?.handle ?? task.taskId,
       task: task.subject,
       status,
     };
@@ -34,7 +34,7 @@ export function projectTeamPanorama(snapshot: TeamSnapshot, translate: (key: str
       const identity = identities[index]!;
       targets.set(member.memberSessionId, { kind: "member", memberSessionId: member.memberSessionId });
       nodes.push({ id: member.memberSessionId, name: identity.displayName,
-        roleLabel: translate(`team.roles.${identity.role}`), avatarSeed: member.memberSessionId,
+        roleLabel: translate(`team.roles.${identity.role}`), avatarSeed: identity.handle,
         task: member.description ?? translate("team.noCurrentTask"),
         status: snapshot.paused ? "paused" : member.phase });
     }

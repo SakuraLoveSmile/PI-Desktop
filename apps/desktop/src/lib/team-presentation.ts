@@ -24,8 +24,34 @@ export type MemberView = {
   paused: boolean;
 };
 
-export type TaskVisualState = TeamTaskRecord["status"] | "blocked";
+/** The phase a reader sees: a paused Team freezes its still-running members as paused (SPEC §5.4). */
+export type TeamMemberVisualPhase = TeamMemberPhase | "paused";
+
+export function memberVisualPhase(member: Pick<TeamMemberRecord, "phase">, paused: boolean): TeamMemberVisualPhase {
+  return paused && member.phase === "running" ? "paused" : member.phase;
+}
+
+/** The status word a member shows, taken from the visible phase rather than the stored one. */
+export function memberPhaseLabelKey(member: Pick<TeamMemberRecord, "phase">, paused: boolean): string {
+  return memberVisualPhase(member, paused) === "paused" ? "team.pausedBadge" : `team.phase.${member.phase}`;
+}
+
+const visualPhaseOrder: Record<TeamMemberVisualPhase, number> = {
+  running: 0, paused: 0, failed: 1, idle: 2, provisioning: 3, completed: 4,
+};
+
+/** Running first, then failed, idle, provisioning and completed; ties keep roster order. */
+export function orderTeamMembers<T extends Pick<TeamMemberRecord, "phase">>(members: readonly T[], paused: boolean): T[] {
+  return members
+    .map((member, index) => ({ member, index }))
+    .sort((a, b) => visualPhaseOrder[memberVisualPhase(a.member, paused)] - visualPhaseOrder[memberVisualPhase(b.member, paused)] || a.index - b.index)
+    .map(({ member }) => member);
+}
+
+/** A task's state as a reader sees it: an unresolved pending task is blocked, and a running task of a paused Team is paused. */
+export type TaskVisualState = TeamTaskRecord["status"] | "blocked" | "paused";
 export function taskStateLabelKey(state: TaskVisualState): string {
+  if (state === "paused") return "team.pausedBadge";
   return state === "blocked" ? "team.waitingForDependencies" : `team.taskStatus.${state}`;
 }
 
@@ -127,6 +153,7 @@ export function projectMemberIdentities(
 export function taskVisualState(
   task: TeamTaskRecord,
   readiness: TeamBoardProjection["readiness"][number] | undefined,
+  paused = false,
 ): TaskVisualState {
   if (
     task.status === "pending" &&
@@ -134,6 +161,7 @@ export function taskVisualState(
   ) {
     return "blocked";
   }
+  if (paused && task.status === "in_progress") return "paused";
   return task.status;
 }
 
@@ -158,7 +186,7 @@ export function buildTeamTaskRows(
     .map((task, index) => ({
       task,
       ordinal: index + 1,
-      state: taskVisualState(task, readinessByTask.get(task.taskId)),
+      state: taskVisualState(task, readinessByTask.get(task.taskId), paused),
       owner: task.ownerSessionId
         ? identityBySession.get(task.ownerSessionId)
         : task.ownerMemberName
@@ -184,6 +212,7 @@ export function localizedTeamSnapshotError(error: string, translate: (key: strin
 const overviewPriority: Record<TaskVisualState, number> = {
   failed: 0,
   in_progress: 1,
+  paused: 1,
   blocked: 2,
   pending: 3,
   completed: 4,

@@ -4,15 +4,17 @@ import type { PlanProposal, PlanningState, UiMessage } from "@pi-desktop/shared"
 import { proposalKindForMode } from "@pi-desktop/shared";
 import { ConversationMinimap } from "../../../components/ConversationMinimap";
 import { PermissionCard } from "../../../components/PermissionCard";
-import { Button, TooltipButton } from "../../../components/ui";
+import { TooltipButton } from "../../../components/ui";
 import { TurnOutcomeCard } from "../../../components/TurnOutcomeCard";
 import { GoalReportCard } from "../../../components/GoalReportCard";
 import { BlockedGoalSessionCard } from "../goal/BlockedGoalSessionCard";
 import { PlanApprovalBar } from "../../../components/PlanApprovalBar";
-import { goalReportWorkPanelTab, teamWorkPanelTab } from "../../../lib/work-panel-tabs";
+import { goalReportWorkPanelTab } from "../../../lib/work-panel-tabs";
 import { shouldPresentGoalReportInTranscript } from "../../../lib/goal-report-presentation";
-import { IconArrowDown, IconChevronRight } from "../../../components/icons";
+import { IconArrowDown } from "../../../components/icons";
 import { usePendingTeamExecutionReview } from "../../../hooks/useTeamExecutionReview";
+import { useTeamAttentionLane } from "../../../hooks/useTeamAttentionLane";
+import { TeamAttentionLane } from "./TeamAttentionCard";
 import { useAppStore } from "../../../stores/app-store";
 import type { PendingPermission } from "../../../lib/pending-permissions";
 import { TRANSCRIPT_SKELETON_ROWS } from "../../../lib/transcript-settle";
@@ -109,6 +111,7 @@ function TranscriptBody({
   const showToast = useAppStore((state) => state.showToast);
   const transcriptRunning = isRunning && !readingWindow;
   const pendingTeamReview = usePendingTeamExecutionReview(sessionId, !readingWindow);
+  const teamAttentionCard = useTeamAttentionLane(sessionId, pendingTeamReview, !readingWindow);
   const latestTurnResult = useAppStore((state) =>
     sessionId ? state.latestTurnResults[sessionId] : undefined,
   );
@@ -221,9 +224,10 @@ function TranscriptBody({
   // indicators below mount and clear with the turn's phase, and a lane that
   // came and went with them would resize `.thread-content` and push the rows
   // the user is already reading (issue #323). A pending Team review keeps its
-  // entry reachable even after an ordinary Agent's explanatory turn ends.
-  // A finished transcript without a pending review renders no lane.
-  const runtimeStatusLane = transcriptRunning || showTeamReview;
+  // entry reachable even after an ordinary Agent's explanatory turn ends, and a
+  // paused Team keeps its card in the lane while the turn is idle.
+  // A finished transcript without a review or an attention card renders no lane.
+  const runtimeStatusLane = transcriptRunning || showTeamReview || Boolean(teamAttentionCard);
 
   /*
     The background menu answers the right-clicks no row claimed: the space below
@@ -371,21 +375,7 @@ function TranscriptBody({
           ) : null}
           {runtimeStatusLane ? (
             <div className="transcript-runtime-status">
-              {showTeamReview && pendingTeamReview ? (
-                <div className="working-indicator" role="status" aria-live="polite" data-testid="team-review-waiting-indicator">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("chat.teamToolActions.strategy")}
-                    onClick={() => {
-                      if (sessionId) openWorkPanelTabForSession(sessionId, teamWorkPanelTab(pendingTeamReview.teamSessionId));
-                    }}
-                  >
-                    {t("team.review.status.pending")}
-                    <IconChevronRight size={12} aria-hidden />
-                  </Button>
-                </div>
-              ) : null}
+              <TeamAttentionLane sessionId={sessionId} card={teamAttentionCard} />
               {showRunActivity && specializedActivity ? (
                 <RunActivityIndicator activity={specializedActivity} />
               ) : null}

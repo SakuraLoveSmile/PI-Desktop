@@ -287,7 +287,7 @@ export function AgentPanorama({
         >
           <span className="agent-panorama-node-header">
             <span className="agent-panorama-node-avatar" aria-hidden="true">
-              <PixelAvatar seed={rootNode.avatarSeed ?? rootNode.id} lead={rootNode.isLead} size={32} />
+              <PixelAvatar seed={rootNode.avatarSeed ?? rootNode.id} size={32} />
             </span>
             <span className="agent-panorama-node-copy">
               <span className="agent-panorama-node-title" title={rootIdentity}>
@@ -326,7 +326,7 @@ export function AgentPanorama({
             >
               <span className="agent-panorama-node-header">
                 <span className="agent-panorama-node-avatar" aria-hidden="true">
-                  <PixelAvatar seed={child.avatarSeed ?? child.id} lead={child.isLead} size={32} />
+                  <PixelAvatar seed={child.avatarSeed ?? child.id} size={32} />
                 </span>
                 <span className="agent-panorama-node-copy">
                   <span className="agent-panorama-node-title" title={identity}>
