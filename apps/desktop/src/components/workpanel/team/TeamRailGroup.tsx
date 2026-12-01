@@ -96,7 +96,7 @@ export function TeamRailGroup({ snapshot, review, now, error, onRetry, onOpen, o
             {teamRailAvatars(snapshot).map((member) => (
               <span className="session-activity-team-avatar" key={member.memberSessionId}
                 data-phase={memberVisualPhase(member, snapshot.paused)}>
-                <PixelAvatar seed={member.memberSessionId} size={16} />
+                <PixelAvatar seed={member.name} size={16} />
                 <i className="session-activity-team-avatar-dot" aria-hidden />
               </span>
             ))}

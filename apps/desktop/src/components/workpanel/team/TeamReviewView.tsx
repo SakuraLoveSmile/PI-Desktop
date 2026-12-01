@@ -138,7 +138,7 @@ function TeamReviewExpertRow({ member, providers, modelLabel, thinkingLevelsFor,
   const thinkingLevels = thinkingLevelsFor(member.selection);
   return (
     <div className="team-rv-row" data-testid="team-review-expert" data-member={member.name}>
-      <PixelAvatar seed={member.memberSessionId ?? member.name} size={20} />
+      <PixelAvatar seed={member.name} size={20} />
       <span className="team-rv-expert">
         <span className="team-rv-expert-name">
           {identity}

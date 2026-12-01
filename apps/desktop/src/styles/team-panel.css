@@ -136,9 +136,6 @@
 .team-pixel-avatar {
   display: block;
   flex: 0 0 auto;
-  object-fit: cover;
-  image-rendering: pixelated;
-  border-radius: var(--radius-xs);
 }
 
 .team-person {

@@ -102,8 +102,8 @@ test("S-15: one row per proposed expert, each with one tag and one route chip", 
   review.members.forEach((member, index) => {
     const row = rows[index];
     assert.match(row, new RegExp(`data-member="${member.name}"`));
-    assert.equal(countOf(row, "<img"), 1, `${member.name} has one avatar`);
-    assert.match(row, /width="20"/);
+    assert.equal(countOf(row, "team-pixel-avatar"), 1, `${member.name} has one avatar`);
+    assert.match(row, /width:calc\(20px \* var\(--font-scale\)\)/);
     assert.equal(countOf(row, 'class="team-rv-tag"'), 1, `${member.name} has one tag`);
     assert.ok(row.includes(member.presentation.displayName), `${member.name} names its expert`);
     assert.ok(row.includes(member.description), `${member.name} shows its duty`);

@@ -48,7 +48,7 @@ export function TeamWorkbenchMembers({ snapshot, rows, now, onOpenMember, onOpen
             data-member={member.memberSessionId} data-phase={phase.phase}>
             <button type="button" className="team-wb-member-main" onClick={() => onOpenMember({ memberSessionId: member.memberSessionId, label })}>
               <span className="team-wb-avatar" data-phase={phase.phase}>
-                <PixelAvatar seed={member.memberSessionId} size={20} />
+                <PixelAvatar seed={identity.handle} size={20} />
                 <i className="team-wb-avatar-dot" aria-hidden />
               </span>
               <span className="team-wb-member-copy">

@@ -94,7 +94,7 @@ function TaskRowView({ row, refs, onOpen }: { row: TaskRow; refs: (taskIds: read
         {blocked ? <span className="team-wb-task-blocked" data-testid="team-task-blocked">{` ${t("team.workbench.blockedBy", { refs: refs(row.task.blockedBy) })}`}</span> : null}
       </span>
       {row.owner
-        ? <span className="team-wb-owner"><PixelAvatar seed={row.owner.sessionId} size={14} /><span>{row.owner.displayName}</span></span>
+        ? <span className="team-wb-owner"><PixelAvatar seed={row.owner.handle} size={14} /><span>{row.owner.displayName}</span></span>
         : <span className="team-wb-owner" data-unassigned="true">{t("team.unassigned")}</span>}
     </button>
   );

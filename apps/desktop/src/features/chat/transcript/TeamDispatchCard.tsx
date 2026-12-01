@@ -35,7 +35,7 @@ export const TeamDispatchCard = memo(function TeamDispatchCard({
   const identity = owner
     ? `${t(`team.roles.${owner.role}`)} ${owner.displayName}`
     : card.task.ownerMemberName || t("team.unassigned", "Unassigned");
-  const avatarSeed = owner?.sessionId || card.task.ownerSessionId || card.task.ownerMemberName || card.taskId;
+  const avatarSeed = owner?.handle || card.task.ownerMemberName || card.task.ownerSessionId || card.taskId;
 
   const handleOpen = (event: React.MouseEvent) => {
     event.stopPropagation();

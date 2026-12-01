@@ -7,7 +7,7 @@ export function MemberIdentity({ member, avatarSize = 20 }: { member: MemberView
   const { t } = useTranslation();
   return (
     <span className="team-person">
-      <PixelAvatar seed={member.sessionId} size={avatarSize} />
+      <PixelAvatar seed={member.handle} size={avatarSize} />
       <span className="team-person-name">
         {t(`team.roles.${member.role}`)} {member.displayName}
       </span>
