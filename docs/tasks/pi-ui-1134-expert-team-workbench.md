@@ -4,6 +4,7 @@ Status: 已验收 (user signed off the side-by-side review on 2026-12-01). Tier:
 Target: `origin/main` at `82dea8dd3` (v0.15.30).
 Branch: `feat/20261201-pi-ui-1134-expert-team-workbench`.
 Worktree: `20261201-feat-pi-ui-1134-expert-team-workbench` under the registered project root.
+Pull request: [#127](https://github.com/SakuraLoveSmile/PI-Desktop/pull/127).
 Numbering: PI-UI-1134 / D656 were free on `origin/main` (`docs/tasks/` stops at 1133; `decisions-log` stops at D655).
 Design package: `docs/design/expert-team/2026-12-01/` (SPEC.md, 50 target frames, canvas, fixtures, inventory, tools, compare).
 
