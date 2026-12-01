@@ -24,9 +24,11 @@ export function useMagpieEffort(provider: ProviderPublic | undefined): string | 
       return;
     }
     let generation = 0;
+    let timer: number | undefined;
     const refresh = async () => {
-      if (document.hidden) return;
+      window.clearTimeout(timer);
       const current = ++generation;
+      if (document.hidden) return;
       try {
         const value = await api.getMagpieEffort();
         if (current === generation) setLevel(value);
@@ -35,14 +37,16 @@ export function useMagpieEffort(provider: ProviderPublic | undefined): string | 
         console.warn("Magpie effort unavailable", error);
         setLevel(null);
       }
+      if (current === generation && !document.hidden) {
+        timer = window.setTimeout(refresh, 5000);
+      }
     };
     void refresh();
-    const timer = window.setInterval(refresh, 5000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       generation++;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };

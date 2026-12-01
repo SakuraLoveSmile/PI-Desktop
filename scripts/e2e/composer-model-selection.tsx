@@ -20,7 +20,7 @@ declare global {
     level: string;
     writes: Array<{ providerId?: string; modelId?: string; thinkingLevel: SessionThinkingLevel }>;
   }>;
-  var checkMagpiePicker: (state: "session" | "draft" | "refresh" | "other", level: string, managed: boolean) => Promise<void>;
+  var checkMagpiePicker: (state: "session" | "draft" | "refresh" | "poll" | "other", level: string, managed: boolean) => Promise<void>;
   var composerModelSelectionController: MenuController | undefined;
 }
 
@@ -124,8 +124,8 @@ function element<T extends HTMLElement = HTMLElement>(selector: string): T {
   return found;
 }
 const assert = (value: unknown, message: string) => { if (!value) throw new Error(message); };
-async function until(check: () => boolean, message: string) {
-  const deadline = performance.now() + 5000;
+async function until(check: () => boolean, message: string, timeoutMs = 5000) {
+  const deadline = performance.now() + timeoutMs;
   while (!check() && performance.now() < deadline) await settle();
   assert(check(), message);
 }
@@ -246,7 +246,7 @@ globalThis.checkMagpiePicker = async (state, level, managed) => {
   const previousWrites = writes.length;
   if (state === "refresh") {
     window.dispatchEvent(new Event("focus"));
-  } else {
+  } else if (state !== "poll") {
     const selectedProvider = state === "other" ? provider : {
       ...provider, id: "plugin:local.magpie-piplus:magpie", ownerPluginId: "local.magpie-piplus",
       baseUrl: "http://127.0.0.1:3425/agent/pidesktopplusformagpie/v1",
@@ -256,7 +256,8 @@ globalThis.checkMagpiePicker = async (state, level, managed) => {
       initialLevel="high" draft={state === "draft"} />));
   }
   await until(() => element(".composer-model-thinking-level").textContent === level,
-    state + " expected the chip to show " + level + ", found " + element(".composer-model-thinking-level").textContent);
+    state + " expected the chip to show " + level + ", found " + element(".composer-model-thinking-level").textContent,
+    state === "poll" ? 10_000 : 5000);
   if (!document.querySelector(".composer-model-thinking-menu")) {
     element<HTMLButtonElement>(".composer-model-thinking-chip").click();
   }
