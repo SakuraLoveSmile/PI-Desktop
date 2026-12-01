@@ -40,7 +40,7 @@ test("panorama exposes icon-only controls, decorative state glyphs and valid but
       assert.match(html, new RegExp(`agent-panorama-status-badge status-${status}"><svg[^>]*lucide-${glyph}[\\s\\S]*?aria-hidden="true"`));
     }
     assert.match(html, /Waiting for team members/);
-    assert.match(html, /width="32" height="32"/);
+    assert.match(html, /width:calc\(32px \* var\(--font-scale\)\)/);
     assert.ok(controls.every((match) => !match[2].includes("<div")), "node buttons must contain phrasing elements");
   } finally {
     await server.close();

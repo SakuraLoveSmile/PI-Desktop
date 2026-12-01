@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+/**
+ * The confirm-the-team container (SPEC §4.6, FD13, FD18): the Host calls, the
+ * revision and generation guards that keep a stale response from replacing a
+ * newer proposal, and the provider catalog the route popover needs. The view it
+ * renders is presentational, so the fidelity harness can draw the frames from a
+ * fixture without the Host.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   TeamExecutionDecision,
@@ -6,38 +13,53 @@ import type {
   TeamLaunchReviewMember,
   TeamLaunchReviewSelectionUpdate,
 } from "@pi-desktop/shared";
-import { isSessionThinkingLevel, sessionThinkingMenuLevels } from "@pi-desktop/shared";
+import { sessionThinkingMenuLevels } from "@pi-desktop/shared";
+import { composerModelDisplayName } from "../../lib/composer-models";
+import { teamWorkPanelTab } from "../../lib/work-panel-tabs";
 import { thinkingProviderForModel } from "../../features/chat/composer/model";
 import { isSubagentModelProvider } from "../settings/subagent-models";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
-import { Button, Select } from "../ui";
-import { IconCheck, IconCircleAlert, IconTriangleAlert, IconX } from "../icons";
+import { TeamReviewView, type TeamReviewProviderOption } from "./team/TeamReviewView";
 
 export type TeamLaunchReviewPanelProps = {
   teamSessionId: string;
   review: TeamLaunchReview;
   decision?: TeamExecutionDecision | null;
   onReviewChanged?: () => void;
+  /**
+   * W-HDR-PANO. TeamPanel does not forward it yet, so the container opens the panorama
+   * itself with the same navigation the panel surface uses; pass it and this steps aside.
+   */
+  onOpenPanorama?: () => void;
+  /** W-HDR-MORE → 刷新. Defaults to `onReviewChanged`, which reloads the snapshot. */
+  onRefresh?: () => void;
 };
 
 export function TeamLaunchReviewPanel({
-  teamSessionId,
-  review,
-  decision,
-  onReviewChanged,
+  teamSessionId, review, decision, onReviewChanged, onOpenPanorama, onRefresh,
 }: TeamLaunchReviewPanelProps) {
   const { t } = useTranslation();
-  const providers = useAppStore((s) => s.providers);
-  const catalogs = useAppStore((s) => s.providerModels);
-  const selectableProviders = providers.filter((provider) =>
-    isSubagentModelProvider(provider) && provider.models.length > 0,
-  );
+  const providers = useAppStore((state) => state.providers);
+  const catalogs = useAppStore((state) => state.providerModels);
+  const activeSessionId = useAppStore((state) => state.activeSessionId);
+  const openWorkPanelTabForSession = useAppStore((state) => state.openWorkPanelTabForSession);
+  const providerOptions = useMemo<TeamReviewProviderOption[]>(() => providers
+    .filter((provider) => isSubagentModelProvider(provider) && provider.models.length > 0)
+    .map((provider) => ({
+      id: provider.id,
+      label: provider.name || provider.id,
+      models: provider.models.map((model) => ({ id: model.id, label: model.alias?.trim() || model.id })),
+    })), [providers]);
   const thinkingLevelsFor = useCallback((selection: TeamLaunchReviewMember["selection"]) => {
     const provider = providers.find((candidate) => candidate.id === selection.providerId);
     const effective = thinkingProviderForModel(provider, selection.modelId, catalogs?.[selection.providerId]);
     return sessionThinkingMenuLevels(effective?.supportsReasoning ? effective.supportedThinkingLevels : ["off"]);
   }, [providers, catalogs]);
+  /** FD13: the chip shows the name the Composer shows for that model. */
+  const modelLabel = useCallback((providerId: string, modelId: string) =>
+    composerModelDisplayName(providers.find((candidate) => candidate.id === providerId), modelId),
+  [providers]);
 
   const identity = `${teamSessionId}:${review.reviewId}`;
   const identityRef = useRef(identity);
@@ -50,6 +72,7 @@ export function TeamLaunchReviewPanel({
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [routeError, setRouteError] = useState<{ name: string; message: string } | null>(null);
   const [conflictedRevision, setConflictedRevision] = useState<number | null>(null);
 
   useEffect(() => {
@@ -64,6 +87,7 @@ export function TeamLaunchReviewPanel({
       setConfirming(false);
       setCancelling(false);
       setError(null);
+      setRouteError(null);
       setConflictedRevision(null);
       return;
     }
@@ -115,6 +139,7 @@ export function TeamLaunchReviewPanel({
       setMembers(nextMembers);
       setSaving(true);
       setError(null);
+      setRouteError(null);
 
       const selectionsPayload: TeamLaunchReviewSelectionUpdate[] = nextMembers.filter((m) => m.name === name).map((m) => ({
         name: m.name,
@@ -142,7 +167,7 @@ export function TeamLaunchReviewPanel({
           setError(t("team.review.conflict"));
           onReviewChanged?.();
         } else if (msg.includes("TEAM_MODEL_SELECTION_INVALID")) {
-          setError(t("team.review.invalidRoute"));
+          setRouteError({ name, message: t("team.review.invalidRoute") });
         } else {
           setError(msg);
         }
@@ -216,205 +241,37 @@ export function TeamLaunchReviewPanel({
   };
 
   const reviewDecision = decision?.leadTurnId === activeReview.leadTurnId ? decision : null;
-  const strategyReason = reviewDecision?.reason || null;
+  const coordinationError = reviewDecision?.coordinationError
+    ? t("team.review.coordinationError", {
+      stage: t(`team.review.coordinationStage.${reviewDecision.coordinationError.stage}`),
+      message: reviewDecision.coordinationError.message,
+    })
+    : null;
+  const errors = [error, coordinationError].filter((line): line is string => Boolean(line));
 
   return (
-    <section className="team-launch-review" data-testid="team-launch-review">
-      <div className="team-launch-review-header">
-        <div className="team-launch-review-title">
-          <span>{t("team.review.sectionTitle")}</span>
-          <span className={`team-review-status-badge status-${activeReview.status}`}>
-            {t(`team.review.status.${activeReview.status}`)}
-          </span>
-          {saving && <span className="team-review-saving-tag">{t("team.review.saving")}</span>}
-        </div>
-        {isPending && (
-          <div className="team-launch-review-actions">
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              disabled={saving || confirming || cancelling || awaitingConflictRefresh}
-              onClick={() => void handleCancel()}
-              data-testid="team-launch-review-cancel-btn"
-            >
-              <IconX size={14} />
-              <span>{cancelling ? t("team.review.cancelling") : t("team.review.cancel")}</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              disabled={saving || confirming || cancelling || awaitingConflictRefresh}
-              onClick={() => void handleConfirm()}
-              data-testid="team-launch-review-confirm-btn"
-            >
-              <IconCheck size={14} />
-              <span>{confirming ? t("team.review.confirming") : t("team.review.confirm")}</span>
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {strategyReason && (
-        <div className="team-launch-review-reason">
-          <span className="team-launch-review-reason-label">{t("team.review.reason")}:</span>
-          <p className="team-launch-review-reason-text">{strategyReason}</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="team-launch-review-error" role="alert">
-          <IconTriangleAlert size={14} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {reviewDecision?.coordinationError && (
-        <div className="team-launch-review-error" role="alert">
-          <IconCircleAlert size={14} />
-          <span>
-            {t("team.review.coordinationError", {
-              stage: t(`team.review.coordinationStage.${reviewDecision.coordinationError.stage}`),
-              message: reviewDecision.coordinationError.message,
-            })}
-          </span>
-        </div>
-      )}
-
-      <div className="team-launch-review-members">
-        <div className="team-launch-review-members-header">
-          <span>{t("team.review.proposedExperts")}</span>
-          <span className="team-section-count">{members.length}</span>
-        </div>
-
-        <div className="team-launch-review-member-list">
-          {members.map((member) => {
-            const currentProvider = selectableProviders.find((p) => p.id === member.selection.providerId);
-            const currentModelList = currentProvider?.models || [];
-            const isReused = Boolean(member.memberSessionId);
-            const thinkingLevels = thinkingLevelsFor(member.selection);
-
-            return (
-              <div
-                key={member.name}
-                className="team-launch-review-member-card"
-                data-testid={`launch-review-member-${member.name}`}
-              >
-                <div className="team-launch-review-member-info">
-                  <span className="team-launch-review-member-name">
-                    {member.presentation
-                      ? `${t(`team.roles.${member.presentation.role}`)} ${member.presentation.displayName}`
-                      : member.name}
-                  </span>
-                  <div className="team-launch-review-member-tags">
-                    <span className="team-badge team-badge-context">
-                      {t(`team.context.${member.contextKind}`)}
-                    </span>
-                    {isReused ? (
-                      <span className="team-badge team-badge-reused">
-                        {t("team.review.reusedMember")}
-                      </span>
-                    ) : (
-                      <span className="team-badge team-badge-new">
-                        {t("team.review.newMember")}
-                      </span>
-                    )}
-                  </div>
-                  {member.description && (
-                    <p className="team-launch-review-member-desc">{member.description}</p>
-                  )}
-                </div>
-
-                <div className="team-launch-review-member-controls">
-                  <label className="team-review-field">
-                    <span className="team-review-field-label">{t("team.review.provider")}</span>
-                    <Select
-                      disabled={!isPending || saving || confirming || cancelling || awaitingConflictRefresh}
-                      value={member.selection.providerId}
-                      onChange={(e) => {
-                        const newProviderId = e.target.value;
-                        const newProvider = selectableProviders.find((p) => p.id === newProviderId);
-                        const firstModel = newProvider?.models[0]?.id;
-                        if (!firstModel) return;
-                        void handleSelectionChange(member.name, {
-                          providerId: newProviderId,
-                          modelId: firstModel,
-                        });
-                      }}
-                      className="team-review-select"
-                      data-testid={`review-provider-${member.name}`}
-                    >
-                      {!currentProvider && (
-                        <option value={member.selection.providerId}>
-                          {t("team.review.missingProvider", { id: member.selection.providerId })}
-                        </option>
-                      )}
-                      {selectableProviders.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name || p.id}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-
-                  <label className="team-review-field">
-                    <span className="team-review-field-label">{t("team.review.model")}</span>
-                    <Select
-                      disabled={!isPending || saving || confirming || cancelling || awaitingConflictRefresh}
-                      value={member.selection.modelId}
-                      onChange={(e) => {
-                        void handleSelectionChange(member.name, {
-                          modelId: e.target.value,
-                        });
-                      }}
-                      className="team-review-select"
-                      data-testid={`review-model-${member.name}`}
-                    >
-                      {!currentModelList.some((model) => model.id === member.selection.modelId) && (
-                        <option value={member.selection.modelId}>
-                          {t("team.review.missingModel", { id: member.selection.modelId })}
-                        </option>
-                      )}
-                      {currentModelList.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.alias || m.id}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-
-                  <label className="team-review-field">
-                    <span className="team-review-field-label">{t("team.review.thinking")}</span>
-                    <Select
-                      disabled={!isPending || saving || confirming || cancelling || awaitingConflictRefresh}
-                      value={member.selection.thinkingLevel}
-                      onChange={(e) => {
-                        if (isSessionThinkingLevel(e.target.value)) {
-                          void handleSelectionChange(member.name, { thinkingLevel: e.target.value });
-                        }
-                      }}
-                      className="team-review-select"
-                      data-testid={`review-thinking-${member.name}`}
-                    >
-                      {!thinkingLevels.includes(member.selection.thinkingLevel) && (
-                        <option value={member.selection.thinkingLevel} disabled>
-                          {t(`team.review.thinkingLevel.${member.selection.thinkingLevel}`)}
-                        </option>
-                      )}
-                      {thinkingLevels.map((lvl) => (
-                        <option key={lvl} value={lvl}>
-                          {lvl === "omit" ? t("extensions.subagents.thinkingOmit") : t(`team.review.thinkingLevel.${lvl}`)}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <TeamReviewView
+      members={members}
+      pending={isPending}
+      reason={reviewDecision?.reason || null}
+      errors={errors}
+      routeError={routeError}
+      saving={saving}
+      confirming={confirming}
+      cancelling={cancelling}
+      blocked={awaitingConflictRefresh}
+      providers={providerOptions}
+      thinkingLevelsFor={thinkingLevelsFor}
+      modelLabel={modelLabel}
+      onSelect={handleSelectionChange}
+      onConfirm={() => void handleConfirm()}
+      onCancel={() => void handleCancel()}
+      onOpenPanorama={onOpenPanorama ?? (() => {
+        if (activeSessionId) {
+          openWorkPanelTabForSession(activeSessionId, teamWorkPanelTab(teamSessionId, { kind: "panorama" }));
+        }
+      })}
+      onRefresh={onRefresh ?? onReviewChanged ?? (() => {})}
+    />
   );
 }

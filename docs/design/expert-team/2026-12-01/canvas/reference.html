@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>专家团 · 设计参考</title>
+<!-- PI-Desktop expert team redesign reference canvas.
+     Tokens, type scale and metrics are the app's (apps/desktop/src/styles/tokens.css, ui-kit.css, session-activity-rail.css).
+     Icons: Lucide v1.31.0 (ISC license), path data copied from lucide-react, the app's icon set; stroke 1.75 like components/icons.tsx.
+     Avatars are stand-ins for PixelAvatar. Sample data is DATA below; fixtures/canvas-data.json is the same object. -->
+<style>
+:root{--font-scale:1;--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--font-mono:ui-monospace,"SFMono-Regular","SF Mono",Menlo,Consolas,monospace;
+--text-xs:calc(11px*var(--font-scale));--text-sm:calc(12px*var(--font-scale));--text-md:calc(13px*var(--font-scale));--text-base:calc(14px*var(--font-scale));--text-lg:calc(16px*var(--font-scale));
+--font-weight-medium:500;--leading-body:1.45;--radius-3xs:4px;--radius-2xs:6px;--radius-xs:8px;--radius-sm:10px;--radius-md:12px}
+html[data-theme=dark]{color-scheme:dark;--page:#0e0e0f;--ds-bg-primary:#181818;--ds-bg-secondary:#212121;--ds-bg-hover:color-mix(in oklab,#fff 6%,transparent);--ds-bg-active:color-mix(in oklab,#fff 10%,transparent);--ds-bg-chip:color-mix(in oklab,#fff 6%,transparent);--ds-tile:color-mix(in oklab,#fff 3.5%,transparent);--ds-text-primary:#fff;--ds-text-secondary:color-mix(in oklab,#fff 70%,transparent);--ds-text-muted:color-mix(in oklab,#fff 52%,transparent);--ds-border-default:color-mix(in oklab,#fff 8%,transparent);--ds-border-subtle:color-mix(in oklab,#fff 5%,transparent);--ds-border-strong:color-mix(in oklab,#fff 14%,transparent);--ds-accent:#fff;--ds-success:#40c977;--ds-warning:#ff8549;--ds-error:#ff6764;--ds-success-ink:#40c977;--ds-warning-ink:#ff8549;--ds-error-ink:#ff6764}
+html[data-theme=light]{color-scheme:light;--page:#e9e9eb;--ds-bg-primary:#fff;--ds-bg-secondary:#f9f9f9;--ds-bg-hover:color-mix(in oklab,#1a1c1f 5%,transparent);--ds-bg-active:color-mix(in oklab,#1a1c1f 8%,transparent);--ds-bg-chip:color-mix(in oklab,#1a1c1f 4%,transparent);--ds-tile:color-mix(in oklab,#1a1c1f 3.5%,transparent);--ds-text-primary:#1a1c1f;--ds-text-secondary:color-mix(in oklab,#1a1c1f 74%,transparent);--ds-text-muted:#5d5d5d;--ds-border-default:color-mix(in oklab,#1a1c1f 8%,transparent);--ds-border-subtle:color-mix(in oklab,#1a1c1f 5%,transparent);--ds-border-strong:color-mix(in oklab,#1a1c1f 12%,transparent);--ds-accent:#1a1c1f;--ds-success:#00a240;--ds-warning:#e25507;--ds-error:#e02e2a;--ds-success-ink:#006c2b;--ds-warning-ink:#a03c05;--ds-error-ink:#ad2421}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ds-text-primary);font-family:var(--font-sans);font-size:var(--text-md);line-height:var(--leading-body);-webkit-font-smoothing:antialiased}
+svg{display:block;flex:none}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 24px 32px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 8px}
+.k{font-size:12px;color:var(--ds-text-muted);margin-right:6px}
+.seg{display:inline-flex;border:1px solid var(--ds-border-strong);border-radius:8px;overflow:hidden;vertical-align:middle}
+.seg [role=button]{padding:3px 10px;font-size:12px;color:var(--ds-text-secondary);cursor:pointer;user-select:none}
+.seg [aria-pressed=true]{background:var(--ds-bg-active);color:var(--ds-text-primary)}
+.note0{font-size:12px;color:var(--ds-text-muted);margin:0 0 14px;line-height:1.5}
+.fr{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:12px;color:var(--ds-text-secondary);margin:0 0 6px}
+.pd{background:var(--ds-bg-primary);color:var(--ds-text-primary);overflow:hidden;border:1px solid var(--ds-border-strong);border-radius:12px;font-size:var(--text-md);line-height:var(--leading-body)}
+body.frame{background:var(--ds-bg-primary)}
+body.frame .pd{border:0;border-radius:0}
+.mk{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#d6409f;color:#fff;font-size:11px;font-weight:500;flex:none;margin-left:4px;vertical-align:middle;line-height:1}
+.nl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 16px;margin-top:16px;font-size:12px;color:var(--ds-text-secondary);line-height:1.5}
+.nl div{display:flex;gap:6px;align-items:flex-start}.nl .mk{margin:1px 0 0}
+.spec-hl{outline:2px solid #d6409f!important;outline-offset:1px}
+.tr{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.ic{width:calc(16px*var(--font-scale));height:calc(16px*var(--font-scale))}
+.spin{display:inline-block;flex:none;width:calc(11px*var(--font-scale));height:calc(11px*var(--font-scale));border:1px solid currentColor;border-right-color:transparent;border-radius:999px;animation:sp 1s linear infinite;color:var(--ds-accent)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+body.still .spin{animation:none}
+.g{width:calc(16px*var(--font-scale));height:calc(16px*var(--font-scale));display:inline-flex;align-items:center;justify-content:center;flex:none}
+.avw{position:relative;display:inline-flex;flex:none}
+.sd{position:absolute;right:-2px;bottom:-2px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1.5px var(--ds-bg-primary)}
+/* ---------- proposal (n-) ---------- */
+.n-hd{display:flex;align-items:center;gap:8px;min-height:calc(48px*var(--font-scale));padding:0 16px;border-bottom:1px solid var(--ds-border-subtle)}
+.n-ttl{font-size:var(--text-base);font-weight:var(--font-weight-medium);white-space:nowrap}
+.n-status{display:inline-flex;align-items:center;gap:6px;flex:1;min-width:0;font-size:var(--text-sm);color:var(--ds-text-secondary)}
+.n-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.n-act{display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border-radius:var(--radius-2xs);font-size:var(--text-sm);color:var(--ds-text-secondary);white-space:nowrap;flex:none}
+.n-ib{width:calc(28px*var(--font-scale));height:calc(28px*var(--font-scale));display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-2xs);color:var(--ds-text-muted);flex:none}
+.n-att{margin:12px 16px 0;border-radius:var(--radius-sm);padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:var(--text-sm)}
+.n-att-i{display:flex;align-items:center;gap:8px;min-width:0}
+.n-att-t{flex:1;min-width:0}
+.n-att-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ds-text-secondary);font-size:var(--text-xs)}
+.n-lnk{display:inline-flex;align-items:center;gap:2px;font-size:var(--text-sm);color:var(--ds-text-secondary);white-space:nowrap;flex:none}
+.tone-error{background:color-mix(in oklab,var(--ds-error) 10%,transparent)}
+.tone-warning{background:color-mix(in oklab,var(--ds-warning) 12%,transparent)}
+.tone-accent{background:color-mix(in oklab,var(--ds-accent) 7%,transparent)}
+.n-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--radius-sm);padding:4px 10px;font-size:var(--text-xs);line-height:16px;font-weight:var(--font-weight-medium);white-space:nowrap;flex:none}
+.n-btn-p{background:var(--ds-accent);color:var(--ds-bg-primary)}
+.n-prog{padding:14px 16px 0}
+.n-bar{height:6px;border-radius:3px;overflow:hidden;display:flex;gap:2px;background:var(--ds-bg-hover)}
+.n-bar i{display:block;height:100%}
+.n-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:var(--text-xs);color:var(--ds-text-secondary)}
+.n-leg span{display:inline-flex;align-items:center;gap:4px}
+.n-sw{width:6px;height:6px;border-radius:2px;display:inline-block}
+.n-lim{margin-top:6px;font-size:var(--text-xs);color:var(--ds-text-muted)}
+.n-sec{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 16px 6px;font-size:var(--text-sm);color:var(--ds-text-secondary)}
+.n-sec .cnt{color:var(--ds-text-muted);font-variant-numeric:tabular-nums}
+.n-div{border-top:1px solid var(--ds-border-subtle);margin-top:8px}
+.n-mr{display:flex;align-items:center;gap:10px;min-height:calc(44px*var(--font-scale));padding:4px 16px}
+.n-mr .nmw{flex:1;min-width:0}
+.n-mr .nm{font-size:var(--text-md);color:var(--ds-text-primary)}
+.n-mr .ds{font-size:var(--text-sm);color:var(--ds-text-muted)}
+.n-mr .ph{font-size:var(--text-xs);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.n-lead{width:calc(20px*var(--font-scale));height:calc(20px*var(--font-scale));border-radius:var(--radius-3xs);background:var(--ds-bg-active);display:inline-flex;align-items:center;justify-content:center;color:var(--ds-text-secondary)}
+.n-grp{display:flex;align-items:center;gap:6px;padding:10px 16px 2px;font-size:var(--text-sm);color:var(--ds-text-muted)}
+.n-tr{display:flex;align-items:center;gap:10px;min-height:calc(32px*var(--font-scale));padding:2px 16px}
+.n-tr .tt{flex:1;font-size:var(--text-md)}
+.n-mute{color:var(--ds-text-muted)}
+.n-own{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:var(--text-xs);color:var(--ds-text-secondary);flex:none}
+.n-search{display:flex;align-items:center;gap:6px;height:calc(28px*var(--font-scale));margin:2px 16px 4px;padding:0 10px;border:1px solid var(--ds-border-default);border-radius:var(--radius-xs);font-size:var(--text-sm);color:var(--ds-text-muted)}
+.n-reason{margin:12px 16px 0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--ds-tile)}
+.n-reason .q{font-size:var(--text-sm);line-height:1.6}
+.n-reason .c{font-size:var(--text-xs);color:var(--ds-text-muted);margin-top:4px}
+.n-rr{display:flex;align-items:center;gap:10px;min-height:calc(48px*var(--font-scale));padding:4px 16px}
+.n-tag{font-size:var(--text-xs);color:var(--ds-text-muted);margin-left:4px}
+.n-chip{display:inline-flex;align-items:center;gap:4px;max-width:46%;padding:3px 8px;border-radius:var(--radius-xs);background:var(--ds-bg-chip);font-size:var(--text-sm);color:var(--ds-text-secondary);white-space:nowrap;flex:none}
+.n-chip .ml{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.n-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--ds-border-subtle);margin-top:8px;background:var(--ds-bg-primary);position:sticky;bottom:0}
+.a-wrap{padding:8px 16px 14px}
+.a-head{display:flex;align-items:center;gap:6px;min-height:calc(32px*var(--font-scale))}
+.a-head .t{font-size:var(--text-md);color:var(--ds-text-primary)}
+.a-head .c{font-size:var(--text-xs);color:var(--ds-text-muted);font-variant-numeric:tabular-nums}
+.a-act{display:inline-flex;align-items:center;gap:2px;font-size:var(--text-sm);color:var(--ds-text-muted);white-space:nowrap;margin-left:auto;flex:none}
+.a-av{display:flex;align-items:center;gap:4px;margin-top:10px;min-width:0}
+.a-av .ln{margin-left:6px;flex:1;font-size:var(--text-sm);color:var(--ds-text-secondary)}
+.a-row{display:flex;align-items:center;gap:10px;min-height:calc(34px*var(--font-scale))}
+.a-row .l{flex:1;font-size:var(--text-md)}
+.a-row .s{font-size:var(--text-xs);color:var(--ds-text-muted);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.a-row .s.fail{font-size:var(--text-md);color:var(--ds-error-ink)}
+.a-all{display:flex;align-items:center;gap:2px;min-height:calc(30px*var(--font-scale));font-size:var(--text-sm);color:var(--ds-text-muted)}
+.a-rev{display:flex;align-items:center;gap:8px;margin-top:6px;padding:8px 10px;border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.c-wrap{padding:16px 20px}
+.c-msg{font-size:var(--text-base);line-height:1.6;color:var(--ds-text-primary)}
+.c-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.c-dc{border:1px solid var(--ds-border-default);border-radius:var(--radius-sm);padding:8px 12px;background:var(--ds-tile);font-size:var(--text-sm)}
+.c-dc .r1{display:flex;align-items:center;gap:6px}
+.c-dc .r2{display:flex;align-items:center;gap:6px;margin-top:3px}
+.c-dc .cn{width:calc(16px*var(--font-scale));display:inline-flex;justify-content:center;flex:none}
+.c-dc .cn i{width:1px;height:12px;background:var(--ds-border-default);display:block}
+.c-card{margin-top:12px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--ds-border-default)}
+.c-card .tw{flex:1;min-width:0}
+.c-card .tt{font-size:var(--text-md);font-weight:var(--font-weight-medium)}
+.c-card .sb{font-size:var(--text-sm);color:var(--ds-text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m-hd{display:flex;flex-direction:column;gap:4px;padding:10px 16px;border-bottom:1px solid var(--ds-border-default);line-height:1.25}
+.m-row{display:flex;align-items:center;gap:8px;min-width:0}
+.m-id{display:inline-flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0;color:var(--ds-text-secondary);font-size:var(--text-md)}
+.m-meta{flex:0 1 auto;min-width:0;font-size:var(--text-xs);color:var(--ds-text-muted)}
+.m-st{display:inline-flex;flex:none;align-items:center;gap:4px;color:var(--ds-text-primary);font-size:var(--text-md)}
+.m-con{flex:none;align-self:flex-start;width:8px;height:10px;margin-inline-start:7px;border-bottom:1px solid var(--ds-border-strong);border-left:1px solid var(--ds-border-strong);border-bottom-left-radius:4px}
+.m-ttl{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--ds-text-primary);font-size:calc(15px*var(--font-scale));font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.m-act{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:4px;color:var(--ds-text-muted);flex:none}
+.m-body{padding:16px;font-size:var(--text-sm);color:var(--ds-text-muted)}
+/* ---------- today (cur), reconstructed from code; aliases map the old stand-ins to tokens ---------- */
+.cur{--b0:var(--ds-bg-primary);--b1:var(--ds-bg-secondary);--tx:var(--ds-text-primary);--t2:var(--ds-text-secondary);--t3:var(--ds-text-muted);--ln:var(--ds-border-default);--hv:var(--ds-bg-hover);--sg:var(--ds-border-strong);--ac:var(--ds-accent);--acb:color-mix(in oklab,var(--ds-accent) 12%,transparent);--ok:var(--ds-success-ink);--okb:color-mix(in oklab,var(--ds-success) 15%,transparent);--wn:var(--ds-warning-ink);--wnb:color-mix(in oklab,var(--ds-warning) 12%,transparent);--er:var(--ds-error-ink);--erb:color-mix(in oklab,var(--ds-error) 12%,transparent)}
+.cur .hd{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--ln)}
+.cur .ttl{font-weight:500;font-size:14px;white-space:nowrap}
+.cur .bd{font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.cur .ib{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--t2);flex:none}
+.cur .sec{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px 4px;font-size:12px;color:var(--t2)}
+.cur .r{display:flex;align-items:center;gap:8px;padding:5px 14px;min-height:30px}
+.cur .t2{color:var(--t2)}.cur .t3{color:var(--t3)}.cur .s12{font-size:12px}.cur .s11{font-size:11px}
+.cur .card{margin:6px 14px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--b1)}
+.cur .btn{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:1px solid var(--ln);border-radius:7px;font-size:12px;white-space:nowrap;color:var(--tx);flex:none}
+.cur .btnp{background:var(--tx);color:var(--b0);border-color:transparent}
+.cur .lnk{color:var(--t2);font-size:12px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
+.cur .bar{height:6px;border-radius:3px;overflow:hidden;display:flex;background:var(--hv);gap:2px}
+.cur .bar i{display:block;height:100%}
+.cur .att{margin:10px 14px 0;border-radius:9px;padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:12px}
+.cur .emp{padding:8px 14px 12px;color:var(--t3);font-size:12px}
+.cur .g{width:16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>const ICONS={"users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","workflow":"<rect width=\"8\" height=\"8\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 11v4a2 2 0 0 0 2 2h4\"/><rect width=\"8\" height=\"8\" x=\"13\" y=\"13\" rx=\"2\"/>","ellipsis":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/>","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","circle-pause":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"10\" x2=\"10\" y1=\"15\" y2=\"9\"/><line x1=\"14\" x2=\"14\" y1=\"15\" y2=\"9\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","circle-dashed":"<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/>","circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"/>","circle-slash":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"9\" x2=\"15\" y1=\"15\" y2=\"9\"/>","circle-arrow-right":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m12 16 4-4-4-4\"/><path d=\"M8 12h8\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","refresh-ccw":"<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>","arrow-up-right":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","circle-alert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","external-link":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>"};</script>
+<script>
+"use strict";
+// ---------- sample data (identical to fixtures/canvas-data.json) ----------
+const DATA = {
+  base: "main 82dea8dd3 (v0.15.30)",
+  roles: { planner: "规划师", executor: "执行者", researcher: "调研员", reviewer: "审阅者", collaborator: "成员" },
+  experts: {
+    alan: { role: "planner", name: "阿岚", duty: "负责接口与模块划分", reused: false, model: "Claude Sonnet 4.5", context: "fresh" },
+    lin: { role: "executor", name: "小林", duty: "实现 WAL、压缩与恢复", reused: true, model: "Claude Sonnet 4.5", context: "fork" },
+    mia: { role: "researcher", name: "米娅", duty: "基准测试与性能数据", reused: false, model: "GPT-5", context: "fresh" },
+    zhou: { role: "reviewer", name: "周周", duty: "并发安全与代码审阅", reused: false, model: "Claude Opus 4.1", context: "fresh" }
+  },
+  roster: ["alan", "lin", "mia", "zhou"],
+  tasks: [
+    { n: 1, subject: "设计存储引擎接口", status: "completed", owner: "alan", blockedBy: [] },
+    { n: 2, subject: "实现 WAL 与崩溃恢复", status: "in_progress", owner: "lin", blockedBy: [] },
+    { n: 3, subject: "编写基准测试", status: "in_progress", owner: "mia", blockedBy: [] },
+    { n: 4, subject: "实现 LSM 压缩", status: "blocked", owner: "lin", blockedBy: [2] },
+    { n: 5, subject: "审阅并发安全", status: "blocked", owner: "zhou", blockedBy: [2, 4] },
+    { n: 6, subject: "修复 flaky 测试", status: "failed", owner: "mia", blockedBy: [] },
+    { n: 7, subject: "补充 README", status: "pending", owner: null, blockedBy: [] }
+  ],
+  taskOrderNote: "updatedAt increases with the task number, so the most recently updated task is the highest number",
+  overlaps: [[4, 5]],
+  runLimits: { enabled: true, softH: 3, hardH: 4 },
+  leadMessages: { review: "存储引擎、并发和测试三块可以并行。我提议组建一个 4 人专家团，确认后开始分工。", other: "我把工作拆成 7 项，先派给 3 位专家。" },
+  states: {
+    run: { paused: false, elapsedH: 1.2, hardReached: false, canResume: true, lead: "coordinating",
+      members: { alan: { phase: "idle" }, lin: { phase: "running", elapsed: "12:04" }, mia: { phase: "running", elapsed: "04:31" }, zhou: { phase: "idle" } } },
+    review: { review: true, reason: "存储引擎、并发和测试三块可以并行，需要分工。",
+      routes: { alan: ["Claude Sonnet 4.5", "中"], lin: ["Claude Sonnet 4.5", "高"], mia: ["GPT-5", "中"], zhou: ["Claude Opus 4.1", "高"] } },
+    pause: { paused: true, elapsedH: 4.0, hardReached: true, canResume: false, lead: "paused",
+      members: { alan: { phase: "idle" }, lin: { phase: "running", elapsed: "12:04" }, mia: { phase: "running", elapsed: "04:31" }, zhou: { phase: "idle" } } },
+    done: { paused: false, elapsedH: 2.6, hardReached: false, canResume: true, lead: "completed", allTasksCompleted: true, unownedTaskOwner: "alan",
+      members: { alan: { phase: "completed" }, lin: { phase: "completed" }, mia: { phase: "completed" }, zhou: { phase: "completed" } } },
+    edge: { paused: false, elapsedH: 3.1, hardReached: false, softReached: true, canResume: true, stale: true, lead: "coordinating",
+      roster: ["alan", "lin", "mia", "zhou", "nova"],
+      extraExperts: { nova: { role: "collaborator", name: "诺瓦", duty: "补充文档与示例", reused: false, model: "Claude Sonnet 4.5", context: "fresh" } },
+      members: { alan: { phase: "idle" }, lin: { phase: "running", elapsed: "31:07" }, mia: { phase: "failed" }, zhou: { phase: "running", elapsed: "02:40" }, nova: { phase: "provisioning" } },
+      tasks: [
+        { n: 1, subject: "设计存储引擎接口", status: "completed", owner: "alan", blockedBy: [] },
+        { n: 2, subject: "实现 WAL 与崩溃恢复", status: "in_progress", owner: "lin", blockedBy: [] },
+        { n: 3, subject: "编写基准测试", status: "failed", owner: "mia", blockedBy: [] },
+        { n: 4, subject: "实现 LSM 压缩", status: "blocked", owner: "lin", blockedBy: [2] },
+        { n: 5, subject: "审阅并发安全", status: "blocked", owner: "zhou", blockedBy: [2, 4] },
+        { n: 6, subject: "修复 flaky 测试", status: "failed", owner: "mia", blockedBy: [] },
+        { n: 7, subject: "补充 README", status: "pending", owner: null, blockedBy: [] },
+        { n: 8, subject: "编写迁移脚本", status: "pending", owner: null, blockedBy: [] },
+        { n: 9, subject: "压测 1000 并发连接", status: "blocked", owner: null, blockedBy: [3] },
+        { n: 10, subject: "整理基准结果", status: "pending", owner: "alan", blockedBy: [] },
+        { n: 11, subject: "旧版兼容层", status: "cancelled", owner: "lin", blockedBy: [] },
+        { n: 12, subject: "审阅 WAL 实现", status: "in_progress", owner: "zhou", blockedBy: [] }
+      ] }
+  }
+};
+// ---------- state ----------
+const Q = new URLSearchParams(location.search);
+const pick = (k, list, d) => (list.includes(Q.get(k)) ? Q.get(k) : d);
+const st = { v: pick("view", ["cur", "new"], "new"), s: pick("state", ["run", "review", "pause", "done", "edge"], "run"), th: pick("theme", ["dark", "light"], "dark"),
+  an: pick("notes", ["on", "off"], "on"), scale: pick("scale", ["1", "1.25"], "1"), w: pick("w", ["360", "414"], "360"), frame: pick("frame", ["panel", "rail", "chat", "mtab"], ""),
+  still: Q.get("still") === "1", dump: Q.get("dump") === "1", hover: Q.get("hover") === "1", expand: Q.get("expand") === "1" };
+if (st.frame) st.an = "off";
+const FRAMEW = { panel: () => Number(st.w), rail: () => 264, chat: () => 640, mtab: () => 360 };
+// ---------- helpers ----------
+const sp = (id, extra = "") => ` data-spec="${id}"${extra}`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const mk = (n) => (st.an === "on" ? `<span class="mk">${n}</span>` : "");
+const ic = (name, size = 16, color = "") => `<svg class="ic" viewBox="0 0 24 24" style="width:calc(${size}px*var(--font-scale));height:calc(${size}px*var(--font-scale));${color ? `color:var(${color})` : ""}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+function av(seed, s, dot) {
+  let h = 7; for (const c of seed) h = (h * 131 + c.charCodeAt(0)) >>> 0;
+  const hue = h % 360; let r = "";
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) { h = (h * 1103515245 + 12345) >>> 0; if ((h >>> 16) & 1) { r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; if (x < 2) r += `<rect x="${4 - x}" y="${y}" width="1" height="1"/>`; } }
+  const v = `<svg viewBox="-1 -1 7 7" style="width:calc(${s}px*var(--font-scale));height:calc(${s}px*var(--font-scale));border-radius:4px;background:hsl(${hue} 38% 30%);fill:hsl(${hue} 75% 74%)" aria-hidden="true">${r}</svg>`;
+  return dot ? `<span class="avw">${v}<i class="sd"${sp("W-MEM-DOT")} style="background:var(${dot})"></i></span>` : v;
+}
+const X = (k) => DATA.experts[k] || S().extraExperts[k];
+const roster = () => S().roster || DATA.roster;
+const roleName = (k) => `${DATA.roles[X(k).role]} ${X(k).name}`;
+const refs = (ns) => ns.map((n) => `#${n}`).join(" ");
+// ---------- derivation rules (SPEC §5) ----------
+const S = () => DATA.states[st.s];
+function tasks() {
+  if (st.s === "review") return [];
+  const s = S();
+  if (s.tasks) return s.tasks.map((t) => ({ ...t }));
+  return DATA.tasks.map((t) => s.allTasksCompleted ? { ...t, status: "completed", blockedBy: [], owner: t.owner || s.unownedTaskOwner } : { ...t });
+}
+const vis = (t) => (S().paused && t.status === "in_progress" ? "paused" : t.status);
+const memberVis = (k) => { const m = S().members[k]; return S().paused && m.phase === "running" ? "paused" : m.phase; };
+const PHASE = { running: "进行中", idle: "空闲", completed: "已完成", failed: "失败", provisioning: "准备中", paused: "已暂停" };
+const PHASEDOT = { running: "--ds-accent", paused: "--ds-warning", idle: "--ds-text-muted", provisioning: "--ds-text-muted", completed: "--ds-success", failed: "--ds-error" };
+const PHASEINK = { running: "--ds-text-primary", paused: "--ds-warning-ink", failed: "--ds-error-ink" };
+const GROUPRANK = { running: 0, paused: 0, failed: 1, idle: 2, provisioning: 3, completed: 4 };
+function memberOrder() { return roster().map((k, i) => [k, i]).sort((a, b) => GROUPRANK[memberVis(a[0])] - GROUPRANK[memberVis(b[0])] || a[1] - b[1]).map((x) => x[0]); }
+function focusTask(k, ts) { const own = ts.filter((t) => t.owner === k).sort((a, b) => a.n - b.n); return own.find((t) => t.status === "in_progress") ?? own.find((t) => t.status === "pending") ?? own.at(-1); }
+function memberDetail(k, ts) {
+  const ph = S().members[k].phase, f = focusTask(k, ts);
+  if (ph === "provisioning") return X(k).duty;
+  if (!f) return "等待派发";
+  if (ph === "idle" && f.status === "blocked") return `等 ${refs(f.blockedBy)} 完成`;
+  if (ph === "idle" && f.status === "completed") return `#${f.n} 已完成，等新任务`;
+  return `#${f.n} ${f.subject}`;
+}
+const runningCount = () => roster().filter((k) => S().members[k].phase === "running").length;
+function counts(ts) { const c = { completed: 0, in_progress: 0, paused: 0, failed: 0, waiting: 0 }; ts.forEach((t) => { const v = vis(t); c[v === "blocked" || v === "pending" ? "waiting" : v === "cancelled" ? "x" : v]++; }); return c; }
+const SEGS = [["completed", "完成", "--ds-success"], ["in_progress", "进行中", "--ds-accent"], ["paused", "已暂停", "--ds-warning"], ["failed", "失败", "--ds-error"], ["waiting", "等待", "--ds-border-strong"]];
+function bar(c, pre) { return `<div class="n-bar"${sp(pre + "-BAR")}>${SEGS.filter((s) => c[s[0]]).map((s) => `<i${sp(pre + "-SEG", ` data-seg="${s[0]}" data-count="${c[s[0]]}"`)} style="flex:${c[s[0]]};background:var(${s[2]})"></i>`).join("")}</div>`; }
+function legend(c, pre) { return `<div class="n-leg"${sp(pre + "-LEGEND")}>${SEGS.filter((s) => c[s[0]]).map((s) => `<span${sp(pre + "-LEGEND-ITEM", ` data-seg="${s[0]}"`)}><i class="n-sw" style="background:var(${s[2]})"></i>${c[s[0]]} ${s[1]}</span>`).join("")}</div>`; }
+function glyph(v, pre) {
+  const G = { completed: ["circle-check", "--ds-success-ink"], failed: ["circle-x", "--ds-error-ink"], blocked: ["circle-dashed", "--ds-text-muted"], pending: ["circle", "--ds-text-muted"], cancelled: ["circle-slash", "--ds-text-muted"], paused: ["circle-pause", "--ds-warning-ink"] };
+  return `<span class="g"${sp(pre, ` data-state="${v}"`)}>${v === "in_progress" ? '<span class="spin"></span>' : ic(G[v][0], 16, G[v][1])}</span>`;
+}
+function owner(k) { return k ? `<span class="n-own"${sp("W-TASK-OWNER")}>${av(k, 14)}${X(k).name}</span>` : `<span class="n-own n-mute"${sp("W-TASK-OWNER")}>未分配</span>`; }
+function attention(ts) {
+  const s = S(), items = [];
+  if (s.paused) items.push({ kind: "paused", tone: "warning" });
+  if (s.stale) items.push({ kind: "stale", tone: "warning" });
+  ts.filter((t) => t.status === "failed").forEach((t) => items.push({ kind: "failed", tone: "error", t }));
+  roster().filter((k) => s.members[k].phase === "failed").forEach((k) => items.push({ kind: "memberFailed", tone: "error", k }));
+  DATA.overlaps.forEach((o) => { if (ts.some((t) => o.includes(t.n) && t.status !== "completed")) items.push({ kind: "overlap", tone: "warning", o }); });
+  if (s.softReached && !s.hardReached) items.push({ kind: "soft", tone: "warning" });
+  return items;
+}
+// ---------- proposal: work panel ----------
+function header(statusDot, statusText) {
+  return `<div class="n-hd"${sp("W-HDR")}><span${sp("W-HDR-ICON")}>${ic("users", 16)}</span><span class="n-ttl"${sp("W-HDR-TITLE")}>专家团</span>${mk(1)}<span class="n-status"${sp("W-HDR-STATUS")}><i class="n-dot" style="background:var(${statusDot})"></i><span class="tr">${statusText}</span></span><span class="n-act"${sp("W-HDR-PANO")}>${ic("workflow", 14)}全景</span><span class="n-ib"${sp("W-HDR-MORE")} title="更多">${ic("ellipsis", 16)}</span></div>`;
+}
+function reviewView() {
+  const r = S(); let h = header("--ds-accent", "等待你确认阵容");
+  h += `<div class="n-att tone-accent"${sp("R-STRIP")}><div class="n-att-i">${ic("users", 16, "--ds-text-primary")}<span class="n-att-t"><span${sp("R-STRIP-TITLE")}>负责人提议 4 位专家组队</span><span class="n-att-sub"${sp("R-STRIP-SUB")}>确认后才会创建成员并开始派发</span></span>${mk(2)}</div></div>`;
+  h += `<div class="n-reason"${sp("R-REASON")}><div class="q">“${esc(r.reason)}”</div><div class="c">负责人的理由</div></div>`;
+  h += `<div class="n-sec"${sp("R-HEAD")}><span>提议专家</span><span class="cnt">4</span></div>`;
+  DATA.roster.forEach((k, i) => {
+    h += `<div class="n-rr"${sp("R-ROW", ` data-member="${k}"`)}>${av(k, 20)}<div style="flex:1;min-width:0"><div class="tr" style="font-size:var(--text-md)">${roleName(k)}<span class="n-tag"${sp("R-TAG")}>${X(k).reused ? "复用成员" : "新成员"}</span></div><div class="tr" style="font-size:var(--text-sm);color:var(--ds-text-muted)">${X(k).duty}</div></div><span class="n-chip"${sp("R-CHIP")}><span class="ml">${r.routes[k][0]}</span><span>· ${r.routes[k][1]}</span>${ic("chevron-down", 12, "--ds-text-muted")}</span>${i === 0 ? mk(6) : ""}</div>`;
+  });
+  return h + `<div class="n-foot"${sp("R-FOOT")}><span style="flex:1"><span class="n-lnk"${sp("R-CANCEL")}>取消提议</span></span><span class="n-btn n-btn-p"${sp("R-CONFIRM")}>确认并启动 4 位专家</span></div>`;
+}
+function panelNew() {
+  if (st.s === "review") return reviewView();
+  const s = S(), ts = tasks(), n = runningCount();
+  const sl = s.paused ? ["--ds-warning", "已暂停"] : st.s === "done" ? ["--ds-success", "已完成"] : ["--ds-accent", n ? `运行中 · 负责人等 ${n} 位成员` : "运行中"];
+  let h = header(sl[0], sl[1]);
+  const items = attention(ts);
+  if (items.length) {
+    h += `<div class="n-att tone-${items[0].tone}"${sp("W-ATT")}>`;
+    (st.expand ? items : items.slice(0, 3)).forEach((it, i) => {
+      if (it.kind === "stale") h += `<div class="n-att-i"${sp("W-ATT-ITEM", ' data-kind="stale"')}>${ic("circle-alert", 16, "--ds-warning-ink")}<span class="n-att-t tr">当前显示上次加载的数据，可能已过时。</span><span class="n-lnk"${sp("W-ATT-ACTION")}>重试</span></div>`;
+      if (it.kind === "memberFailed") h += `<div class="n-att-i"${sp("W-ATT-ITEM", ' data-kind="memberFailed"')}>${ic("circle-x", 16, "--ds-error-ink")}<span class="n-att-t tr"><span style="color:var(--ds-error-ink)">失败</span> ${roleName(it.k)}</span><span class="n-lnk"${sp("W-ATT-ACTION")}>查看</span></div>`;
+      if (it.kind === "soft") h += `<div class="n-att-i"${sp("W-ATT-ITEM", ' data-kind="soft"')}>${ic("triangle-alert", 16, "--ds-warning-ink")}<span class="n-att-t tr">已到收尾上限，请收集专家结果并结束当前任务。</span></div>`;
+      if (it.kind === "paused") h += `<div class="n-att-i"${sp("W-ATT-ITEM", ' data-kind="paused"')}>${ic("circle-pause", 16, "--ds-warning-ink")}<span class="n-att-t"><span>团队已暂停</span><span class="n-att-sub">已到 ${DATA.runLimits.hardH} 小时运行上限${s.canResume ? "" : " · 延长或关闭上限后才能恢复"}</span></span><span class="n-btn n-btn-p"${sp("W-ATT-ACTION")}>恢复团队</span>${i === 0 ? mk(2) : ""}</div>`;
+      if (it.kind === "failed") h += `<div class="n-att-i"${sp("W-ATT-ITEM", ' data-kind="failed"')}>${ic("circle-x", 16, "--ds-error-ink")}<span class="n-att-t tr"><span style="color:var(--ds-error-ink)">失败</span> #${it.t.n} ${it.t.subject}</span><span class="n-lnk"${sp("W-ATT-ACTION")}>查看</span>${i === 0 ? mk(2) : ""}</div>`;
+      if (it.kind === "overlap") h += `<div class="n-att-i"${sp("W-ATT-ITEM", ' data-kind="overlap"')}>${ic("triangle-alert", 16, "--ds-warning-ink")}<span class="n-att-t tr">${refs(it.o)} 写入范围重叠</span><span class="n-lnk"${sp("W-ATT-ACTION")}>查看</span></div>`;
+    });
+    if (items.length > 3) h += `<div class="n-att-i"${sp("W-ATT-MORE")}><span class="n-lnk">${st.expand ? "收起" : `还有 ${items.length - 3} 条`}${ic(st.expand ? "chevron-down" : "chevron-right", 12)}</span></div>`;
+    h += `</div>`;
+  }
+  const c = counts(ts), L = DATA.runLimits;
+  h += `<div class="n-prog"${sp("W-PROG")}>${bar(c, "W-PROG")}${legend(c, "W-PROG")}<div class="n-lim"${sp("W-PROG-LIMIT")}>当前运行 ${s.elapsedH.toFixed(1)} 小时 · 收尾 ${L.softH} 小时 · 暂停 ${L.hardH} 小时</div></div>`;
+  h += `<div class="n-sec"${sp("W-MEM-HEAD")}><span>成员${mk(3)}</span><span class="cnt">${roster().length + 1}</span></div>`;
+  const lead = s.lead, leadDot = lead === "paused" ? "--ds-warning" : lead === "completed" ? "--ds-success" : "--ds-accent";
+  const leadDetail = lead === "paused" ? "已暂停" : lead === "completed" ? "已汇总结果" : n ? `协调中 · 等 ${n} 位成员` : "协调中";
+  const leadPhase = lead === "paused" ? ["已暂停", "--ds-warning-ink"] : lead === "completed" ? ["已完成", "--ds-text-secondary"] : ["等待中", "--ds-text-secondary"];
+  h += `<div class="n-mr"${sp("W-MEM-LEAD")}><span class="avw"><span class="n-lead">${ic("users", 12)}</span><i class="sd"${sp("W-MEM-DOT")} style="background:var(${leadDot})"></i></span><div class="nmw"><div class="nm"${sp("W-MEM-NAME")}>负责人</div><div class="ds tr"${sp("W-MEM-DETAIL")}>${leadDetail}</div></div><span class="ph"${sp("W-MEM-PHASE")} style="color:var(${leadPhase[1]})">${leadPhase[0]}</span></div>`;
+  memberOrder().forEach((k) => {
+    const v = memberVis(k), m = s.members[k];
+    const right = PHASE[v] + (v === "running" && m.elapsed ? ` · ${m.elapsed}` : "");
+    const hov = st.hover && k === memberOrder()[0];
+    const tail = hov ? `<span class="m-act"${sp("W-MEM-OPEN")} title="在主窗口打开">${ic("external-link", 16)}</span>` : `<span class="ph"${sp("W-MEM-PHASE")} style="color:var(${PHASEINK[v] || "--ds-text-secondary"})">${right}</span>`;
+    h += `<div class="n-mr"${sp("W-MEM-ROW", ` data-member="${k}" data-phase="${v}"`)}${hov ? ' style="background:var(--ds-bg-hover)"' : ""}>${av(k, 20, PHASEDOT[v])}<div class="nmw"><div class="nm tr"${sp("W-MEM-NAME")}>${roleName(k)}</div><div class="ds tr"${sp("W-MEM-DETAIL")}>${memberDetail(k, ts)}</div></div>${tail}</div>`;
+  });
+  h += `<div class="n-div"></div><div class="n-sec"${sp("W-TASK-HEAD")}><span>任务${mk(4)}</span><span class="cnt">${ts.length}</span></div>`;
+  if (ts.filter((t) => t.status !== "completed" && t.status !== "cancelled").length > 8) h += `<div class="n-search"${sp("W-TASK-SEARCH")}>${ic("search", 14, "--ds-text-muted")}<span>搜索任务</span></div>`;
+  const row = (t) => `<div class="n-tr"${sp("W-TASK-ROW", ` data-task="${t.n}" data-state="${vis(t)}"`)}>${glyph(vis(t), "W-TASK-GLYPH")}<span class="tt tr"${sp("W-TASK-TITLE")}>#${t.n} ${t.subject}${t.status === "blocked" ? ` <span class="n-mute"${sp("W-TASK-BLOCKED")}>等 ${refs(t.blockedBy)}</span>` : ""}</span>${owner(t.owner)}</div>`;
+  const by = (f) => ts.filter(f).sort((a, b) => a.n - b.n);
+  const onlyDone = ts.length > 0 && ts.every((t) => t.status === "completed" || t.status === "cancelled");
+  const groups = [
+    ["attention", "需要关注", by((t) => t.status === "failed"), "open"],
+    ["active", s.paused ? "已暂停" : "进行中", by((t) => t.status === "in_progress"), "open"],
+    ["waiting", "等待", [...by((t) => t.status === "blocked"), ...by((t) => t.status === "pending")], "open"],
+    ["completed", "已完成", by((t) => t.status === "completed"), onlyDone ? "toggle-open" : "toggle-closed"],
+    ["cancelled", "已取消", by((t) => t.status === "cancelled"), "toggle-closed"]
+  ];
+  groups.forEach(([id, label, list, mode], gi) => {
+    if (!list.length) return;
+    const open = mode !== "toggle-closed";
+    const chev = mode === "open" ? "" : ic(open ? "chevron-down" : "chevron-right", 12, "--ds-text-muted");
+    h += `<div class="n-grp"${sp("W-TASK-GROUP", ` data-group="${id}" data-open="${open}"`)}><span>${label}</span><span>${list.length}</span>${chev}${id === "active" ? mk(5) : ""}</div>${open ? list.map(row).join("") : ""}`;
+  });
+  return h + `<div style="height:12px"></div>`;
+}
+// ---------- proposal: activity rail ----------
+function railNew() {
+  const s = S(), ts = tasks();
+  if (st.s === "review") return `<div class="a-wrap"><div class="a-head"${sp("A-HEAD")}><span class="t"${sp("A-TITLE")}>专家团</span><span class="a-act"${sp("A-ACTION")}>审阅${ic("chevron-right", 14)}</span></div><div class="a-rev tone-accent"${sp("A-REVIEW")}>${ic("users", 16, "--ds-text-primary")}<span class="tr" style="flex:1">等待你确认阵容 · 4 位专家</span>${mk(7)}</div></div>`;
+  const c = counts(ts), done = ts.filter((t) => t.status === "completed").length;
+  let h = `<div class="a-wrap"><div class="a-head"${sp("A-HEAD")}><span class="t"${sp("A-TITLE")}>专家团</span><span class="c"${sp("A-COUNT")}>${done}/${ts.length}</span><span class="a-act"${sp("A-ACTION")}>打开${ic("chevron-right", 14)}</span></div><div style="margin-top:4px">${bar(c, "A")}</div>${legend(c, "A")}`;
+  const working = memberOrder().filter((k) => s.members[k].phase === "running").map((k) => X(k).name);
+  const line = s.paused ? "已暂停，恢复后继续" : st.s === "done" ? `${roster().length} 位专家已完成` : working.length ? `${working.slice(0, 2).join("、")}${working.length > 2 ? ` 等 ${working.length} 位` : ""} 正在工作` : "等待负责人派发";
+  h += `<div class="a-av"${sp("A-AVATARS")}>${memberOrder().map((k) => av(k, 16, PHASEDOT[memberVis(k)])).join("")}<span class="ln tr"${sp("A-LINE")}>${line}</span>${mk(7)}</div>`;
+  const rank = (t) => ({ failed: 0, in_progress: 1, blocked: 2, pending: 3, completed: 4, cancelled: 5 })[t.status];
+  const top = [...ts].sort((a, b) => rank(a) - rank(b) || a.n - b.n).slice(0, 3);
+  h += `<div style="margin-top:4px">`;
+  top.forEach((t, i) => {
+    const v = vis(t), m = t.owner ? s.members[t.owner] : null;
+    const status = v === "failed" ? "失败" : t.owner ? X(t.owner).name + (v === "in_progress" && m && m.elapsed ? ` · ${m.elapsed}` : "") : "未分配";
+    h += `<div class="a-row"${sp("A-ROW", ` data-task="${t.n}" data-state="${v}"`)}>${glyph(v, "A-ROW-GLYPH")}<span class="l tr">#${t.n} ${t.subject}</span><span class="s${v === "failed" ? " fail" : ""}"${sp("A-ROW-STATUS")}>${status}</span>${i === 0 ? mk(5) : ""}</div>`;
+  });
+  return h + `</div><div class="a-all"${sp("A-ALL")}>查看全部 ${ts.length} 项${ic("chevron-right", 14)}</div></div>`;
+}
+// ---------- proposal: chat ----------
+function dispatchCards() {
+  const ts = tasks(); const pickN = [2, 3, 1].map((n) => ts.find((t) => t.n === n));
+  const WORD = { in_progress: "进行中", completed: "已完成", paused: "已暂停", failed: "失败", blocked: "受阻", pending: "等待中" };
+  return pickN.map((t, i) => `<div class="c-dc"${sp("C-DISPATCH")}><div class="r1">${av(t.owner, 16)}<span class="tr" style="flex:1">${roleName(t.owner)}</span>${glyph(vis(t), "C-DISPATCH-GLYPH")}<span style="color:var(--ds-text-secondary)"${sp("C-DISPATCH-STATUS")}>${WORD[vis(t)]}</span>${i === 0 ? mk(5) : ""}</div><div class="r2"><span class="cn"><i></i></span><span class="tr">${t.subject}</span></div></div>`).join("");
+}
+function card(kind, tone, icon, title, sub, act) {
+  return `<div class="c-card tone-${tone}"${sp("C-CARD", ` data-kind="${kind}"`)}>${ic(icon, 18, tone === "warning" ? "--ds-warning-ink" : "--ds-text-primary")}<div class="tw"><div class="tt"${sp("C-CARD-TITLE")}>${title}${mk(7)}</div><div class="sb"${sp("C-CARD-SUB")}>${sub}</div></div><span class="n-btn n-btn-p"${sp("C-CARD-BTN")}>${act}</span></div>`;
+}
+function chatNew() {
+  const s = S();
+  if (st.s === "review") return `<div class="c-wrap"><div class="c-msg"${sp("C-MSG")}>${DATA.leadMessages.review}</div>${card("review", "accent", "users", "负责人提议 4 位专家组队", "确认后才会创建成员并开始派发", "审阅阵容")}</div>`;
+  let h = `<div class="c-wrap"><div class="c-msg"${sp("C-MSG")}>${DATA.leadMessages.other}</div><div class="c-list">${dispatchCards()}</div>`;
+  if (s.paused) h += card("paused", "warning", "circle-pause", "团队已暂停", `已到 ${DATA.runLimits.hardH} 小时运行上限${s.canResume ? "" : " · 延长或关闭上限后才能恢复"}`, "恢复团队");
+  return h + `</div>`;
+}
+// ---------- proposal: member tab header (existing header; new = model/context meta and the shared glyph) ----------
+function mtabNew() {
+  if (st.s === "review") return `<div class="m-body">等待确认时还没有成员，因此没有成员标签。</div>`;
+  const k = "lin", v = memberVis(k), ts = tasks(), f = focusTask(k, ts);
+  const glyphState = v === "running" ? "in_progress" : v;
+  return `<div class="m-hd"${sp("M-HDR")}><div class="m-row"><span class="m-id"${sp("M-ID")}>${av(k, 16)}<span class="tr">${roleName(k)}</span></span><span class="m-meta tr"${sp("M-META")} title="Anthropic">${X(k).model} · ${X(k).context === "fork" ? "分叉" : "新建"}</span><span class="m-st"${sp("M-STATUS", ` data-phase="${v}"`)}>${glyph(glyphState, "M-GLYPH")}${PHASE[v]}</span></div><div class="m-row"><span class="m-con"></span><span class="m-ttl"${sp("M-TITLE")}>${f ? f.subject : "暂无当前任务"}</span><span class="m-act"${sp("M-OPEN")} title="在主窗口打开">${ic("external-link", 16)}</span></div></div><div class="m-body">成员会话记录（不变）</div>`;
+}
+// ---------- today (cur): reconstructed from main, not authoritative ----------
+const T2L = { "ti-users": "users", "ti-sitemap": "workflow", "ti-refresh": "refresh-ccw", "ti-chevron-down": "chevron-down", "ti-chevron-right": "chevron-right", "ti-arrow-up-right": "arrow-up-right", "ti-alert-triangle": "triangle-alert", "ti-circle-alert": "circle-alert", "ti-circle-arrow-right": "circle-arrow-right", "ti-circle-check": "circle-check", "ti-circle-x": "circle-x", "ti-circle-dashed": "circle-dashed", "ti-circle": "circle", "ti-check": "check" };
+const icT = (n, c, sz) => ic(T2L[n], sz || 15, c || "");
+const R = { a: ["规划师", "阿岚", "负责接口与模块划分", "alan"], b: ["执行者", "小林", "实现 WAL、压缩与恢复", "lin"], c: ["调研员", "米娅", "基准测试与性能数据", "mia"], d: ["审阅者", "周周", "并发安全与代码审阅", "zhou"] };
+const TS = { done: "已完成", run: "进行中", wait: "受阻", pend: "等待中", fail: "失败", pause: "已暂停" };
+const PH = { run: "进行中", idle: "空闲", done: "已完成", pause: "已暂停" };
+const NOTE = {
+  cur: ["花名册、进展和活动栏的「团队成员」「团队任务」是同一份内容，并排时看到两遍", "成员卡只有静态信息（新建/分叉、模型 ID 原文），看不出谁在做什么", "任务状态有 3 套图标：箭头圈、看板里的 ! × · 字符、活动栏的转圈", "完整列表藏在「看板」子页（带返回）；点成员进旧详情页，和成员标签页重复", "要你确认的「启动审阅」只在面板里，聊天里只有小字「等待团队确认 ›」；每位专家 3 个下拉框竖排", "运行上限、重叠、错误各占一块横幅；暂停时成员仍显示「进行中」", "文案：Lead Agent 未翻译，「团队花名册」「进展」和「团队任务」各叫各的"],
+  new: ["团队标签页 = 工作台：不放第二份摘要，直接是成员 + 全部任务", "一条「需要你」提示条：暂停、失败、重叠，按优先级最多 3 条，各带一个动作", "成员一行：状态点头像 + 角色名字 + 当前任务；进行中的带用时；模型和上下文移进成员页", "任务按状态分组：需要关注 → 进行中 → 等待 → 已完成（折叠）；活跃任务超过 8 项才出现搜索", "一套状态图标，面板、活动栏和聊天卡片共用", "确认阵容：理由引用 + 一行一位专家 + 合并的模型芯片 + 底部主按钮", "活动栏只做摘要（分段进度、头像、前 3 项）；聊天里「需要你」变成提示卡"]
+};
+function curTasks() { const b = [[1, "设计存储引擎接口", "done", "a"], [2, "实现 WAL 与崩溃恢复", "run", "b"], [3, "编写基准测试", "run", "c"], [4, "实现 LSM 压缩", "wait", "b", "#2"], [5, "审阅并发安全", "wait", "d", "#2 #4"], [6, "修复 flaky 测试", "fail", "c"], [7, "补充 README", "pend", null]]; if (st.s === "review") return []; if (st.s === "done") return b.map((t) => [t[0], t[1], "done", t[3] || "a"]); if (st.s === "pause") return b.map((t) => (t[2] === "run" ? [t[0], t[1], "pause", t[3]] : t)); return b; }
+function curPhases() { if (st.s === "done") return { b: ["done"], c: ["done"], a: ["done"], d: ["done"] }; const p = st.s === "pause" ? "pause" : "run"; return { b: [p], c: [p], a: ["idle"], d: ["idle"] }; }
+const GP = { run: ["ti-circle-arrow-right", "--ac"], pause: ["ti-circle-arrow-right", "--ac"], done: ["ti-circle-check", "--ok"], fail: ["ti-circle-x", "--er"], wait: ["ti-circle-dashed", "--t3"], pend: ["ti-circle", "--t3"] };
+const gP = (s) => `<span class="g">${icT(GP[s][0], GP[s][1])}</span>`;
+const gR = (s) => `<span class="g">${s === "run" || s === "pause" ? '<span class="spin"></span>' : icT(GP[s][0], GP[s][1])}</span>`;
+const gB = (s) => `<span class="g">${s === "done" ? icT("ti-check", "--ok", 13) : s === "run" || s === "pause" ? icT("ti-refresh", "--ac", 13) : `<span style="color:var(${s === "fail" ? "--er" : "--t3"});font-weight:500">${s === "wait" ? "!" : s === "fail" ? "×" : "·"}</span>`}</span>`;
+function curOwner(k, s) { return k ? `<span class="t2 s11" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${av(R[k][3], s)}${R[k][1]}</span>` : '<span class="t3 s11">未分配</span>'; }
+function curLimit() { const e = st.s === "pause" ? "4.0" : st.s === "done" ? "2.6" : "1.2"; return `<div class="att" style="background:var(--wnb);flex-direction:column;align-items:stretch;gap:4px"><span style="color:var(--wn)">当前运行 ${e} 小时 · 收尾 3 小时 · 暂停 4 小时</span>${st.s === "pause" ? '<span class="t2">已因硬上限暂停。请先在设置中延长或关闭团队运行上限，再恢复；新建会话可开始独立运行。</span>' : ""}</div>`; }
+function reviewCur() { let h = `<div style="margin:10px 14px 4px;padding:12px;border-radius:10px;background:var(--acb);border:1px solid var(--ln)"><div style="display:flex;align-items:center;gap:6px"><span style="font-weight:500;flex:1">启动审阅${mk(5)}</span><span class="btn">取消提议</span><span class="btn btnp">确认并启动</span></div><div class="t2 s12" style="margin-top:8px">策略理由：</div><div class="s12">存储引擎、并发和测试三块可以并行，需要分工。</div><div class="sec" style="padding:10px 0 4px"><span>提议专家</span><span>4</span></div>`; ["a", "b"].forEach((k) => { h += `<div style="padding:10px;border:1px solid var(--ln);border-radius:9px;background:var(--b0);margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px">${av(R[k][3], 16)}<span class="tr" style="flex:1">${R[k][0]} ${R[k][1]}</span><span class="bd" style="background:var(--hv);color:var(--t2)">新建</span><span class="bd" style="background:var(--hv);color:var(--t2)">${k === "b" ? "复用成员" : "新成员"}</span></div><div class="t2 s12" style="margin:4px 0 2px">${R[k][2]}</div>${[["提供商", "Anthropic"], ["模型", "claude-sonnet-4-5"], ["思考深度", "中"]].map((f) => `<div class="s11 t3" style="margin-top:6px">${f[0]}</div><div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--ln);border-radius:7px;font-size:12px;margin-top:2px"><span>${f[1]}</span>${icT("ti-chevron-down", "--t3", 13)}</div>`).join("")}</div>`; }); return h + `<div class="t3 s12">另外 2 位专家：同样的卡片</div></div>`; }
+function panelCur() {
+  const t = curTasks(), p = curPhases(), s = st.s, raw = (x) => (x === "pause" ? "run" : x);
+  let h = `<div class="hd">${icT("ti-users", "", 17)}<span class="ttl">专家团</span><span class="bd" style="background:${s === "pause" ? "var(--wnb);color:var(--wn)" : s === "done" ? "var(--okb);color:var(--ok)" : "var(--acb);color:var(--ac)"}">${s === "pause" ? "已暂停" : s === "done" ? "已完成" : "活跃"}</span><span style="flex:1"></span>${s === "pause" ? '<span class="btn btnp">恢复团队</span>' : ""}<span class="ib">${icT("ti-sitemap")}</span><span class="ib">${icT("ti-refresh")}</span></div>`;
+  if (s !== "review") h += curLimit() + (st.an === "on" ? `<div style="margin:2px 14px 0;text-align:right">${mk(6)}</div>` : "");
+  if (s === "run" || s === "pause") h += `<div class="att" style="background:var(--wnb)">${icT("ti-alert-triangle", "--wn")}<span class="tr" style="flex:1;color:var(--wn)">有 2 项任务的写入范围重叠</span><span class="btn">查看重叠任务</span></div>`;
+  if (s === "review") h += reviewCur();
+  h += `<div class="sec"><span>团队花名册${mk(1)}</span><span>${s === "review" ? 0 : 4}</span></div>`;
+  if (s === "review") h += '<div class="emp">暂无团队成员</div>'; else ["a", "b", "c", "d"].forEach((k, i) => { const ph = raw(p[k][0]); const tone = ph === "run" ? "var(--acb);color:var(--ac)" : ph === "done" ? "var(--okb);color:var(--ok)" : "var(--hv);color:var(--t2)"; h += `<div class="card"><div style="display:flex;align-items:center;gap:8px">${av(R[k][3], 20)}<span class="tr" style="flex:1">${R[k][0]} ${R[k][1]}</span><span class="bd" style="background:var(--hv);color:var(--t2)">${k === "b" ? "分叉" : "新建"}</span><span class="bd" style="background:${tone}">${PH[ph]}</span>${i === 0 ? mk(2) : ""}</div><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="tr t3" style="flex:1;font-family:var(--font-mono);font-size:11px">${k === "c" ? "gpt-5-2025-08-07" : "claude-sonnet-4-5-20250929"}</span><span class="btn">打开会话</span></div></div>`; });
+  h += `<div class="sec" style="border-top:1px solid var(--ln);margin-top:8px;padding-top:12px"><span style="color:var(--tx);font-weight:500;font-size:13px">进展${mk(7)}</span><span class="lnk">在专家团全景图查看 ${icT("ti-arrow-up-right", "", 14)}<span style="width:1px;height:14px;background:var(--ln);margin:0 4px"></span>${icT("ti-chevron-down", "", 14)}</span></div>`;
+  if (!t.length) return h + '<div class="emp">暂无任务</div>';
+  t.slice(0, 5).forEach((x, i) => { h += `<div class="r">${gP(x[2])}<span class="tr s12" style="flex:1">任务 ${x[0]}：${x[1]}</span>${i === 1 ? mk(3) : ""}${curOwner(x[3], 16)}</div>`; });
+  return h + `<div class="r t2 s12" style="padding-bottom:12px">查看全部 7 项任务${mk(4)}</div><div style="margin:0 14px 12px;padding:8px 10px;border:1px dashed var(--ln);border-radius:9px"><div class="s11 t3" style="margin-bottom:4px">点进去的「看板」子页（带返回）</div>${t.slice(3, 6).map((x) => `<div style="display:flex;align-items:center;gap:6px;padding:2px 0">${gB(x[2])}<span class="tr s12" style="flex:1">${x[1]}</span><span class="bd" style="background:${x[2] === "fail" ? "var(--erb);color:var(--er)" : "var(--wnb);color:var(--wn)"}">${x[2] === "fail" ? "失败" : "受阻"}</span></div>`).join("")}</div>`;
+}
+function railCur() {
+  const s = st.s, t = curTasks(), p = curPhases(), raw = (x) => (x === "pause" ? "run" : x);
+  if (s === "review") return `<div class="emp" style="padding:22px 14px">此时活动栏没有专家团内容：没有任务，也没有成员${mk(5)}</div>`;
+  const dn = t.filter((x) => x[2] === "done").length;
+  let h = `<div class="sec"><span style="color:var(--tx);font-weight:500">团队任务 ${dn}/7${mk(7)}</span><span class="lnk">看板 ${icT("ti-chevron-right", "", 13)}</span></div><div style="display:flex;align-items:center;gap:8px;padding:2px 14px 6px"><div class="bar" style="flex:1"><i style="width:${Math.round((dn / 7) * 100)}%;background:var(--ac)"></i></div></div>`;
+  t.slice(0, 5).forEach((x, i) => { h += `<div class="r" style="padding:4px 14px">${gR(x[2])}<span class="tr s12" style="flex:1">任务 ${x[0]}：${x[1]}</span><span class="t3 s11" style="white-space:nowrap">${TS[x[2] === "pause" ? "run" : x[2]]}</span>${i === 1 ? mk(3) : ""}</div>`; });
+  h += `<div class="r t2 s12">查看全部 7 项任务</div><div class="sec" style="border-top:1px solid var(--ln);padding-top:10px"><span style="color:var(--tx);font-weight:500">团队成员${mk(1)}</span></div>`;
+  ["a", "b", "c", "d"].forEach((k) => { const ph = raw(p[k][0]); h += `<div class="r" style="padding:4px 14px"><div style="flex:1;min-width:0"><div class="s12 tr">${R[k][1]} <span class="t3">${R[k][0]}</span></div><div class="s11 t3 tr">${R[k][2]}</div></div><span class="s11" style="color:var(${ph === "run" ? "--ac" : "--t2"});white-space:nowrap">${PH[ph]}</span>${s === "pause" && k === "b" ? mk(6) : ""}</div>`; });
+  return h + '<div style="height:8px"></div>';
+}
+function chatCur() {
+  if (st.s === "review") return `<div style="padding:12px 14px"><div class="s12" style="line-height:1.6">${DATA.leadMessages.review}</div><div style="margin-top:10px;display:flex;align-items:center;gap:6px"><span class="t2 s12" style="display:inline-flex;align-items:center;gap:2px">等待团队确认 ${icT("ti-chevron-right", "", 12)}</span>${mk(5)}</div></div>`;
+  const t = curTasks();
+  return `<div style="padding:12px 14px"><div class="s12" style="line-height:1.6">${DATA.leadMessages.other}</div><div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${[t[1], t[2], t[0]].map((x) => { const k = x[3]; return `<div style="border:1px solid var(--ln);border-radius:9px;padding:7px 10px;background:var(--b1)"><div style="display:flex;align-items:center;gap:6px">${av(R[k][3], 16)}<span class="tr s12" style="flex:1">${R[k][0]} ${R[k][1]}</span><span class="s12 t2">${TS[x[2] === "pause" ? "run" : x[2]]}</span></div><div style="display:flex;align-items:center;gap:6px;margin-top:3px"><span style="width:16px;display:inline-flex;justify-content:center"><span style="width:1px;height:12px;background:var(--ln)"></span></span><span class="tr s12">${x[1]}</span></div></div>`; }).join("")}</div></div>`;
+}
+// ---------- page ----------
+const SEGS_UI = [["view", "视图", [["cur", "现状"], ["new", "提案"]]], ["state", "状态", [["run", "运行中"], ["review", "等待确认"], ["pause", "已暂停"], ["done", "已完成"], ["edge", "边界"]]], ["theme", "主题", [["dark", "深色"], ["light", "浅色"]]], ["notes", "标注", [["on", "开"], ["off", "关"]]], ["w", "面板宽", [["360", "360"], ["414", "414"]]], ["scale", "字号", [["1", "100%"], ["1.25", "125%"]]]];
+const KEYMAP = { view: "v", state: "s", theme: "th", notes: "an", w: "w", scale: "scale" };
+function frameHTML(name) {
+  const nw = st.v === "new";
+  const body = name === "panel" ? (nw ? panelNew() : panelCur()) : name === "rail" ? (nw ? railNew() : railCur()) : name === "mtab" ? (nw ? mtabNew() : `<div class="m-body">现状视图不画成员标签。</div>`) : nw ? chatNew() : chatCur();
+  return `<div class="pd${nw ? "" : " cur"}" data-frame="${name}" data-view="${st.s === "review" && name === "panel" ? "review" : "workbench"}" style="width:${FRAMEW[name]()}px">${body}</div>`;
+}
+function draw() {
+  document.documentElement.dataset.theme = st.th;
+  document.documentElement.style.setProperty("--font-scale", st.scale);
+  document.body.classList.toggle("frame", !!st.frame);
+  document.body.classList.toggle("still", st.still || st.dump || !!st.frame);
+  const app = document.getElementById("app");
+  if (st.frame) { app.innerHTML = frameHTML(st.frame); return; }
+  const ctl = SEGS_UI.map(([k, label, opts]) => `<span><span class="k">${label}</span><span class="seg" data-k="${k}">${opts.map(([x, l]) => `<span role="button" tabindex="0" data-x="${x}" aria-pressed="${st[KEYMAP[k]] === x}">${l}</span>`).join("")}</span></span>`).join("");
+  app.innerHTML = `<div class="wrap"><div class="ctl">${ctl}</div><p class="note0">提案使用 app 的真实 token、字号、间距与 Lucide 图标；头像是 PixelAvatar 的替身；示例数据见 fixtures/canvas-data.json。现状按 ${DATA.base} 的代码复原，不是截图，仅供对照。深链：?view=new&amp;state=run&amp;theme=dark&amp;notes=off&amp;w=360&amp;scale=1，加 #W-MEM-ROW 等 SPEC 编号可高亮元素。</p><div class="fr"><div><p class="cap">工作面板 · 团队标签（${st.w}px）</p>${frameHTML("panel")}</div><div><p class="cap">活动栏 · 专家团（264px）</p>${frameHTML("rail")}</div></div><div class="fr" style="margin-top:16px"><div><p class="cap">聊天 · 派发卡片与「需要你」入口（640px）</p>${frameHTML("chat")}</div><div><p class="cap">成员标签 · 头部（360px）</p>${frameHTML("mtab")}</div></div><div class="nl">${st.an === "on" ? NOTE[st.v === "new" ? "new" : "cur"].map((x, i) => `<div><span class="mk">${i + 1}</span><span>${x}</span></div>`).join("") : ""}</div></div>`;
+  app.querySelectorAll(".seg [role=button]").forEach((b) => { const go = () => { const k = b.parentElement.dataset.k; st[KEYMAP[k]] = b.dataset.x; const q = new URLSearchParams(location.search); q.set(k, b.dataset.x); history.replaceState(null, "", `?${q}${location.hash}`); draw(); }; b.addEventListener("click", go); b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
+  highlight();
+}
+function highlight() { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const els = document.querySelectorAll(`[data-spec="${CSS.escape(id)}"]`); els.forEach((e) => e.classList.add("spec-hl")); if (els[0]) els[0].scrollIntoView({ block: "center" }); }
+window.addEventListener("hashchange", () => { document.querySelectorAll(".spec-hl").forEach((e) => e.classList.remove("spec-hl")); highlight(); });
+draw();
+if (st.dump) {
+  const out = { state: st.s, view: st.v, theme: st.th, scale: st.scale, w: st.w, frames: [] };
+  document.querySelectorAll(".pd").forEach((f) => {
+    const fr = f.getBoundingClientRect();
+    const els = [...f.querySelectorAll("[data-spec]")].map((e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const d = { id: e.dataset.spec, x: Math.round(r.left - fr.left), y: Math.round(r.top - fr.top), w: Math.round(r.width), h: Math.round(r.height), fs: cs.fontSize, fw: cs.fontWeight, text: e.innerText.replace(/\s+/g, " ").trim() }; for (const a of ["seg", "count", "kind", "group", "open", "state", "member", "phase", "task"]) if (e.dataset[a] !== undefined) d[a] = e.dataset[a]; return d; });
+    const overflow = [...f.querySelectorAll("*")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > fr.right + 0.5 || r.left < fr.left - 0.5; }).map((e) => e.dataset.spec || e.className || e.tagName).slice(0, 10);
+    out.frames.push({ frame: f.dataset.frame, width: Math.round(fr.width), height: Math.ceil(fr.height), scrollW: f.scrollWidth, clientW: f.clientWidth, overflow, els });
+  });
+  out.pageH = Math.ceil(document.documentElement.scrollHeight);
+  const pre = document.createElement("pre"); pre.id = "dump"; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+}
+</script>
+</body>
+</html>

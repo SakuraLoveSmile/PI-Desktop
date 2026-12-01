@@ -1,0 +1,30 @@
+/* One status glyph for every Team surface (SPEC §3.2). The box is 16px wide; the spinner is the 11px ring the rail
+   already used, so a running row reads the same in the panel, the rail and a dispatch card. */
+.team-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(16px * var(--font-scale));
+  height: calc(16px * var(--font-scale));
+  color: var(--ds-text-muted);
+}
+.team-glyph[data-state="in_progress"] { color: var(--ds-accent); }
+.team-glyph[data-state="completed"] { color: var(--ds-success-ink); }
+.team-glyph[data-state="failed"] { color: var(--ds-error-ink); }
+.team-glyph[data-state="paused"] { color: var(--ds-warning-ink); }
+.team-glyph-spin {
+  display: block;
+  width: calc(11px * var(--font-scale));
+  height: calc(11px * var(--font-scale));
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: team-glyph-spin 1s linear infinite;
+}
+@keyframes team-glyph-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-glyph-spin { animation: none; }
+}

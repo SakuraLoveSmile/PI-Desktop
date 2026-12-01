@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { createInstance } from "i18next";
-import { I18nextProvider } from "react-i18next";
 import {
   buildTeamTaskRows,
   deriveTeamLeadVisualState,
@@ -45,57 +39,6 @@ test("snapshot errors localize only the existing domain error codes", () => {
   }
   assert.equal(localizedTeamSnapshotError("read failed", translate), "read failed");
   assert.equal(localizedTeamSnapshotError("", translate), "");
-});
-
-test("Team progress presents numbered tasks, state labels and extra activity in one disclosure", async () => {
-  const server = await createServer({
-    root: fileURLToPath(new URL("..", import.meta.url)), configFile: false,
-    server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom",
-    optimizeDeps: { noDiscovery: true, include: [] },
-  });
-  try {
-    const { TeamTaskProgress } = await server.ssrLoadModule("/src/components/workpanel/team/TeamTaskProgress.tsx");
-    const { TaskStateGlyph } = await server.ssrLoadModule("/src/components/workpanel/team/TaskStateGlyph.tsx");
-    for (const [state, glyph] of Object.entries({
-      pending: "circle", in_progress: "circle-arrow-right", blocked: "circle-dashed",
-      completed: "circle-check", failed: "circle-x", cancelled: "circle-slash",
-    })) {
-      const glyphHtml = renderToStaticMarkup(createElement(TaskStateGlyph, { state }));
-      assert.match(glyphHtml, new RegExp(`data-state="${state}" aria-hidden="true"`));
-      assert.match(glyphHtml, new RegExp(`lucide-${glyph}"`));
-    }
-    const i18n = createInstance();
-    await i18n.init({ lng: "en", resources: { en: { translation: { team: {
-      taskProgress: "Task progress", numberedTask: "Task {{number}}: {{subject}}",
-      openTaskWithStatus: "Open task {{subject}} ({{status}})",
-      waitingForDependencies: "Waiting for dependencies", roles: { researcher: "Researcher" },
-    } } } } });
-    const rows = buildTeamTaskRows([
-      task("blocked", "pending", "2026-01-01", { ownerSessionId: "alex" }),
-    ], [member("researcher", "alex", { presentation: { role: "researcher", displayName: "Alex" } })], [
-      { taskId: "blocked", isReady: false, unresolvedBlockedBy: ["missing"] },
-    ], true);
-    const render = (expanded) => renderToStaticMarkup(createElement(I18nextProvider, { i18n },
-      createElement(TeamTaskProgress, { rows, completed: 0, total: 1, expanded,
-        onToggle() {}, onOpenTask() {}, onOpenPanorama() {}, onOpenBoard() {},
-        extra: createElement("p", null, "Lead activity"),
-      })));
-    const html = render(true);
-    assert.match(html, /data-completed="0" data-total="1"/);
-    assert.doesNotMatch(html, /team-progress-group-toggle/);
-    assert.match(html, /Task 1: Task blocked/);
-    assert.match(html, /Open task Task blocked \(Waiting for dependencies\)/);
-    assert.match(html, /data-state="blocked"/);
-    assert.match(html, /width="20" height="20"/);
-    assert.match(html, /Researcher Alex/);
-    assert.match(html, /Lead activity/);
-    assert.doesNotMatch(html, /team-progress-count/);
-    assert.match(render(false), /class="team-progress-body" hidden=""/);
-    assert.equal(rows[0].owner.paused, true);
-
-  } finally {
-    await server.close();
-  }
 });
 
 test("taskStateLabelKey shares localized labels for all six task states", () => {
@@ -189,6 +132,18 @@ test("task rows preserve creation order and only pending unresolved dependencies
     ["b", 2, "pending"],
     ["c", 3, "completed"],
   ]);
+
+  const pausedRows = buildTeamTaskRows([
+    task("active", "in_progress", "2026-01-01T00:00:00.000Z"),
+    task("error", "failed", "2026-01-02T00:00:00.000Z"),
+    task("done", "completed", "2026-01-03T00:00:00.000Z"),
+  ], [], [], true);
+  assert.deepEqual(pausedRows.map(({ task: item, state }) => [item.taskId, state]), [
+    ["active", "paused"],
+    ["error", "failed"],
+    ["done", "completed"],
+  ]);
+  assert.equal(taskStateLabelKey("paused"), "team.pausedBadge");
 });
 
 test("overview prioritizes active and failed work while preserving stable ordinal labels", () => {
