@@ -6636,7 +6636,10 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
   output pauses and completed-tool gaps. Runtime phases take precedence over
   Planning/Goal or Working. Pending user interaction suppresses it; terminal
   turns and history reading remove it. Switching sessions uses that session's
-  status only. Existing content and permission actions remain available.
+  status only. After a Goal and a follow-up both complete, restore the session
+  with its ready report and a previously running checkpoint. The report stays
+  visible with no Working row. Start another turn and repeat the restore. Its
+  Working row stays visible. Existing content and permission actions remain available.
   Active and assistant-error turns mount no empty action toolbar. A partial
   answer has 24 CSS px between its fragment box and the status label
   at the default font scale; settled non-error content retains Copy, Fork,
@@ -17233,12 +17236,15 @@ renderer's durable transcript reads. No real model or provider is contacted.
 - **Steps:** Submit a Plan; verify the inline card and editable Composer remain
   together; change the planning model and send a revision; reload and inspect
   both immutable cards; open View details and verify the Work Panel Markdown
-  preview opens only after the click; convert the current Plan to Goal and
+  preview opens only after the click. Open the docked Activity tab and check
+  the current Plan, then verify the selected provider and model in the Composer.
+  Convert the current Plan to Goal and
   approve the new Goal separately, then wait for its execution to settle as
   `interrupted` with `GOAL_BLOCKED` and the session to go idle (the fake
   provider ends that run with one plain reply and no met Goal report, so the
-  host blocks it instead of completing it; no run outlives the case); schedule
-  a future one-time execution.
+  host blocks it instead of completing it). Switch away and back to this Goal.
+  Its transcript shows the Plan card with the Working row cleared. Schedule a
+  future one-time execution.
 - **Expected:** A revision retires only the exact pending proposal and creates a
   new approval. A stale or duplicate response fails closed. Goal conversion
   never executes the Plan, and an unverified Goal settles blocked, not

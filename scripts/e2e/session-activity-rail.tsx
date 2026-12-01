@@ -5,8 +5,8 @@ import { I18nextProvider } from "react-i18next";
 import { en } from "@pi-desktop/i18n";
 import type { BackgroundProcessDetail, BackgroundProcessesChanged, BackgroundProcessSummary, HostStatusEvent } from "@pi-desktop/shared";
 import { SessionActivityRail, type SessionActivityRailProps } from "../../apps/desktop/src/features/chat/activity/SessionActivityRail";
-import { ActivityTeamTasksSection } from "../../apps/desktop/src/features/chat/activity/ActivityTeamTasksSection";
-import { teamSnapshotFor, TEAM_ID } from "../../apps/desktop/test/fixtures/team-canvas";
+import { TeamRailGroup } from "../../apps/desktop/src/components/workpanel/team/TeamRailGroup";
+import { CANVAS_NOW, teamSnapshotFor } from "../../apps/desktop/test/fixtures/team-canvas";
 import { ActivitySectionGrip } from "../../apps/desktop/src/features/chat/activity/ActivitySectionGrip";
 import { activitySectionOrderStore } from "../../apps/desktop/src/features/chat/activity/use-activity-section-order";
 import { BackgroundProcessDetails } from "../../apps/desktop/src/features/chat/activity/BackgroundProcessDetails";
@@ -209,13 +209,15 @@ export async function sessionActivityRailProbe(capture?: (stage: "service-list" 
     check(stops.length === 0, "Clearing ended records does not stop a process");
     renderRail({ ...railProps, processes: [process, { ...process, id: "timeout", status: "timed_out" }] });
     check(host.querySelector('[data-process-id="timeout"] .session-activity-status')?.getAttribute("data-tone") === "warning", "Tool timeout uses a distinct warning tone");
+    const team = teamSnapshotFor("run");
+    const workingMember = team.members.find((member) => member.phase === "running")?.presentation?.displayName;
     const remainingProps: SessionActivityRailProps = {
       ...railProps, sessionId: "remaining-a", rangeLimited: true, hasMoreBefore: true,
       onLoadEarlier: () => opened.push("load-earlier"), onReturnToLatest: () => opened.push("return-latest"),
       agents: Array.from({ length: 7 }, (_, index) => ({ id: `expert-${index}`, label: `Expert ${index}`, detail: "A long task summary which should remain bounded at narrow widths",
         status: index === 6 ? "failed" : "completed", statusLabel: index === 6 ? "Failed" : "Completed", onOpen: () => opened.push(`expert-${index}`) })),
-      teamTasks: <ActivityTeamTasksSection sessionId="remaining-a" teamSessionId={TEAM_ID}
-        snapshot={teamSnapshotFor("run")} visible onRetry={() => {}} />,
+      teamTasks: <TeamRailGroup snapshot={team} now={CANVAS_NOW} onOpen={() => opened.push("team")}
+        onViewAll={() => opened.push("team-tasks")} onOpenTask={({ taskId }) => opened.push(taskId)} />,
       outputs: [{ id: "merged-output", label: "src/result.ts", path: "src/result.ts", groupLabel: "src", changeCount: 2, addedLines: 3, removedLines: 1,
         lastChangedAt: "2026-10-10T01:00:00Z", onOpen: () => opened.push("open-output"), onLocate: () => opened.push("locate-output"), onCopyPath: () => opened.push("copy-output") }],
       sources: [{ id: "domain", label: "docs.example.org", sourceCount: 3, onOpen: () => opened.push("open-source") }],
@@ -227,9 +229,8 @@ export async function sessionActivityRailProbe(capture?: (stage: "service-list" 
     };
     renderRail(remainingProps); await paint();
     check(host.querySelectorAll('[data-activity-group="agents"] [data-activity-item-id]').length === 5, "long agent list starts with five rows");
-    const teamMember = host.querySelector('[data-testid="activity-team-avatars"] .session-activity-team-avatar');
-    check(teamMember?.closest('[data-activity-group="teamTasks"]') && !teamMember.closest('[data-activity-group="agents"]'),
-      "Team members appear in the Team section separately from sub-agents");
+    check(Boolean(workingMember && host.querySelector('[data-activity-group="teamTasks"] [data-testid="activity-team-summary"]')?.textContent?.includes(workingMember) &&
+      !host.querySelector('[data-activity-group="agents"]')?.textContent?.includes(workingMember)), "The Team group shows its working member separately from sub-agents");
     check(!host.querySelector('.subagent-activity-avatar') && Boolean(host.querySelector('.session-activity-agent-glyph')), "Overview uses a status glyph without decorative avatars");
     const groupHeading = (group: string) => host.querySelector(`[data-activity-group="${group}"] .session-activity-disclosure`);
     click(groupHeading("agents"));
