@@ -950,6 +950,16 @@
       "safety": "Fresh sandboxed Electron profile and production React/settings store with fixture settings backend; no live provider or user settings."
     },
     {
+      "id": "team-fidelity-capture",
+      "family": "goals-team",
+      "script": "scripts/e2e-team-fidelity.mjs",
+      "tier": "manual",
+      "scenarioIds": [
+        "E2E-TEAM-fidelity-frames"
+      ],
+      "safety": "Isolated Electron window with a temporary profile, fixture-only data from the committed design package and a frozen clock; writes PNGs to the gitignored .review-evidence/team-fidelity. No provider, Host IPC or user profile."
+    },
+    {
       "id": "team-member-interrupt",
       "family": "goals-team",
       "script": "scripts/e2e-team-member-interrupt.mjs",

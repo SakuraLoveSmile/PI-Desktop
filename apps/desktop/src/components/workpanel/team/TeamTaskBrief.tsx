@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { TeamMemberRecord, TeamSnapshot, TeamTaskRecord } from "@pi-desktop/shared";
 import type { MemberView } from "../../../lib/team-presentation";
 import { Button } from "../../ui";
-import { MemberIdentity } from "./TeamTaskProgress";
+import { MemberIdentity } from "./MemberIdentity";
 
 export function TeamTaskBrief({ task, ownerMember, identities, taskOverlaps, onSelectMember }: {
   task: TeamTaskRecord;

@@ -10107,6 +10107,11 @@ options retain pressed states and switching behavior.
 候选源码在隔离 Electron profile 执行 `node scripts/e2e-team-run-limits-ui.mjs`，以真实点击/输入覆盖默认启用 6/10 小时、非法输入、关闭后保存、保留并发角色设置及策略冲突拒绝。生产状态组件覆盖收尾、安全结束、暂停及关闭限额。设置后端是夹具；Host 时钟持久化、重启和暂停/恢复权限由独立领域/RPC 验证，不代表真实 provider、系统通知或十小时长跑。
 
 
+### E2E-TEAM-fidelity-frames
+
+候选源码在隔离 Electron 窗口（临时 profile、DPR 2、强制减弱动效、冻结时钟）里用设计包自带的夹具（`docs/design/expert-team/2026-12-01`）渲染生产环境的专家团界面，`node scripts/e2e-team-fidelity.mjs` 按 SPEC §11 的每个状态输出一张 PNG 到被 gitignore 的 `.review-evidence/team-fidelity/`。文件名与 `frames/target/` 一一对应，并在设计包的 `compare/compare.html` 里逐帧并排比对；缺帧、像素宽不是 CSS 宽的两倍、或帧矩阵与 SPEC §11 不一致时运行失败。它是评审用的捕获工具，不是断言套件：证明排版保真、四个界面共用同一状态图形（减弱动效下转圈静止），以及各帧不出现横向溢出。行点击、chip 编辑、确认与取消等交互仍由组件测试和其他团队 E2E 场景覆盖。
+
+
 ### E2E-TEAM-member-interrupt-production-chain
 
 隔离 Host 和 loopback provider 经真实 Main、bridge、IPC、sidecar/runtime 重放成员中断；验证普通请求拒绝、前台进程终止和 interrupted 状态。阻塞真实 session gate 后替换回合，再释放并重放旧通知，新回合不受影响。已接受后台任务在 abort/dispose 后保留，清理阶段显式停止；不以后台归零作为回合取消契约。入口 `node --experimental-strip-types scripts/e2e-team-member-interrupt.mjs`。

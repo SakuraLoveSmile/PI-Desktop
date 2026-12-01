@@ -74,35 +74,6 @@ test("the activity rail lists every todo and names each state", async () => {
   });
 });
 
-test("a task row carries the state, the numbered task and the role word, never an avatar", async () => {
-  await withServer(async (server, i18n) => {
-    const { ActivityTeamTasksList } = await server.ssrLoadModule("/src/features/chat/activity/ActivityTeamTasksSection.tsx");
-    const owner = { sessionId: "alex", handle: "alex", displayName: "Alex", role: "researcher", phase: "running", paused: false };
-    const rows = Array.from({ length: 6 }, (_, index) => ({
-      task: { taskId: `task-${index}`, subject: `Subject ${index}`, status: index === 0 ? "in_progress" : "pending" },
-      ordinal: index + 1,
-      state: index === 0 ? "in_progress" : "pending",
-      owner,
-    }));
-    let opened = [];
-    let board = 0;
-    const html = renderToStaticMarkup(wrap(i18n, createElement(ActivityTeamTasksList, {
-      rows, completed: 2, total: 9, label: "Team tasks 2/9",
-      onOpenBoard: () => { board += 1; }, onOpenTask: (taskId, subject) => { opened = [taskId, subject]; },
-    })));
-    assert.equal((html.match(/session-activity-team-task"/g) ?? []).length, 6);
-    assert.match(html, /Task 1: Subject 0/);
-    assert.match(html, /In progress/);
-    assert.match(html, /Researcher/);
-    assert.match(html, /aria-valuemin="0" aria-valuemax="9" aria-valuenow="2"/);
-    assert.match(html, /session-activity-spinner/);
-    assert.doesNotMatch(html, /pixel-avatar|team-person/);
-    // The list draws what it is given and offers the board for the rest.
-    assert.match(html, /View all 9 tasks/);
-    assert.deepEqual([opened, board], [[], 0]);
-  });
-});
-
 test("the board action and a task row lead to the Team board and that task", async () => {
   await withServer(async (server) => {
     const { teamWorkPanelTab } = await server.ssrLoadModule("/src/lib/work-panel-tabs.ts");

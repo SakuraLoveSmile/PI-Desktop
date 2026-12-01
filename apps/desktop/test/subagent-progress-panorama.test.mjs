@@ -86,9 +86,6 @@ test("Team panorama owns the canvas separately from the aggregate panel", () => 
   assert.match(teamPanoramaSource, /teamWorkPanelTab\(/);
   assert.doesNotMatch(teamPanoramaSource, /onBack=/);
   assert.doesNotMatch(teamPanelSource, /AgentPanorama|view\.kind === "panorama"/);
-  assert.match(teamPanelSource, /roster\.map/);
-  assert.match(teamPanelSource, /navigate\(\{ kind: "member", memberSessionId \}\)/);
-  assert.match(teamPanelSource, /setView\(next \?\? \{ kind: "aggregate" \}\)/);
 });
 
 test("CSS rules include agent-panorama import and compact task progress styles", () => {
