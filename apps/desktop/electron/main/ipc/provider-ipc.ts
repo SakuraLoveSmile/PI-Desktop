@@ -21,6 +21,7 @@ import {
 } from "../models-dev-catalog";
 import type { HostProcess } from "../host-process";
 import type { Logger } from "../logger";
+import { readMagpieEffort } from "../magpie-effort";
 import type {
   LocalNetworkPermissionController,
   LocalNetworkTriggerResult,
@@ -137,6 +138,7 @@ export function registerProviderIpc({
       return fn(...args);
     });
   };
+  handle(IPC.invoke.providersMagpieEffort, () => readMagpieEffort());
   handle(IPC.invoke.providersList, async () => {
     return enrichProviderList({ providers: await listRuntimeProviders() });
   });

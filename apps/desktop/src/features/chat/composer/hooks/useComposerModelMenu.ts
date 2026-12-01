@@ -23,10 +23,12 @@ import {
   thinkingLevelForProvider,
   thinkingProviderForModel,
 } from "../model";
+import { useMagpieEffort } from "./useMagpieEffort";
 import { createLatestCommitQueue } from "../thinking-commit-queue";
 
 type UseComposerModelMenuOptions = {
   mode: Mode;
+  showGatewayEffort?: boolean;
   activeSessionId: string | null | undefined;
   provider: ProviderPublic | undefined;
   modelId: string | undefined;
@@ -40,6 +42,7 @@ type UseComposerModelMenuOptions = {
 
 export function useComposerModelMenu({
   mode,
+  showGatewayEffort = false,
   activeSessionId,
   provider,
   modelId,
@@ -48,6 +51,7 @@ export function useComposerModelMenu({
   controlsBlocked,
   configureActiveSession,
 }: UseComposerModelMenuOptions) {
+  const magpieEffort = useMagpieEffort(showGatewayEffort ? provider : undefined);
   const providers = useAppStore((s) => s.providers);
   const imageGeneration = useAppStore((s) => s.settings?.imageGeneration);
   const imageGenerationModels = useAppStore((s) => s.settings?.imageGenerationModels);
@@ -319,6 +323,7 @@ export function useComposerModelMenu({
     modelListRef,
     modelGroups,
     flatModels,
+    magpieEffort,
     thinkingMenuLevels,
     selectModel,
     commitThinkingLevel,

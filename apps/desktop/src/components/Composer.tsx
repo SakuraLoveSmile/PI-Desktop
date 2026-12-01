@@ -425,6 +425,7 @@ export function Composer({
     ? composerModelDisplayName(provider, modelId)
     : t("chat.model");
   const modelMenu = useComposerModelMenu({
+    showGatewayEffort: true,
     configureActiveSession,
     mode,
     activeSessionId,

@@ -862,6 +862,7 @@ export const api = {
     invoke<CommandShellCatalog>(IPC.invoke.commandShellList),
   reorderProviders: (input: ProviderReorderInput) =>
     invoke<{ ok: boolean }>(IPC.invoke.providersReorder, input),
+  getMagpieEffort: () => invoke<string | null>(IPC.invoke.providersMagpieEffort),
   listProviders: () =>
     invoke<{ providers: ProviderPublic[] }>(IPC.invoke.providersList),
   createProvider: (input: ProviderCreateInput) =>

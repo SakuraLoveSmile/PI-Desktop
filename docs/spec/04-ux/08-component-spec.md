@@ -3341,6 +3341,8 @@ Input area at the bottom of MainChat for composing and sending prompts. Supports
 multi-line input, mode/permission context, abort, and a combined model ×
 reasoning-level control.
 
+For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway route, the chip and open picker show the agent's configured effort in both drafts and saved sessions. The picker identifies Magpie as the source and shows the level read-only. Refocusing the window refreshes the value immediately. Clearing the gateway override restores the session or draft choice and slider. Display updates never configure a session.
+
 ### 11.2 Anatomy
 
 ```text

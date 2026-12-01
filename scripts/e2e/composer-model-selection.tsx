@@ -21,6 +21,7 @@ declare global {
     level: string;
     writes: Array<{ providerId?: string; modelId?: string; thinkingLevel: SessionThinkingLevel }>;
   }>;
+  var checkMagpiePicker: (state: "session" | "draft" | "refresh" | "poll" | "other", level: string, managed: boolean) => Promise<void>;
   var composerModelSelectionController: MenuController | undefined;
 }
 
@@ -63,14 +64,17 @@ document.body.append(host);
 const root = createRoot(host);
 const writes: Array<{ providerId?: string; modelId?: string; thinkingLevel: SessionThinkingLevel }> = [];
 
-function Fixture({ initialModel = "model-a" }: { initialModel?: string }) {
+function Fixture({ initialModel = "model-a", selectedProvider = provider, draft = false, initialLevel = "low" }: {
+  initialModel?: string; selectedProvider?: ProviderPublic; draft?: boolean; initialLevel?: SessionThinkingLevel;
+}) {
   const [modelId, setModelId] = useState(initialModel);
   // Start with a manual value that differs from Model A's default.
-  const [thinkingLevel, setThinkingLevel] = useState<SessionThinkingLevel>("low");
+  const [thinkingLevel, setThinkingLevel] = useState<SessionThinkingLevel>(initialLevel);
   const controller = useComposerModelMenu({
     mode: "agent",
-    activeSessionId: "fixture-session",
-    provider,
+    activeSessionId: draft ? null : "fixture-session",
+    showGatewayEffort: true,
+    provider: selectedProvider,
     modelId,
     thinkingProvider: undefined,
     thinkingLevel,
@@ -87,7 +91,7 @@ function Fixture({ initialModel = "model-a" }: { initialModel?: string }) {
       <ComposerModelPicker
         t={i18n.t} controller={controller} modelLabel={modelId}
         thinkingLabel={thinkingLevel} thinkingLevel={thinkingLevel}
-        selectedProviderId={provider.id} selectedModelId={modelId}
+        selectedProviderId={selectedProvider.id} selectedModelId={modelId}
         controlsBlocked={false} onCloseOtherMenus={() => {}}
         onOpenModelSettings={() => useAppStore.getState().setSettingsTab("agent")}
       />
@@ -121,8 +125,8 @@ function element<T extends HTMLElement = HTMLElement>(selector: string): T {
   return found;
 }
 const assert = (value: unknown, message: string) => { if (!value) throw new Error(message); };
-async function until(check: () => boolean, message: string) {
-  const deadline = performance.now() + 5000;
+async function until(check: () => boolean, message: string, timeoutMs = 5000) {
+  const deadline = performance.now() + timeoutMs;
   while (!check() && performance.now() < deadline) await settle();
   assert(check(), message);
 }
@@ -235,4 +239,30 @@ globalThis.composerModelSelectionProbe = async () => {
   await until(() => document.activeElement === document.querySelector('[title="model-a"]'), "without a matching selection the first model receives focus");
   key(element('[title="model-a"]'), "Escape");
   return result;
+};
+
+globalThis.checkMagpiePicker = async (state, level, managed) => {
+  const previousWrites = writes.length;
+  if (state === "refresh") {
+    window.dispatchEvent(new Event("focus"));
+  } else if (state !== "poll") {
+    const selectedProvider = state === "other" ? provider : {
+      ...provider, id: "plugin:local.magpie-piplus:magpie", ownerPluginId: "local.magpie-piplus",
+      baseUrl: "http://127.0.0.1:3425/agent/pidesktopplusformagpie/v1",
+    };
+    useAppStore.setState({ providers: [selectedProvider] });
+    flushSync(() => root.render(<Fixture key={state} selectedProvider={selectedProvider}
+      initialLevel="high" draft={state === "draft"} />));
+  }
+  await until(() => element(".composer-model-thinking-level").textContent === level,
+    state + " expected the chip to show " + level + ", found " + element(".composer-model-thinking-level").textContent,
+    state === "poll" ? 10_000 : 5000);
+  if (!document.querySelector(".composer-model-thinking-menu")) {
+    element<HTMLButtonElement>(".composer-model-thinking-chip").click();
+  }
+  await until(() => document.querySelector(".composer-model-thinking-title b")?.textContent === level,
+    state + " picker and chip must agree on " + level);
+  assert(!!document.querySelector(".composer-thinking-slider") === !managed, "slider follows gateway ownership");
+  assert(element(".selected-thinking-level").textContent === "high" && writes.length === previousWrites,
+    "displaying the gateway level must preserve the saved Pi preference");
 };

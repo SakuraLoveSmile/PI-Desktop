@@ -1137,6 +1137,10 @@ workflow. They are not gates or promised outputs of the current Release run.
 
 ### Provider & Key
 
+#### Magpie reasoning effort in chat (acceptance C, model selection)
+
+Open a saved Magpie conversation and a new draft with a stored Pi level of high. With the local Plus agent set to max, verify the chip and picker show max and the slider is hidden. Change the agent to low, focus Pi, then clear the override. Verify low appears and clearing restores high and its slider. A different provider keeps its own level, and the read performs no session write.
+
 #### E2E-169: Default model picker selects a configured model
 
 - **Preconditions**: Two runnable providers exist; one provider has at least two configured model bindings.

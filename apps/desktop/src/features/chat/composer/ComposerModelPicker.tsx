@@ -10,6 +10,7 @@ import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { Button, TooltipButton } from "../../../components/ui";
 import { ComposerModelList } from "./ComposerModelList";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
+import { thinkingLevelLabel } from "./thinking-level-label";
 import { ThinkingLevelSlider, effortColor } from "./ThinkingLevelSlider";
 
 type ModelMenuController = ReturnType<typeof useComposerModelMenu>;
@@ -33,7 +34,7 @@ export function ComposerModelPicker({
   t,
   controller,
   modelLabel,
-  thinkingLabel,
+  thinkingLabel: sessionLabel,
   thinkingLevel,
   selectedProviderId,
   selectedModelId,
@@ -50,10 +51,12 @@ export function ComposerModelPicker({
     modelListRef,
     modelGroups,
     thinkingMenuLevels,
+    magpieEffort,
     selectModel,
     commitThinkingLevel,
     onMenuKeyDown,
   } = controller;
+  const thinkingLabel = magpieEffort ? thinkingLevelLabel(magpieEffort, t) : sessionLabel;
 
   return (
     <AnchoredMenu
@@ -90,7 +93,7 @@ export function ComposerModelPicker({
           </span>
           <span className="composer-model-thinking-model">{modelLabel}</span>
           <span className="composer-model-thinking-dot" aria-hidden="true">·</span>
-          <span className="composer-model-thinking-level" style={{ color: effortColor(thinkingMenuLevels, thinkingLevel) }}>{thinkingLabel}</span>
+          <span className="composer-model-thinking-level" style={{ color: effortColor(thinkingMenuLevels, magpieEffort ?? thinkingLevel) }}>{thinkingLabel}</span>
           <IconChevronDown size={12} aria-hidden="true" className="composer-model-thinking-chevron" />
         </TooltipButton>
       )}
@@ -103,7 +106,13 @@ export function ComposerModelPicker({
         setModelHighlight={setModelHighlight} selectModel={selectModel}
         selectedProviderId={selectedProviderId} selectedModelId={selectedModelId}
       />
-      {thinkingMenuLevels.length > 1 ? (
+      {magpieEffort && (
+        <div className="composer-model-thinking-title">
+          <span>Magpie · {t("chat.reasoningLevel")}</span>
+          <b>{thinkingLabel}</b>
+        </div>
+      )}
+      {!magpieEffort && thinkingMenuLevels.length > 1 ? (
         <>
           <div className="composer-menu-separator" />
           <ThinkingLevelSlider

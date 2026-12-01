@@ -65,6 +65,9 @@ function harness(realCatalog) {
     },
   };
   const { registerProviderIpc } = load("../electron/main/ipc/provider-ipc.ts", {
+    "../magpie-effort": {
+      readMagpieEffort: () => { throw new Error("Provider model lookup must not read local Magpie settings"); },
+    },
     "@pi-desktop/shared": {
       IPC,
       ErrorCodes,
