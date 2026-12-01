@@ -6005,12 +6005,15 @@ must keep splitting are covered by `markdown-blocks.test.mjs`.
   The centered chat content band stays at its preferred 760px ceiling (or
   `min(available, preferred)` if the pane is narrower). It does not jump to
   640px. The transcript, empty-home stack, and Composer share that envelope.
+  With a populated chat, reopening the sidebar must not restyle the entire
+  mounted transcript. The three width owners keep the dock's entrance and exit timing.
 - **Specs linked**: `04-ux/01-ui-ia.md`, `04-ux/07-ui-design-system.md`,
   `04-ux/08-component-spec.md`, ADR 0277, D439
 - **Acceptance**: Quality
 - **Milestone**: M5
 - **Status**: Unit-covered (`sidebar-collapse-animation.test.mjs`,
-  `chat-content-width.test.mjs`); rendered interaction scenario Draft
+  `chat-content-width.test.mjs`); rendered sidebar motion and style invalidation
+  covered by `test:e2e:layout`.
 
 #### E2E-CHAT-content-width-handles: Dual edge handles resize the centered chat band
 

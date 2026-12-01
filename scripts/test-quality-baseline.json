@@ -2222,14 +2222,13 @@
       ]
     },
     "apps/desktop/test/macos-sidebar-vibrancy.test.mjs": {
-      "assertions": 45,
+      "assertions": 43,
       "cases": 6,
       "signatures": [
         "09eb9251ae8a345e8667",
         "0f03d2a10e5eb8469ad6",
         "1c92820677a5cacceebb",
         "27e785604a9c3c9b5857",
-        "36c224db668dd504b313",
         "3a071e143350b9574c3d",
         "3a2509d6e2e2826c37f5",
         "3c585ca02c29597d2b30",
@@ -2247,7 +2246,6 @@
         "5a6129a63bcb530377bc",
         "5fae80f6c4dc4d7dda6c",
         "6fe2e8ec9d8b166d4639",
-        "7f21a0052e14623dcf54",
         "84bbe0168e95c2db9769",
         "8fbbb49d528b0fda3a08",
         "944d7aa550f080a67fe1",
@@ -6736,10 +6734,9 @@
       ]
     },
     "apps/desktop/test/sidebar-collapse-animation.test.mjs": {
-      "assertions": 113,
+      "assertions": 106,
       "cases": 13,
       "signatures": [
-        "001b4dde3e3fc1acfc80",
         "00a524d301546361fe67",
         "00a524d301546361fe67",
         "02b666b037f5cd42b903",
@@ -6777,7 +6774,6 @@
         "54b46fb53da638e1cab5",
         "58255359ca8d5f727c8c",
         "5839d5b6544e9d1f5ca6",
-        "595b245f243c00185ac5",
         "5b2a464d6fb29578b604",
         "60949e940f81481152d7",
         "60b02c686e76210190a1",
@@ -6790,7 +6786,6 @@
         "6a3d029f93908de2f203",
         "6cd0c873a6637ef83df2",
         "7149a044ac54bd798592",
-        "71a6d0f6ff666bef5cda",
         "76b583701471556b779b",
         "7763ddb70cde748fdc31",
         "79fa79572c2e0aec9a66",
@@ -6798,7 +6793,6 @@
         "7ddc8f08dcd299e21170",
         "7e3990abac39372799a1",
         "80668b710f2aef2883bd",
-        "8195b2cb71ec8bdcf389",
         "836ae5267761eed6fefc",
         "85253bf4c1bb83082ddb",
         "867dcbf465cd90167b81",
@@ -6806,7 +6800,6 @@
         "8fba20e815acc229eba8",
         "90aaf9d56aa1cc9806e2",
         "93ea85eb2206f897b2ae",
-        "9470339fffad5fb2f531",
         "9b8c6c1c1e8fd630f039",
         "9bd863301188a84a5e51",
         "9d50c5f5ad75ff044842",
@@ -6819,7 +6812,6 @@
         "a967cec214a3c36d4ff4",
         "aceb418483f04563e7db",
         "b045e95b5b6608b4e580",
-        "b15a704561496712fbc7",
         "b391c44ba39c758139a9",
         "b41a79bee759434c10bb",
         "b5b46378ade78fa6e312",
@@ -6835,7 +6827,6 @@
         "cefe334db1cdc86bb53c",
         "d79efaad33d672c1af36",
         "d8f670cfa0c107cbeaa9",
-        "da04c8eb96729cb47cfc",
         "e2d4369e6d76b0d90521",
         "e77c67c0b4fca7f0d76d",
         "ecc5ef5115034f47e29a",
@@ -7344,7 +7335,7 @@
       ]
     },
     "apps/desktop/test/startup-watchdog.test.mjs": {
-      "assertions": 55,
+      "assertions": 54,
       "cases": 9,
       "signatures": [
         "04ceb7be8ff69c0fb6e5",
@@ -7361,7 +7352,6 @@
         "4e56b311e69eb13b88bc",
         "500b43dd9d3304aa96b5",
         "5055ee93086d75f60b0c",
-        "507134379248db66e3be",
         "529033f238676bedb308",
         "52ee1426f0d3260a156b",
         "68fde01ce21e7f693e56",
@@ -9002,7 +8992,7 @@
       ]
     },
     "apps/desktop/test/work-panel.test.mjs": {
-      "assertions": 289,
+      "assertions": 288,
       "cases": 24,
       "signatures": [
         "00b826c4fb39b45c58f4",
@@ -9268,7 +9258,6 @@
         "e6b25bdd0a5a609a29d8",
         "e7b6c2fa66e6514ca123",
         "e85fda53a4c3eee56874",
-        "e90d8e9ced53836f5051",
         "ea45f57ce88a2a8246e4",
         "ec61bc3b38c5943fae84",
         "eccfd5f2f9c2e693658d",
