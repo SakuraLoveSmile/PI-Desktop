@@ -183,8 +183,7 @@ globalThis.goalTeamRendererUiProbe = async () => {
         createElement(TeamDispatchCardsGroup, { cards: [card], joining }),
       ));
     await act(async () => { root.render(renderAll(oldProposal)); });
-    await act(async () => container.querySelector<HTMLButtonElement>(".goal-progress-toggle-btn")?.click());
-    assert(container.querySelector(".goal-progress-empty-state")?.textContent === i18n.t("goal.progressInitializing"),
+    assert(container.querySelector(".goal-progress-badge")?.textContent === i18n.t("goal.progressInitializing"),
       "expanded Goal progress must show loading rather than substitute the original goal description");
     await act(async () => initialProgress.get("execution-old")?.resolve({ progress: progress("execution-old", 1, "Old work", "completed") }));
     await until(() => container.textContent?.includes("Old work") === true, "initial goal progress");
@@ -221,7 +220,7 @@ globalThis.goalTeamRendererUiProbe = async () => {
     assert(container.querySelector('[role="list"][aria-label="Goal task list"]'), "expanded Goal tasks have distinct list semantics");
     const expandedContent = container.querySelector(".goal-progress-expanded-content")!;
     assert(expandedContent.firstElementChild?.getAttribute("role") === "list",
-      "specific Goal completion items must precede the original goal description");
+      "the timeline starts with actual completion items");
     const completionRows = [...expandedContent.querySelectorAll('[role="listitem"]')];
     assert(completionRows.length === currentChecklist.items.length, "every recorded Goal item must be visible in the checklist");
     for (const [index, item] of currentChecklist.items.entries()) {
@@ -229,11 +228,9 @@ globalThis.goalTeamRendererUiProbe = async () => {
       assert(completionRows[index].querySelector(".goal-progress-item-status")?.textContent === i18n.t(`goal.blocked.progress.${item.status}`),
         `Goal item ${item.id} must expose its completion status as text`);
     }
-    const description = expandedContent.querySelector<HTMLDetailsElement>(".goal-progress-description")!;
-    assert(description && !description.open, "the original Goal description must be secondary and initially collapsed");
-    await act(async () => description.querySelector("summary")!.click());
-    assert(description.open && description.textContent?.includes(newProposal.markdown!), "the original goal description remains available on demand");
-    await act(async () => description.querySelector("summary")!.click());
+    assert(!expandedContent.querySelector("details") && !expandedContent.textContent?.includes(newProposal.markdown!),
+      "the timeline must not repeat the proposal");
+    assert(expandedContent.querySelector('[aria-current="step"]') === completionRows[1], "the actively reported item is the current step");
     container.style.width = "320px";
     const longLabel = completionRows[1].querySelector<HTMLElement>(".goal-progress-item-label")!;
     assert(longLabel.getBoundingClientRect().height > Number.parseFloat(getComputedStyle(longLabel).lineHeight),
@@ -241,6 +238,7 @@ globalThis.goalTeamRendererUiProbe = async () => {
     assert(expandedContent.scrollWidth <= expandedContent.clientWidth, "Goal completion rows must not introduce horizontal scrolling");
     container.style.width = "";
     await act(async () => disclosure.click());
+    assert(disclosure.textContent?.includes(currentChecklist.items[1].label), "collapsed progress retains the active item");
     assert(!container.querySelector(".goal-progress-items-container"), "clicking the progress row closes the task list");
     await act(async () => disclosure.click());
     assert(container.querySelector(".goal-progress-items-container"), "clicking the progress row reopens the task list");
@@ -265,7 +263,6 @@ globalThis.goalTeamRendererUiProbe = async () => {
     assert(!container.textContent?.includes("Newest work"), "changing sessions must hide the same execution's previous snapshot");
     await until(() => laterProgress.length === 3, "progress read for the new session");
     await act(async () => laterProgress[2].resolve({ progress: progress("execution-new", 1, "Session work", "pending", "other-session") }));
-    await act(async () => container.querySelector<HTMLButtonElement>(".goal-progress-toggle-btn")?.click());
     await until(() => container.textContent?.includes("Session work") === true, "new session progress");
 
     const readyHandlers = [...(reportListeners.get("current") ?? [])];
@@ -295,8 +292,8 @@ globalThis.goalTeamRendererUiProbe = async () => {
     ]) {
       await act(async () => root.render(renderAll({ ...newProposal, executionId }, executionId)));
       await until(() => container.querySelector(".goal-progress-badge")?.textContent !== i18n.t("goal.progressInitializing"), "settled progress read");
-      await act(async () => container.querySelector<HTMLButtonElement>(".goal-progress-toggle-btn")!.click());
-      assert(container.querySelector(".goal-progress-empty-state")?.textContent === i18n.t(expected),
+      const stateSelector = expected === "goal.progressFailed" ? ".goal-progress-badge" : ".goal-progress-empty-state";
+      assert(container.querySelector(stateSelector)?.textContent === i18n.t(expected),
         "missing and unreadable Goal progress must have explicit states");
       assert(!container.querySelector(".goal-progress-items-container, .goal-progress-capsule-text"),
         "missing progress must not invent goal items or a completed count");
@@ -470,7 +467,6 @@ globalThis.goalTeamRendererUiProbe = async () => {
     const screenshotProposal = { ...newProposal, executionId: "screenshot-execution" } as PlanProposal;
     await act(async () => { root.render(createElement(Fragment, null, renderAll(screenshotProposal, "screenshot-session", true), renderTimeline())); });
     await until(() => container.querySelector(".goal-progress-capsule-text")?.textContent?.trim() === "2/5", "ready progress for screenshot");
-    await act(async () => container.querySelector<HTMLButtonElement>(".goal-progress-toggle-btn")?.click());
     await until(() => container.textContent?.includes("过滤 LRC") === true, "expanded goal for screenshot");
     assert(Boolean(container.querySelector(".goal-progress-expanded-content")), "expanded step list must be visible in the screenshot");
     assert(container.querySelector(".goal-progress-toggle-btn")?.getAttribute("aria-label")?.endsWith("Show less"), "expanded goal toggle must use the English catalog key");
@@ -503,9 +499,9 @@ globalThis.goalTeamRendererUiProbe = async () => {
     }
     await act(async () => i18n.changeLanguage("zh-CN"));
     const progressPanel = container.querySelector<HTMLElement>(".goal-progress-expanded-content")!;
-    const descriptionSummary = progressPanel.querySelector(".goal-progress-description > summary")!;
-    assert(descriptionSummary.getBoundingClientRect().bottom <= progressPanel.getBoundingClientRect().bottom,
-      "a short five-item Goal checklist must leave the original description disclosure fully visible");
+    const lastStep = progressPanel.querySelector("li:last-child")!;
+    assert(lastStep.getBoundingClientRect().bottom <= progressPanel.getBoundingClientRect().bottom,
+      "a five-item Goal timeline keeps its final step fully visible");
     preserveForScreenshot = true;
     globalThis.goalTeamRendererUiCleanup = () => { root.unmount(); container.remove(); };
   } finally {
@@ -523,5 +519,5 @@ globalThis.goalTeamRendererUiProbe = async () => {
     api.onTeamChanged = originalTeamChanged;
     useAppStore.setState({ openWorkPanelTabForSession: originalStoreMethod });
   }
-  return { ok: true, cardHeight, reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches, scenarios: ["goal execution and session switch", "concrete Goal item statuses and secondary description", "loading, unreported and unavailable Goal progress", "wrapping Goal labels without horizontal scrolling", "complete checklist keeps running execution phase", "cross-session event isolation", "stale report event", "out-of-order progress revisions", "ready report completion", "interruption without a result card or stuck progress", "completed report navigation", "single task navigation", "distinct Goal/session counts and disclosures", "320px light/dark progress layout", "expert joining feedback", "Team chronological transcript", "Compact and ordinary turn preservation", "card search/navigation", "live tail and section approval"] };
+  return { ok: true, cardHeight, reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches, scenarios: ["goal execution and session switch", "concrete Goal item statuses and collapsed current step", "loading, unreported and unavailable Goal progress", "wrapping Goal labels without horizontal scrolling", "complete checklist keeps running execution phase", "cross-session event isolation", "stale report event", "out-of-order progress revisions", "ready report completion", "interruption without a result card or stuck progress", "completed report navigation", "single task navigation", "distinct Goal/session counts and disclosures", "320px light/dark progress layout", "expert joining feedback", "Team chronological transcript", "Compact and ordinary turn preservation", "card search/navigation", "live tail and section approval"] };
 };

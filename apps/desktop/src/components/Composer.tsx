@@ -277,10 +277,8 @@ export function Composer({
     enterToSend,
     platform,
   });
-  const placeholderText = t(placeholder.key, {
-    sendShortcut: placeholder.sendShortcut,
-    steerShortcut: placeholder.steerShortcut,
-  });
+  const followUp = placeholder.key === "chat.placeholderRunning";
+  const placeholderText = t(followUp ? "chat.followUpPlaceholder" : placeholder.key);
 
   const textareaMetricsRef = useRef<{ lineHeight: number; verticalChrome: number } | null>(null);
   const appliedHeightRef = useRef<number | null>(null);
@@ -645,7 +643,7 @@ export function Composer({
           dismissDroppedDirectories={dismissDroppedDirectories}
         />
         <ComposerImageAttachments controller={draft.imagePreview} onRemove={draft.removeImage} disabled={inputBlocked} />
-        <ComposerWorkspaceContext t={t} running={runActive}
+        <ComposerWorkspaceContext
           usage={composerContextUsage ? <ComposerUsageFooter {...composerContextUsage} /> : <ContextUsagePlaceholder />} />
         <div
           ref={composerShellRef}
@@ -679,6 +677,7 @@ export function Composer({
             inputRef={ref}
             value={value}
             placeholderText={placeholderText}
+            shortcutHint={followUp && !inputBlocked ? placeholder : undefined}
             placeholderKey={`${variant}-${placeholderIndex}-${placeholderText}`}
             inputBlocked={inputBlocked}
             pasting={pasting}

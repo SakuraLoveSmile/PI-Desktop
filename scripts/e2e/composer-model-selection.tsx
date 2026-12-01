@@ -1,3 +1,4 @@
+import { chooseReasoningLevel } from "./choose-reasoning-level";
 import { useState } from "react";
 import { createInstance } from "i18next";
 import { catalogs } from "@pi-desktop/i18n";
@@ -182,9 +183,7 @@ globalThis.composerModelSelectionProbe = async () => {
   const switchedLevel = element(".selected-thinking-level").textContent?.trim() ?? "";
   assert(document.querySelector(".composer-model-thinking-menu"), "model selection preserves the reasoning surface");
   await until(() => document.querySelectorAll(".composer-model-option").length === 2, "model selection retains the complete list");
-  const low = [...document.querySelectorAll<HTMLButtonElement>(".composer-thinking-tick")]
-    .find((tick) => tick.textContent === "low")!;
-  low.click();
+  chooseReasoningLevel(document, "low");
   await until(() => element(".selected-thinking-level").textContent === "low", "slider commits a manual reasoning level");
   assert(element(".composer-model-thinking-chip").getAttribute("aria-expanded") === "true", "reasoning selection keeps the picker open");
   element<HTMLButtonElement>('[title="model-b"]').click();

@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { slotSsr } from "./helpers/slot-ssr.mjs";
 import { readComposerModule } from "./helpers/source-contracts.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -37,58 +39,30 @@ test("switching models adopts the target default without resetting same-model ov
     /const nextThinkingLevel = selectedSameModel\s*\?\s*thinkingLevelForProvider\(nextModelProvider, thinkingLevel\)[\s\S]*?initialThinkingLevelForBinding\(\s*nextBinding,\s*nextModelProvider\?\.supportedThinkingLevels,\s*\)[\s\S]*?initialThinkingLevelForUnmatchedModel\(\s*nextBinding,\s*nextModelProvider\?\.supportedThinkingLevels,\s*\)/,
   );
 });
-test("the direct model list carries the reasoning slider itself", () => {
-  // The root view renders the slider and nothing else for the level: there is
-  // no reasoning entry left to open a list of levels.
-  assert.match(composerSource, /\{thinkingMenuLevels\.length > 1 \? \(/);
-  assert.match(composerSource, /className="composer-thinking-slider"/);
-  assert.doesNotMatch(composerSource, /showView\("thinking"\)/);
-  assert.doesNotMatch(composerSource, /composer-thinking-list/);
-  assert.match(sliderSource, /"--stop-count": levels\.length/);
-  assert.match(composerSource, /type="range"/);
-  assert.match(composerSource, /className="composer-thinking-range"/);
-  assert.match(sliderSource, /aria-label=\{label\}/);
-  assert.match(sliderSource, /aria-valuetext=\{levels\[index\] \?\? level\}/);
-  assert.match(composerSource, /const commitThinkingLevel = /);
-  // The slider is the only path that writes a level, and its write is
-  // latest-wins: the queue owns the ordering.
-  assert.match(composerSource, /return queue\.commit\(level\)/);
-  assert.match(pickerSource, /commit=\{commitThinkingLevel\}/);
-  assert.match(composerSource, /if \(SLIDER_KEYS\.has\(event\.key\)\) event\.stopPropagation\(\);/);
-  assert.match(composerSource, /composer-thinking-tick/);
-  assert.match(composerSource, /createLatestCommitQueue/);
-  assert.match(composerSource, /thinkingQueueRef\.current\?\.invalidate\(\)/);
-  assert.match(sliderSource, /tabIndex=\{-1\}/);
-  assert.match(sliderSource, /className="composer-thinking-ticks" aria-hidden="true"/);
-  assert.doesNotMatch(pickerSource, /composer-thinking-tick[\s\S]{0,200}role="menuitemradio"/);
-  assert.match(stylesSource, /\.composer-thinking-range::-webkit-slider-runnable-track/);
-  assert.match(stylesSource, /\.composer-thinking-range::-webkit-slider-thumb/);
-  assert.match(stylesSource, /\.composer-thinking-range::-moz-range-thumb/);
-  assert.match(stylesSource, /\.composer-thinking-tick\.active\s*\{/);
-  assert.doesNotMatch(composerSource, /thinkingMode|showThinkingMode|ThinkingSelectionMode|thinkingCommitChainRef/);
+test("the reasoning range announces the actual supported model stops and selection", async (t) => {
+  const ssr = await slotSsr(t);
+  const { ThinkingLevelSlider } = await ssr.load("/src/features/chat/composer/ThinkingLevelSlider.tsx");
+  const levels = ["off", "medium", "high"];
+  const html = ssr.render(createElement(ThinkingLevelSlider, { levels, level: "medium", label: "Reasoning", commit: async () => true }));
+  const range = html.match(/<input[^>]*>/)?.[0];
+  assert.ok(range);
+  for (const attr of ['type="range"', 'aria-label="Reasoning"', 'aria-valuetext="medium"', 'min="0"', 'max="2"', 'step="1"', 'value="1"']) {
+    assert.ok(range.includes(attr), attr);
+  }
+  assert.deepEqual([...html.matchAll(/data-level="([^"]+)"/g)].map(match => match[1]), levels);
+  assert.doesNotMatch(html, /<button/);
 });
 
-test("the reasoning slider aligns each track dot and label to the thumb", () => {
-  // The dots row and the labels row are separate full-width n-column grids
-  // keyed to --stop-count; the range input overlays the dots row at full
-  // width and is inset by half a column minus the thumb radius, which moves
-  // the native thumb's stops onto the same column centers for every n.
-  assert.match(sliderSource, /className="composer-thinking-rail"/);
-  assert.match(sliderSource, /className="composer-thinking-dots" aria-hidden="true"/);
-  assert.match(sliderSource, /className="composer-thinking-ticks" aria-hidden="true"/);
-
-  // Rail, dots and labels all key off --stop-count; the dots and labels are
-  // full-width grids and the input carries the inset.
-  assert.match(stylesSource, /--thinking-thumb-radius: 7px/);
-  assert.match(stylesSource, /--thinking-inset: calc\(100% \/ \(2 \* var\(--stop-count, 1\)\) - var\(--thinking-thumb-radius\)\)/);
-  assert.match(stylesSource, /\.composer-thinking-dots \{[\s\S]*?grid-template-columns: repeat\(var\(--stop-count, 1\), minmax\(0, 1fr\)\)/);
-  assert.match(stylesSource, /\.composer-thinking-ticks \{[\s\S]*?grid-template-columns: repeat\(var\(--stop-count, 1\), minmax\(0, 1fr\)\)/);
-  assert.match(stylesSource, /\.composer-thinking-range \{[\s\S]*?padding: 0 var\(--thinking-inset\)/);
-
-  // Track dots sit on the rail (accent for the selected, muted for the rest)
-  // and labels stay visible; the input's own track is transparent.
-  assert.match(stylesSource, /\.composer-thinking-dot\.active/);
-  assert.match(stylesSource, /\.composer-thinking-range::-webkit-slider-runnable-track \{\s*height: var\(--thinking-track-height\);\s*background: transparent;/);
+test("high effort fills the rail with stars and off shows its localized label", async (t) => {
+  const ssr = await slotSsr(t);
+  const { ThinkingLevelSlider } = await ssr.load("/src/features/chat/composer/ThinkingLevelSlider.tsx");
+  const render = level => ssr.render(createElement(ThinkingLevelSlider, {
+    levels: ["off", "low", "high"], level, label: "Reasoning", offLabel: "Disabled", commit: async () => true,
+  }));
+  assert.match(render("off"), /<b>Disabled<\/b>/);
+  assert.doesNotMatch(render("off"), /composer-effort-star/);
+  assert.match(render("high"), /<b>high<\/b>/);
+  assert.equal(render("high").match(/class="composer-effort-star"/g)?.length, 22);
 });
 
 test("opening the combined menu loads model metadata", () => {

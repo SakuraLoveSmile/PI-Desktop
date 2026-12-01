@@ -1,4 +1,5 @@
-import { useLayoutEffect } from "react";
+import { useId, useLayoutEffect } from "react";
+import { Trans } from "react-i18next";
 import { installComposerDeletionGuard } from "./native-deletion";
 import type {
   ClipboardEvent,
@@ -18,6 +19,7 @@ export type ComposerInputProps = {
   inputRef: RefObject<HTMLDivElement | null>;
   value: string;
   placeholderText: string;
+  shortcutHint?: { sendShortcut: string; steerShortcut: string };
   placeholderKey: string;
   inputBlocked: boolean;
   pasting: boolean;
@@ -50,6 +52,7 @@ export function ComposerInput({
   inputRef,
   value,
   placeholderText,
+  shortcutHint,
   placeholderKey,
   inputBlocked,
   pasting,
@@ -68,6 +71,7 @@ export function ComposerInput({
   onFocus,
   onBlur,
 }: ComposerInputProps) {
+  const hintId = useId();
   useLayoutEffect(() => {
     const editor = inputRef.current;
     return editor ? installComposerDeletionGuard(editor) : undefined;
@@ -86,6 +90,7 @@ export function ComposerInput({
           aria-readonly={inputBlocked}
           aria-busy={pasting}
           aria-placeholder={placeholderText}
+          aria-describedby={shortcutHint ? hintId : undefined}
           contentEditable={!inputBlocked}
           suppressContentEditableWarning
           spellCheck={false}
@@ -186,6 +191,9 @@ export function ComposerInput({
           </span>
         ) : null}
       </div>
+      {shortcutHint && <span id={hintId} className="composer-shortcut-hint">
+        <Trans i18nKey="chat.placeholderRunning" values={shortcutHint} components={{ keycap: <kbd /> }} />
+      </span>}
     </div>
   );
 }

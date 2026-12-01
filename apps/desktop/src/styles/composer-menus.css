@@ -248,207 +248,121 @@
 }
 
 
-/* Reasoning slider (issue #417): the model list carries the slider itself, so a
-   level is one drag instead of opening a list of levels.
-
-   Stop/label alignment contract: the rail and the labels are full-width
-   n-column grids, so dot i, label i and the thumb at index i all sit on the
-   same column center W/(2n) + i·W/n. The range input overlays the rail at
-   full width and is inset on both sides by half a column minus half the thumb
-   (W/(2n) - r) — that inset is what moves the native thumb's first/last stops
-   inward from the radius edge onto the grid's first/last column centers. The
-   input's own track is transparent — the rail line and dots are drawn on the
-   grids instead — so the thumb glides over the dots. The thumb radius lives
-   in --thinking-thumb-radius so the formula stays correct if it changes. */
+/* The native range and the painted thumb share the same 28px end caps. */
 .composer-thinking-slider {
-  --thinking-thumb-radius: 7px;
-  --thinking-dot-radius: 2px;
-  --thinking-track-height: 4px;
-  --thinking-track-center: 7px; /* (18 - 4) / 2 inside the 18px input */
-  --thinking-inset: calc(100% / (2 * var(--stop-count, 1)) - var(--thinking-thumb-radius));
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 6px 4px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--effort-violet) calc(var(--effort-energy) * 50%), transparent);
 }
 
-/* Rail: full-width positioning context for the dots row and the input. */
 .composer-thinking-rail {
   position: relative;
-  height: 18px;
-}
-
-/* The rail line spans the stop-to-stop distance: it starts and ends half a
-   column in from the edges so its tips land on the first/last dot centers.
-   The muted base rail is ::before and the accent fill is ::after, a separate
-   layer whose width transitions smoothly between stops. */
-.composer-thinking-rail::before,
-.composer-thinking-rail::after {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  top: var(--thinking-track-center);
-  left: calc(100% / (2 * var(--stop-count, 1)));
-  height: var(--thinking-track-height);
+  height: 28px;
+  background: var(--ds-bg-active);
   border-radius: var(--radius-full);
+  box-shadow: 0 0 calc(var(--effort-energy) * 16px) color-mix(in srgb, var(--effort-violet) 45%, transparent);
 }
 
-.composer-thinking-rail::before {
-  right: calc(100% / (2 * var(--stop-count, 1)));
-  background: var(--ds-border-subtle);
+.composer-effort-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--effort-stop);
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--effort-blue), var(--effort-color));
+  transition: width 82ms var(--motion-ease-out);
 }
 
-.composer-thinking-rail::after {
-  /* Cover the first dot's full rounded cap without moving the target end. */
-  left: calc(100% / (2 * var(--stop-count, 1)) - var(--thinking-dot-radius));
-  width: calc(var(--composer-thinking-progress, 0%) + var(--thinking-dot-radius));
-  background: var(--ds-accent);
-  transition: width var(--motion-duration-normal) var(--motion-ease-out);
-}
-
-/* One dot per stop, centered on the rail at each full-width column center. */
-.composer-thinking-dots {
+.composer-effort-nebula {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(var(--stop-count, 1), minmax(0, 1fr));
+  opacity: var(--effort-energy);
+  background: linear-gradient(90deg, var(--effort-night), var(--effort-mid) 30%, var(--effort-violet) 62%, var(--effort-light));
+}
+
+.composer-effort-nebula::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 18%, color-mix(in srgb, var(--effort-knob) 30%, transparent), transparent 82%);
+  animation: composer-effort-sweep 2.4s linear infinite;
+}
+
+.composer-effort-star {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  animation: composer-star-drift var(--star-duration) linear infinite;
+}
+
+.composer-effort-star::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: var(--radius-round);
+  background: var(--effort-knob);
+  box-shadow: 0 0 4px var(--effort-light);
+}
+
+@keyframes composer-star-drift { to { transform: translateX(-100%); } }
+@keyframes composer-effort-sweep {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-100%); }
+}
+
+.composer-thinking-dots {
+  position: absolute;
+  inset: 0 12.5px;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   pointer-events: none;
 }
 
 .composer-thinking-dot {
-  justify-self: center;
-  width: calc(2 * var(--thinking-dot-radius));
-  height: calc(2 * var(--thinking-dot-radius));
+  width: 3px;
+  height: 3px;
   border-radius: var(--radius-full);
-  background: var(--ds-text-muted);
-  opacity: 0.55;
-  transition:
-    background-color var(--motion-duration-fast) var(--motion-ease-out),
-    opacity var(--motion-duration-fast) var(--motion-ease-out),
-    transform var(--motion-duration-fast) var(--motion-ease-out);
+  background: var(--ds-text-faint);
 }
 
-/* The thumb covers the selected dot; accent keeps a partial cover readable. */
-.composer-thinking-dot.active {
-  background: var(--ds-accent);
-  opacity: 1;
+.composer-thinking-dot[data-filled] { background: color-mix(in srgb, var(--effort-knob) 55%, transparent); }
+
+.composer-thinking-thumb {
+  position: absolute;
+  left: var(--effort-stop);
+  top: 0;
+  width: 28px;
+  height: 28px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--effort-knob);
+  border-radius: var(--radius-round);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 34%);
+  transition: left 82ms var(--motion-ease-out);
 }
 
-.composer-thinking-dot[data-hovered]:not([data-filled]):not(.active) {
-  position: relative;
-  z-index: 1;
-  background: var(--ds-accent);
-  opacity: 1;
-  transform: scale(1.3);
-}
-
-/* The accessible control overlays the rail at full width; the inset padding
-   moves the thumb stops onto the column centers. Its track stays transparent
-   so the rail line and dots show through under the thumb. */
 .composer-thinking-range {
-  z-index: 3;
-  -webkit-appearance: none;
-  appearance: none;
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 18px;
+  height: 28px;
   margin: 0;
-  padding: 0 var(--thinking-inset);
-  background: transparent;
-  cursor: pointer;
-}
-
-.composer-thinking-range:focus-visible {
-  border-radius: var(--radius-sm);
-  outline: 2px solid var(--ds-accent);
-  outline-offset: 2px;
-}
-
-.composer-thinking-range::-webkit-slider-runnable-track {
-  height: var(--thinking-track-height);
-  background: transparent;
-}
-
-.composer-thinking-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: calc((var(--thinking-track-height) - 14px) / 2);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-}
-
-.composer-thinking-range::-moz-range-track {
-  height: var(--thinking-track-height);
-  background: transparent;
-}
-
-.composer-thinking-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-}
-
-/* Decoration never changes the native range's hit target or accessible value.
-   Equal-width, gapless columns share the same center formula as the input. */
-.composer-thinking-thumb {
-  z-index: 2;
-  position: absolute;
-  top: 2px;
-  left: calc(100% / (2 * var(--stop-count, 1)) + var(--composer-thinking-progress, 0%));
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--ds-bg-elevated-opaque);
-  border-radius: var(--radius-full);
-  background: var(--ds-accent);
-  transform: translateX(-50%);
-  pointer-events: none;
-  transition: left var(--motion-duration-normal) var(--motion-ease-out);
-}
-
-
-.composer-thinking-slider[data-dragging] .composer-thinking-thumb,
-.composer-thinking-slider[data-dragging] .composer-thinking-rail::after {
-  transition: none;
-}
-
-/* Labels form the same full-width n-column grid as the dots, so label i
-   centers under dot i and the thumb at index i. Long words ellipsize inside
-   the column; every label stays visible. */
-.composer-thinking-ticks {
-  display: grid;
-  grid-template-columns: repeat(var(--stop-count, 1), minmax(0, 1fr));
-}
-
-.composer-thinking-tick {
-  min-width: 0;
-  overflow: hidden;
   padding: 0;
-  border-radius: var(--radius-sm);
-  color: var(--ds-text-muted);
-  font-size: var(--text-2xs);
-  line-height: var(--leading-compact);
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  opacity: 0;
+  appearance: none;
+  touch-action: none;
   cursor: pointer;
-  transition: color var(--motion-duration-fast) var(--motion-ease-out);
 }
 
-.composer-thinking-tick[data-hovered],
-.composer-thinking-tick:focus-visible {
-  color: var(--ds-text-primary);
-}
-
-.composer-thinking-tick.active {
-  color: var(--ds-accent);
-  font-weight: var(--font-weight-strong);
-}
+.composer-thinking-range::-webkit-slider-runnable-track { height: 28px; }
+.composer-thinking-range::-webkit-slider-thumb { width: 28px; height: 28px; appearance: none; }
+.composer-thinking-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; }
+.composer-thinking-rail:has(.composer-thinking-range:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.composer-thinking-slider[data-dragging] :is(.composer-thinking-thumb, .composer-effort-fill) { transition: none; }
 
 @keyframes composer-menu-in {
   from {
@@ -463,14 +377,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .composer-effort-star { animation-play-state: paused; }
+  .composer-effort-nebula::after { animation: none; opacity: 0; }
   .composer-model-thinking-menu {
     animation: none;
   }
 
   .composer-thinking-thumb,
-  .composer-thinking-rail::after,
-  .composer-thinking-dot,
-  .composer-thinking-tick {
+  .composer-effort-fill {
     transition: none;
   }
 }
@@ -913,15 +827,7 @@
 
 /* The chevron says "menu"; it turns over while the menu is open. A lock stands in
    for it while a running task holds the menu's actions. */
-.composer-footer-chevron, .composer-footer-lock {
-  margin-left: -1px;
-  opacity: 0.55;
-  transition:
-    opacity var(--motion-duration-fast) var(--motion-ease-out),
-    transform var(--motion-duration-fast) var(--motion-ease-out);
-}
-.composer-footer-lock { opacity: 0.7; }
-.composer-footer-trigger.active .composer-footer-chevron { opacity: 0.8; transform: rotate(180deg); }
+
 
 .composer-footer-menu { width: 290px; max-width: calc(100vw - 16px); max-height: min(460px, calc(100vh - 24px)); overflow-y: auto; padding: 6px; background: var(--ds-bg-elevated-opaque); color: var(--ds-text-primary); border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); box-shadow: var(--ds-shadow-dialog); }
 .composer-footer-location-menu { width: 240px; }
@@ -980,9 +886,7 @@
 .composer-footer-banner svg { flex: none; margin-top: 2px; color: var(--ds-text-muted); }
 
 /* Sub-views: back arrow and title, then a labelled field and one compact action. */
-.composer-footer-header { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; }
 .composer-footer-menu .composer-footer-back { display: inline-grid; width: 24px; height: 24px; padding: 0; place-items: center; border-radius: var(--radius-xs); color: var(--ds-text-secondary); }
-.composer-footer-title { color: var(--ds-text-primary); font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
 .composer-footer-form { display: flex; flex-direction: column; }
 .composer-footer-field { display: flex; flex-direction: column; }
 .composer-footer-field-label { margin: 8px 10px 4px; color: var(--ds-text-muted); font-size: var(--text-xs); }

@@ -10,14 +10,22 @@ type Props = {
   levels: readonly SessionThinkingLevel[];
   level: string;
   label: string;
+  offLabel?: string;
   commit: (level: SessionThinkingLevel) => Promise<boolean>;
 };
 
+/** Map the real provider ladder to the blue-to-violet effort scale. */
+export function effortColor(levels: readonly SessionThinkingLevel[], level: string) {
+  const index = levels.findIndex((candidate) => candidate === level);
+  if (index < 0 || level === "off" || level === "omit") return "var(--ds-text-muted)";
+  const fraction = index / Math.max(1, levels.length - 1);
+  const violet = Math.max(0, (fraction * 3 - 1) / 2) * 100;
+  return `color-mix(in srgb, var(--effort-blue), var(--effort-value-violet) ${violet}%)`;
+}
+
 /** Native input owns interaction; the decorative thumb owns visual motion. */
-export function ThinkingLevelSlider({ levels, level, label, commit }: Props) {
+export function ThinkingLevelSlider({ levels, level, label, offLabel, commit }: Props) {
   const [pendingIndex, setPendingIndex] = useState<number | null>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const rail = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const pointer = useRef<{ id: number; x: number } | null>(null);
   const request = useRef(0);
@@ -43,29 +51,39 @@ export function ThinkingLevelSlider({ levels, level, label, commit }: Props) {
     setDragging(false);
   };
 
+  const position = index / Math.max(1, levels.length - 1);
+  const energy = Math.max(0, (position * 3 - 1) / 2);
+  const selected = levels[index] ?? level;
+  const hasEffort = selected !== "off" && selected !== "omit";
+  const starProgress = levels.length === 2 ? position : Math.max(0, index - 1) / Math.max(1, levels.length - 2);
+  const starCount = hasEffort ? Math.ceil(22 * starProgress) : 0;
   return <div
     className="composer-thinking-slider"
     data-dragging={dragging ? "true" : undefined}
-    onPointerMove={(event) => {
-      if (event.pointerType === "touch" || !rail.current) return;
-      // The native range covers the decorative dots. Resolve both rows against
-      // the same equal-width columns, including the gap between dot and label.
-      const bounds = rail.current.getBoundingClientRect();
-      const next = Math.floor((event.clientX - bounds.left) / bounds.width * levels.length);
-      setHoveredIndex(next >= 0 && next < levels.length ? next : null);
-    }}
-    onPointerLeave={() => setHoveredIndex(null)}
-    onPointerCancel={() => setHoveredIndex(null)}
     style={{
-      "--stop-count": levels.length,
-      "--composer-thinking-progress": `${index / levels.length * 100}%`,
+      "--effort-stop": `calc(14px + ${position} * (100% - 28px))`,
+      "--effort-energy": hasEffort ? energy : 0,
+      "--effort-color": effortColor(levels, selected),
+      "--star-duration": `${2 / Math.max(0.55, position * 3 - 1)}s`,
     } as CSSProperties}
   >
-    <div className="composer-thinking-rail" ref={rail}>
+    <div className="composer-model-thinking-title" aria-hidden="true">
+      <span>{label}</span><b>{selected === "off" ? offLabel ?? selected : selected}</b>
+    </div>
+    <div className="composer-thinking-rail">
+      <span className="composer-effort-fill" aria-hidden="true">
+        {energy > 0 && hasEffort && <span className="composer-effort-nebula" />}
+        {Array.from({ length: starCount }, (_, star) => (
+          <span key={star} className="composer-effort-star" style={{
+            opacity: Math.min(1, (starProgress - star / 22) / 0.22),
+            top: `${8 + (star * 5 % 22) * 4}%`,
+            animationDelay: `${-2 * ((0.3 + star * 0.618034) % 1)}s`,
+          }} />
+        ))}
+      </span>
       <div className="composer-thinking-dots" aria-hidden="true">
-        {levels.map((candidate, stop) => <span key={candidate}
-          data-filled={stop < index ? "true" : undefined}
-          data-hovered={hoveredIndex === stop ? "true" : undefined}
+        {levels.map((candidate, stop) => <span key={candidate} data-level={candidate}
+          data-filled={stop < index || undefined}
           className={`composer-thinking-dot ${index === stop ? "active" : ""}`} />)}
       </div>
       <span className="composer-thinking-thumb" aria-hidden="true" />
@@ -91,13 +109,6 @@ export function ThinkingLevelSlider({ levels, level, label, commit }: Props) {
           if (SLIDER_KEYS.has(event.key)) event.stopPropagation();
         }}
       />
-    </div>
-    <div className="composer-thinking-ticks" aria-hidden="true">
-      {levels.map((candidate, stop) => <button key={candidate} type="button" tabIndex={-1}
-        data-hovered={hoveredIndex === stop ? "true" : undefined}
-        className={`composer-thinking-tick ${index === stop ? "active" : ""}`}
-        title={candidate} onMouseDown={(event) => event.preventDefault()}
-        onClick={() => select(stop)}>{candidate}</button>)}
     </div>
   </div>;
 }

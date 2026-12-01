@@ -1,12 +1,11 @@
 import { type InputHTMLAttributes, type ReactNode, useId } from "react";
 import {
   IconCheck,
-  IconChevronDown,
   IconChevronLeft,
-  IconLock,
   IconSearch,
 } from "../../../components/icons";
 import { Button, Input } from "../../../components/ui";
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import { shortenPath } from "../../../lib/project-archive";
 
 /*
@@ -22,34 +21,25 @@ export function projectParentLabel(projectPath: string): string {
   return cut > 0 ? shortenPath(trimmed.slice(0, cut)) : "";
 }
 
-/** The chevron that marks a trigger as a menu, or a lock while a running task holds it. */
-export function StripTriggerTail({ locked = false }: { locked?: boolean }) {
-  return locked
-    ? <IconLock size={11} className="composer-footer-lock" aria-hidden />
-    : <IconChevronDown size={10} className="composer-footer-chevron" aria-hidden />;
-}
-
 /** Why the rows below are inert. */
 export function StripMenuBanner({ children }: { children: ReactNode }) {
   return <div className="composer-footer-banner" role="status">
-    <IconLock size={12} aria-hidden />
     <span>{children}</span>
   </div>;
 }
 
 /** Back arrow and the title of a sub-view. */
-export function StripMenuHeader({ title, backLabel, disabled = false, onBack }: {
+export function StripMenuHeader({ title, backLabel, disabled = false, onBack, onClose }: {
   title: string;
   backLabel: string;
   disabled?: boolean;
   onBack: () => void;
+  onClose: () => void;
 }) {
-  return <div className="composer-footer-header">
-    <Button type="button" variant="ghost" className="composer-footer-back" aria-label={backLabel} disabled={disabled} onClick={onBack}>
+  return <ComposerMenuHeading title={title} onClose={onClose}
+    icon={<Button type="button" variant="ghost" className="composer-footer-back" aria-label={backLabel} disabled={disabled} onClick={onBack}>
       <IconChevronLeft size={14} aria-hidden />
-    </Button>
-    <span className="composer-footer-title">{title}</span>
-  </div>;
+    </Button>} />;
 }
 
 /** A search field with its icon inside it. */

@@ -117,7 +117,9 @@ export function installFooterMenuFixture(t: TFunction) {
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     probe.click(trigger(probe.host, index));
     await probe.until(() => Boolean(menu(kind)) && !menu(kind)?.textContent?.includes("正在读取"), `${kind} menu did not load`);
-    return menu(kind)!;
+    const popup = menu(kind)!;
+    probe.check(!!popup.querySelector('.composer-menu-heading .composer-menu-dismiss'), kind + " has a dismissible heading");
+    return popup;
   }
   async function run(probe: Probe) {
     const { check, until, click, host } = probe;
@@ -140,6 +142,10 @@ export function installFooterMenuFixture(t: TFunction) {
       check(useAppStore.getState().workspace?.branch === "feature/menu", "branch mutation updates matching project metadata");
       popup = await open(probe, 2, "footer-branch");
       click(find(popup, "新建分支"));
+      const dismiss = popup.querySelector<HTMLButtonElement>('.composer-menu-dismiss');
+      check(!!dismiss, "nested branch form retains the common close action");
+      click(dismiss); await until(() => !menu("footer-branch"), "nested close did not dismiss the popup");
+      popup = await open(probe, 2, "footer-branch"); click(find(popup, "新建分支"));
       input(popup.querySelector("input"), "feature/created");
       click(find(popup, "创建并切换"));
       await until(() => trigger(host, 2)?.textContent?.includes("feature/created") === true, "Create branch did not update current branch");
@@ -249,7 +255,7 @@ export function installFooterMenuFixture(t: TFunction) {
     // Earlier probes leave a running Goal checkpoint, which keeps Composer active
     // even after the agent run flags are cleared. Menu scenes require an idle strip.
     set({ isRunning: false, runningSessions: {}, planCheckpoints: {}, activeProjectPath: path, openProjectPaths: [path, "/isolated/docs"], openProjects: [{ path, name: "PI-Desktop", branch: "main" }, { path: "/isolated/docs", name: "Notes project", branch: "main" }] });
-    probe.check(probe.host.querySelector('.composer-top-strip')?.getAttribute('data-expanded') === 'true'
+    probe.check(probe.host.querySelectorAll('.composer-workspace-context .composer-footer-trigger').length === 3
       && Boolean(probe.host.querySelector('.composer-footer-project button:not(:disabled)')), `${scene} starts with idle workspace controls`);
     const kind = scene === "project-menu" ? "project" : scene === "branch-menu" ? "footer-branch" : "footer-location";
     const index = scene === "project-menu" ? 0 : scene === "branch-menu" ? 2 : 1;

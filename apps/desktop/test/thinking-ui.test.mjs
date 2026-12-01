@@ -92,8 +92,7 @@ test("composer exposes the runtime thinking level order and provider filtering",
 
 test("thinking levels use their canonical English values without i18n", () => {
   // The chip's off label is mapped in thinking-level-label.ts, which has its own test.
-  // The slider's ticks print the canonical level values themselves.
-  assert.match(composerSource, /onClick=\{\(\) => select\(stop\)\}>\{candidate\}<\/button>/);
+  // The rendered slider's canonical stops and localized Off are exercised by composer-model-thinking-menu.
   assert.doesNotMatch(composerSource, /THINKING_LEVEL_(LABELS|I18N_KEYS)/);
   assert.doesNotMatch(composerSource, /chat\.effort(?:Off|Minimal|Low|Mid|High|Xhigh|Max)/);
   assert.doesNotMatch(transcriptSource, /thinkingLevel\./);

@@ -1,3 +1,4 @@
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import {
   useState,
   useEffect,
@@ -138,6 +139,7 @@ export function ComposerPlusMenu({
       menuClassName="composer-plus-menu"
       label={t("chat.addFiles")}
       role="menu"
+      initialFocus="input"
       align="start"
       side="top"
       trigger={(ref) => (
@@ -159,6 +161,7 @@ export function ComposerPlusMenu({
         </TooltipButton>
       )}
     >
+      <ComposerMenuHeading icon={<IconPlus size={15} aria-hidden />} title={t("chat.addMenuTitle")} onClose={() => setOpen(false)} />
       <ComposerPlusMenuBody
         t={t}
         mode={mode}
