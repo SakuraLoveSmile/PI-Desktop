@@ -4,7 +4,7 @@
 - **Branch**: `feat/20261128-pi-ui-1131-context-insights-redesign`
 - **Worktree**: `/Users/sakurasep/Documents/Code/Project/Project Worktree/fork-pi-desktop/20261128-feat-pi-ui-1131-context-insights-redesign`
 - **Base**: `origin/main` = `a7ed5386ef92f183a93c7663d4f074617383dc73`（收尾时从 `9bec43744` rebase 到最新 main，C1–C3 经 `git range-diff` 核对补丁一致）
-- **Status**: C1–C3 改写为 `c62e7cec6` / `931d33598` / `d9a375c23`；C4 `9ff912c98` 修复总览轴标签截断；C5 为本记录；全部门禁与 E2E 通过，已推送并开草稿 PR #121，合并与发布等待授权
+- **Status**: C1–C3 改写为 `c62e7cec6` / `931d33598` / `d9a375c23`；C4 `9ff912c98` 修复总览轴标签截断；C5 为本记录；全部门禁与 E2E 通过；PR #121 已合并为 `85413512d`，随 0.15.30 发布（release run `46556154613`）
 
 ## 目标
 
@@ -29,7 +29,7 @@
 - C3 `feat(context-insights): redesign the global usage overview`：`d9a375c23`。
 - C4 `fix(context-insights): keep the usage axis labels readable`：`9ff912c98`；截图核对时发现 30 天与单日状态下轴标签被裁成“11-”，改为让抽稀后的标签溢出空列显示。
 - C5 `docs(tasks): record PI-UI-1131`：`98e6e309a`。
-- 远端：分支 `feat/20261128-pi-ui-1131-context-insights-redesign` 已推送，草稿 PR #121（base `main`），head 含最新 `origin/main`。
+- 远端：分支 `feat/20261128-pi-ui-1131-context-insights-redesign` 已推送并合并进 `main`（PR #121，合并提交 `85413512d`），随后作为 0.15.30 发布。
 
 ## 实际跑过的检查与结果
 
@@ -146,4 +146,4 @@ C4 证据：`/var/folders/3f/d270m3fx56b4ff4x8l0xcn8m0000gn/T/pi-ui-1131-e2e/aft
 - decisions-log 已有两条 D654（英文侧边栏图标网格与单一会话摘要），本次不改，作为既有漂移报告。
 - 单日状态的头部会换行：`Refresh` 被挤到第二行（1280 宽、项目筛选 + 搜索 + 日期控件同时出现时）。这是既有布局行为，本次未改；若要收口需要重新排布总览头部。
 - `UsageChart` 在 30 天窗口下每列约 15px，轴标签靠“溢出到空列”保持可读；若以后把抽稀间隔 `labelEvery` 改成 1，需要重新考虑标签密度。
-- 合并、发布与清理 worktree 等待用户明确授权（PR #121 目前为草稿，验收后需先转正式再合并）。
+- 合并与发布已完成：`main` 为 `2aef32b48`，`v0.15.30` 已发布；本地任务 worktree 已清理，远端任务分支按规范保留，删除远端分支需单独授权。
