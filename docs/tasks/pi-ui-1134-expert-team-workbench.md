@@ -32,8 +32,27 @@ numbered questions; each names both SPEC lines and the reading the frames suppor
 - Frames: `.review-evidence/team-fidelity/` (gitignored) and a copy under the package's `impl/`;
   the panel frames reproduce every target height exactly; see the PR body for the pixel verdicts.
 
+
+## Fidelity review (side by side, `compare/compare.html`)
+
+Verdicts after the second pass, over the 50 frames of SPEC §11:
+
+| Frames | Verdict | Note |
+| --- | --- | --- |
+| panel-360, panel-360-hover, panel-360-expanded, panel-414, panel-360-scale125 (26) | match | heights equal to the target; strong-pixel difference is font anti-aliasing only |
+| rail (10) | match | heights equal to the target |
+| member-tab (6) | match | the header now carries its own stylesheet and the frame's 24px second row (115px, equal to the target) |
+| chat.review (2) | match | no dispatch body in this state |
+| chat.run, chat.pause, chat.done (6) | explained | the dispatch body is the shipped `TeamDispatchCard` (SPEC §0 stand-in rule), six pixels taller per card than the canvas sketch; content, avatar, glyph and status word match |
+
+Defects found in the first pass and closed before this verdict: the member tab header drew unstyled,
+the 125% frames put member names five pixels left of the lead row (avatars did not follow
+`--font-scale`), and the chat frames drew a hand-made dispatch stand-in. Member portraits are now
+the design's generated identicon seeded by the routing handle (approved 2026-12-01), so the
+avatar difference is gone from every frame.
+
 ## Remaining
 
-- The user's side-by-side sign-off (SPEC §10.5) is the only open acceptance step.
-- The i18n catalog repair for two collateral keys is pending in the same worktree; the
-  locale commit follows that repair before the branch is pushed.
+- The user's side-by-side sign-off (SPEC §10.5): verdicts are recorded above; the request is done
+  once the user confirms this reading.
+- The branch is not pushed and no PR is open: that needs the user's explicit request.
