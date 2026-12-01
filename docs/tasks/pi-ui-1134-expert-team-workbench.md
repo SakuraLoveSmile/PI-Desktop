@@ -1,6 +1,6 @@
 # PI-UI-1134 — Expert Team workbench
 
-Status: 等待用户并排签字. Tier: T1, renderer only.
+Status: 已验收 (user signed off the side-by-side review on 2026-12-01). Tier: T1, renderer only.
 Target: `origin/main` at `82dea8dd3` (v0.15.30).
 Branch: `feat/20261201-pi-ui-1134-expert-team-workbench`.
 Worktree: `20261201-feat-pi-ui-1134-expert-team-workbench` under the registered project root.
@@ -74,6 +74,6 @@ avatar difference is gone from every frame.
 
 ## Remaining
 
-- The user's side-by-side sign-off (SPEC §10.5): verdicts are recorded above; the request is done
-  once the user confirms this reading.
+- The user's side-by-side sign-off (SPEC §10.5) is complete: 44 frames match and the six chat
+  frames are explained by the shipped dispatch card.
 - The branch is not pushed and no PR is open: that needs the user's explicit request.
