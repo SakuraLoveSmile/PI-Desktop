@@ -49,15 +49,15 @@
   --chat-content-max-width: 760px;
   --chat-composer-max-width: var(--chat-content-max-width);
   --chat-prose-max-width: var(--chat-content-max-width);
-  --chat-width-transition: var(--motion-duration-normal) var(--motion-ease-out);
 }
 
-/*
- * Collapsing the sidebar frees pane width; the centered band keeps the user's
- * preferred max (D439) and only compresses when the pane itself is narrower.
- */
-.app-shell.sidebar-collapsed .main-pane {
-  --chat-width-transition: var(--motion-duration-fast) var(--motion-ease-in);
+/* Only the three width owners change timing when the sidebar toggles. */
+:where(.main-pane) :is(.thread-content, .home-stack-inner) {
+  transition: width var(--motion-duration-normal) var(--motion-ease-out);
+}
+
+.sidebar-collapsed :where(.main-pane) :is(.thread-content, .home-stack-inner, .composer-stack) {
+  transition: width var(--motion-duration-fast) var(--motion-ease-in);
 }
 
 .chat-surface,
@@ -284,7 +284,6 @@
 .thread-content {
   width: min(100%, var(--chat-content-max-width));
   margin: 0 auto;
-  transition: width var(--chat-width-transition);
   /* Reserve exactly the composer's real height (+ a small gap) so the last
    * message sits just above the box instead of far below it. The variable is
    * published by Composer.tsx from the docked composer's measured height. */
@@ -677,7 +676,6 @@
   gap: 16px;
   width: min(100%, var(--chat-composer-max-width));
   max-width: 100%;
-  transition: width var(--chat-width-transition);
   /* Auto block margins center the stack when it fits and degrade to
      top-aligned scrolling when it overflows (unlike justify-content:center,
      which clips the top of overflowing content). */

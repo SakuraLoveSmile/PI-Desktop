@@ -89,6 +89,7 @@ export function AppShell() {
     archMismatch,
     setArchMismatch,
     showSplash,
+    splashPhase,
     splash,
     startupPhase,
     startupWaitedMs,
@@ -137,6 +138,7 @@ export function AppShell() {
       />
     );
 
+  const workPanelMounted = ready && (presentedWorkPanelOpen || workPanelExiting);
   let shell: ReactNode = null;
   if (ready) {
     shell = (
@@ -299,7 +301,7 @@ export function AppShell() {
               </section>
             )}
 
-            {(presentedWorkPanelOpen || workPanelExiting) && (
+            {workPanelMounted && (
               <Suspense
                 fallback={
                   <aside
@@ -368,6 +370,7 @@ export function AppShell() {
   return (
     <div
       ref={appShellRef}
+      data-splash-phase={splashPhase}
       className={cx(
         "app-shell",
         !ready && "app-shell-boot",
@@ -375,6 +378,8 @@ export function AppShell() {
         sidebarCollapsed && "sidebar-collapsed",
         workPanelMaximized && "work-panel-maximized",
         showSplash && "is-booting",
+        startupRecovery && "has-startup-recovery",
+        workPanelMounted && "has-work-panel",
       )}
       style={{ "--ds-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
     >

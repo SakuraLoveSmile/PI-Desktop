@@ -1000,6 +1000,7 @@ export function useAppShellRuntime() {
     archMismatch,
     setArchMismatch,
     showSplash,
+    splashPhase: splash ? splashPhase : undefined,
     splash,
     startupPhase,
     startupWaitedMs,
