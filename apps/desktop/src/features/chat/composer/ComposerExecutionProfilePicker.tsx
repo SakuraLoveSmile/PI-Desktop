@@ -1,3 +1,4 @@
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import type { Dispatch, SetStateAction } from "react";
 import type { TFunction } from "i18next";
 import type { ExecutionProfile } from "@pi-desktop/shared";
@@ -137,6 +138,7 @@ export function ComposerExecutionProfilePicker({
         </TooltipButton>
       )}
     >
+      <ComposerMenuHeading icon={<IconUsers size={15} aria-hidden />} title={t("chat.executionProfile")} onClose={() => setOpen(false)} />
       <ComposerExecutionProfileOptions
         t={t}
         executionProfile={executionProfile}

@@ -1,3 +1,4 @@
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import type { GitWorkspaceSnapshot } from "@pi-desktop/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +13,6 @@ import {
   StripMenuHeader,
   StripMenuSubmit,
   StripRowBody,
-  StripTriggerTail,
 } from "./strip-menu-parts";
 
 export type ComposerLocationMenuProps = {
@@ -48,6 +48,7 @@ export type ComposerLocationMenuBodyProps = {
   diagnostic: string | null;
   onName: (value: string) => void;
   onBack: () => void;
+  onClose: () => void;
   onChooseLocal: () => void;
   onOpenWorktrees: () => void;
   onPickWorktree: (path: string, current: boolean) => void;
@@ -58,7 +59,7 @@ export type ComposerLocationMenuBodyProps = {
 /** The location menu's contents: Local / Worktree, the managed worktrees, or the create form. */
 export function ComposerLocationMenuBody({
   view, git, isWorktree, remote, blocked, locked, canCreate, pending, loading, busy, name, diagnostic,
-  onName, onBack, onChooseLocal, onOpenWorktrees, onPickWorktree, onNewWorktree, onSubmit,
+  onName, onBack, onClose, onChooseLocal, onOpenWorktrees, onPickWorktree, onNewWorktree, onSubmit,
 }: ComposerLocationMenuBodyProps) {
   const { t } = useTranslation();
   const worktrees = managedWorktrees(git);
@@ -91,7 +92,7 @@ export function ComposerLocationMenuBody({
         event.preventDefault();
         onSubmit();
       }}>
-        <StripMenuHeader title={t("chat.workspaceMenu.newWorktree")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} />
+        <StripMenuHeader title={t("chat.workspaceMenu.newWorktree")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} onClose={onClose} />
         <StripMenuField
           label={t("chat.workspaceMenu.worktreeName")}
           hint={t("chat.workspaceMenu.worktreeHint")}
@@ -102,7 +103,7 @@ export function ComposerLocationMenuBody({
         <StripMenuSubmit label={t("chat.workspaceMenu.createWorktree")} disabled={!canCreate || !name.trim()} />
       </form>
     ) : <>
-      <StripMenuHeader title={t("chat.workspaceMenu.worktreeMode")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} />
+      <StripMenuHeader title={t("chat.workspaceMenu.worktreeMode")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} onClose={onClose} />
       <div className="composer-footer-list" role="menu" aria-label={t("chat.workspaceMenu.worktreeMode")}>
         {worktrees.map((worktree) => {
           const current = normalizeProjectPath(worktree.path) === normalizeProjectPath(git?.rootPath);
@@ -180,6 +181,7 @@ export function ComposerLocationMenu({ git, loading, busy, error, disabled, lock
       type="button"
       className={cx("composer-workspace-item composer-footer-trigger", open && "active")}
       tooltip={reason ? `${label} · ${reason}` : label}
+      aria-description={reason ?? undefined}
       ariaLabel={label}
       aria-haspopup={view === "create" ? "dialog" : "menu"}
       aria-expanded={open}
@@ -192,8 +194,9 @@ export function ComposerLocationMenu({ git, loading, busy, error, disabled, lock
         }
         setOpen(!open);
       }}
-    >{isWorktree ? <IconBranch size={14} /> : <IconMonitor size={14} />}<span>{label}</span><StripTriggerTail locked={locked} /></TooltipButton>}
+    >{isWorktree ? <IconBranch size={14} /> : <IconMonitor size={14} />}<span>{label}</span></TooltipButton>}
   >
+    {view === "root" && <ComposerMenuHeading icon={<IconMonitor size={15} aria-hidden />} title={t("chat.locationMenuTitle")} onClose={() => setOpen(false)} />}
     <ComposerLocationMenuBody
       view={view}
       git={git}
@@ -208,6 +211,7 @@ export function ComposerLocationMenu({ git, loading, busy, error, disabled, lock
       name={name}
       diagnostic={diagnostic}
       onName={setName}
+      onClose={() => setOpen(false)}
       onBack={() => setView(view === "create" ? "worktrees" : "root")}
       onChooseLocal={() => {
         if (isWorktree) void run(onLocal);

@@ -455,7 +455,7 @@ visually distinct from list content.
 | Session completed | Green check mark from the latest unread task notification when the row is not selected |
 | Session failed | Red circled alert mark from the latest unread task notification when the row is not selected |
 | Hover row | Project headers and all conversation rows share one full-row `--ds-bg-hover` surface, radius and transition; selected conversation fill takes precedence. A hovered or focused row adds 58px of right padding for its floating controls and hides its quiet trailing context; window blur restores the resting row |
-| Current workspace | Project header shows the workspace dot, never a persistent selection fill; topbar follows that workspace; the workspace strip above the input card shows project, location, and branch (folded to the branch during a run) as the header band of the same card as the input shell (PI-UI-1117), and the input card itself exposes no workspace identity |
+| Current workspace | Project header shows the workspace dot, never a persistent selection fill; topbar follows that workspace; the workspace strip above the input card shows project, location, and branch in a permanently visible row above the input shell (PI-UI-1201), and the input card itself exposes no workspace identity |
 | Navigation selection | Only the selected conversation on the chat page uses `--ds-bg-active`, including pinned and standalone rows; folding its group never transfers selection to the header. No conversation or a non-chat page means no selected conversation row |
 | Keyboard focus | The focused control keeps its visible outline; the project title stays transparent and independent action buttons retain their own hover feedback |
 | Collapsed project | Header remains visible; unpinned child conversations are hidden; global pins remain visible |
@@ -3357,11 +3357,11 @@ reasoning-level control.
 
 - Height: two input lines before draft growth, through seven visible lines,
   then the editor scrolls internally
-- Workspace context: the strip joining the top of the card carries the project,
-  location and branch menus while idle and folds to the branch during a run, in
+- Workspace context: the independent row above the card carries the project,
+  location and branch menus throughout idle and running sessions, in
   both home and thread-docked modes. It replaces the passive rail that D095
   removed (these menus are interactive) and closes on the context-usage entry at
-  its right end (D652).
+  its right end (D652). The row has no disclosure. A running, empty editor shows a short follow-up placeholder. Focus reveals the configured send and steer shortcuts as keycaps.
 - Background: one solid semantic composer surface; no internal gradient,
   background image, or decorative wash
 - Elevation: `radius-lg` (16px), a restrained soft shadow and a neutral 1px
@@ -3407,7 +3407,7 @@ reasoning-level control.
   retain their side and order, followed by the combined model × reasoning-level
   chip, prompt enhancement, Live voice and the single Stop/Send slot. The model
   chip remains one button and its anchored menu remains tied to that button.
-  Send and Stop use the same neutral 32px circle (D652), set 8px after the
+  Send and Stop use a 32px circle, with an inverse, high-contrast Stop, set 8px after the
   quiet controls before them, which sit 2px apart; the message editor's text Send
   button keeps its own pill. Context
   usage sits at the right end of the workspace strip beside its meter (D652).
@@ -3520,12 +3520,11 @@ reasoning-level control.
   shortcut hint. The selected copy stays stable while the page/session context
   is unchanged. Switching home/session views or active conversations advances
   to the next hint; there is no timer tied to focus, draft, or IME state. The
-  running empty Composer (no text or file draft) instead shows the localized
-  follow-up/steer hint. Its send shortcut reflects the Enter-to-send preference
+  running empty Composer shows the short follow-up placeholder. Focusing the
+  draft reveals its send and steer shortcuts. The send shortcut reflects the Enter-to-send preference
   and platform (`Enter` or `⌘/Ctrl+Enter`); the steer shortcut is `⌥/Alt+Enter`.
   Adding a draft restores the contextual guidance. The
-  visible copy is a keyed opacity fade while the native `placeholder` value
-  remains in the textarea for assistive technology.
+  visible copy is a keyed opacity fade while the editable exposes the placeholder and links its shortcut description for assistive technology.
 - Queue rows: while a session is running, each accepted prompt is held in a
   Host-owned FIFO list above the shell; a row the Host has not yet admitted
   exists only in the renderer. Rows show the visible prompt (or file-reference
@@ -3770,32 +3769,15 @@ transcript and Overview history.
   and transcript text are completely obscured. Model rows have at least 6px
   spacing; menu text and slider labels
   remain sharp and legible. The list uses `menuitemradio` rows and, when
-  the selected model supports more than one level, a drag slider with one labeled
-  stop per level immediately below the model list (D458). The slider shows a
-  rail with one track dot per stop and a label under each stop; every label
-  stays visible and ellipsizes inside its column. The dots row and the labels
-  row are full-width n-column grids and the range input overlays the rail at
-  full width, inset on both sides by half a column minus the thumb radius, so
-  the track dot, the thumb and the label all land on the same column center
-  for every stop count. The selected stop's dot and label use the accent
-  token, the rest a muted token; the thumb covers the selected dot. Tick
-  labels are clickable but not tab stops; the range input is the accessible
-  control.
-  Hovering either a stop or its label highlights the corresponding label.
-  Only unfilled dots brighten and scale to 1.3x; filled stops and the selected
-  thumb have no hover effect. Leaving
-  the slider clears the preview without selecting or persisting a level.
-  A decorative, non-interactive thumb and the filled rail share the range's
-  gapless column geometry. The fill starts at the first dot's outer left edge
-  and ends at the selected thumb's center, covering the starting dot fully.
-  Clicks and keyboard changes move the thumb and
-  fill over `--motion-duration-normal` (200ms); a new click retargets from
-  the current visual position. Native pointer dragging bypasses transitions.
-  Only the requested levels are persisted, never interpolated animation
-  positions. Pending selection is optimistic; failure restores the confirmed
-  level, and stale completions cannot overwrite a newer choice. Reopening
-  starts directly at the current level. Reduced motion disables travel.
-  This replaces the earlier timer-driven settle pulse.
+  the selected model supports more than one level, a native range below the list.
+  Its 28px rail has a white thumb, one dot per actual stop and a title showing
+  the selected level. Increasing effort brings a blue-to-violet fill and moving
+  stars, following the visual style of dsh-codex-effort-slider 1.1.9.
+  The range exposes the level name to assistive technology. Clicking the rail
+  or using a slider key moves the thumb and fill together over 82ms.
+  Dragging tracks the pointer directly. Hover leaves the selected value alone.
+  An unsuccessful save restores the confirmed level. Stale saves cannot
+  overwrite a newer choice. Reduced motion stops travel and star motion.
   Provider-labelled rows remain in the direct list beside the reasoning
   slider, without a search field. `omit` remains a supported session thinking level and sends no
   provider thinking override (ADR 0295).
@@ -3803,9 +3785,9 @@ transcript and Overview history.
   use the effective image-input capability for the row's provider binding
   (`supportsImages` when explicitly set, published image input otherwise).
   Rows use `role="menuitemradio"`, `aria-checked`, active-row styling, and a
-  trailing check. Selecting a concrete model, or a level from the radio list,
+  trailing check. Selecting a concrete model or a supported level
   persists the complete session config and clears model filtering; the direct
-  list remains available for reasoning adjustment. Slider and tick commits
+  list remains available for reasoning adjustment. Slider commits
   persist the last pending level without closing the popup. Closing and
   reopening always shows the list with the current selection.
 - The model/reasoning trigger shrinks within its toolbar slot. Switching
@@ -5483,34 +5465,20 @@ updates and Goal progress remain attached to the original approved execution.
 ### Progress source clarity (2026-10-08)
 
 Goal execution progress and the session Todo checklist are independent Host
-resources and their counts must not be merged. The Goal ring/count is inline
-with its title in one shared Button disclosure, labeled Goal progress, with
-expanded state and a labeled Goal task list. There is no detached centered
-progress capsule. At narrow widths the title wraps onto a second row. The
-Overview section explicitly says Session checklist and keeps its independent
-inline ordered list. Both lists retain live updates and existing recovery/lifecycle
-semantics; this presentation supersedes the earlier centered-capsule geometry.
+resources and their counts must not be merged. The Goal disclosure shares a header with its flag, title, segmented
+meter and recorded fraction. Overview keeps its independently labeled session checklist.
 
-The Goal disclosure is the first normal-flow child of the chat input card,
-above the editor and toolbar. It has no separate card border, corner radius,
-background or external gap; one bottom divider separates it from the editor.
-The header exposes one visible, live status: loading progress during its first
-read, the execution phase with an indeterminate indicator after a successful
-read without a snapshot, or the recorded count and execution phase once items
-exist. Missing progress never fabricates 0/0 or a percentage. Pending expert
-review overrides ordinary progress presentation; read failures stay visible.
-True counts remain announced without duplicating the visible state label.
-Disclosure, terminal report removal and session isolation retain their current
-behavior. Scheduled instruction cards do not mount this Goal disclosure and
-keep their existing shell appearance.
-
-Expanded Goal progress leads with the execution's recorded item checklist.
-Each row shows the full wrapping item label and an explicit localized status
-(pending, in progress, completed or failed); color alone is not the status.
-The original Goal description remains available in a secondary, initially
-collapsed disclosure after the checklist. Loading, unavailable and unreported
-progress have explicit empty states and never substitute the description for
-completion evidence. A completed item count does not change the authoritative
+The Goal timeline appears inside the input card above the editor on its own
+rounded theme surface. It opens by default and remembers a manual collapse
+in the session. Reported items retain their order and full wrapping labels.
+Completed items have checkmarks. The current step has a highlighted row and
+localized state, pending items have hollow nodes, and failures have a readable
+status. All states have accessible text. Collapsing retains the current step
+beside the execution phase. The proposal description stays in the contract.
+Loading, read failure, missing progress and pending expert review have distinct
+presentations. Only recorded items contribute to the count. Scheduled instruction
+cards retain their own shell. Terminal report removal and session isolation apply.
+A completed item count does not change the authoritative
 execution phase or imply that the final result has been accepted.
 
 ### Expert Team settings and reference-aligned Overview (2026-10-08)
@@ -5542,7 +5510,7 @@ viewport restoration remain intact.
 
 ### Composer metadata and compact agent rows
 
-The workspace strip above the input card shows the current session's project, local/remote host, and known local Git branch; during a run it folds to the branch. Unavailable project/branch metadata is omitted; remote sessions never borrow a local branch. A detached HEAD is named by its short commit (`Detached HEAD · abc1234`), and `No branch` appears only when neither a branch nor a commit is known. Model menus list all models without a search field. The usage entry closes the workspace strip at its right end: the context ring with its Used/Remaining label and percentage, then the session token total after a `·` once the host reports it. Rounds, steps, tokens and cache hit are session totals aggregated by the host from the turn ledger (`session.usageTotals`); the renderer never sums them from the loaded transcript page, and an unavailable host renders an em dash rather than a partial total. The ring keeps describing the newest request and honors the display preference. Clicking the entry opens the context popover: the header reads `Context used N%` with `~used / window`, then a segmented occupancy bar and a fixed three-row legend (system prompt, tool definitions, conversation) whose shares are scaled onto the provider-reported occupancy while each row prints its own estimate; without diagnostics the bar falls back to a single fill. The turn total and generation speed sit side by side, followed by a labelled Session block (rounds · steps, then tokens · cache hit); provider detail, tool summary, and the dashboard entry and compaction controls, side by side, remain in that popover. Subagent entries use transparent gradient-avatar rows with name, task, localized status and measured elapsed time; clicking a row opens read-only details, with no panorama entry. Validate model keyboard selection, workspace metadata, context details and agent navigation in the isolated composer/transcript fixtures, including narrow layouts.
+The workspace strip above the input card shows the current session's project, local/remote host, and known local Git branch, including during a run. Unavailable project/branch metadata is omitted; remote sessions never borrow a local branch. A detached HEAD is named by its short commit (`Detached HEAD · abc1234`), and `No branch` appears only when neither a branch nor a commit is known. Model menus list all models without a search field. The usage entry closes the workspace strip at its right end: the context ring with its Used/Remaining label and percentage, then the session token total after a `·` once the host reports it. Rounds, steps, tokens and cache hit are session totals aggregated by the host from the turn ledger (`session.usageTotals`); the renderer never sums them from the loaded transcript page, and an unavailable host renders an em dash rather than a partial total. The ring keeps describing the newest request and honors the display preference. Clicking the entry opens the context popover: the header reads `Context used N%` with `~used / window`, then a segmented occupancy bar and a fixed three-row legend (system prompt, tool definitions, conversation) whose shares are scaled onto the provider-reported occupancy while each row prints its own estimate; without diagnostics the bar falls back to a single fill. The turn total and generation speed sit side by side, followed by a labelled Session block (rounds · steps, then tokens · cache hit); provider detail, tool summary, and the dashboard entry and compaction controls, side by side, remain in that popover. Subagent entries use transparent gradient-avatar rows with name, task, localized status and measured elapsed time; clicking a row opens read-only details, with no panorama entry. Validate model keyboard selection, workspace metadata, context details and agent navigation in the isolated composer/transcript fixtures, including narrow layouts.
 
 ### Recorded outputs, delegate details and project Skill suggestions
 
@@ -5564,7 +5532,7 @@ Validate count-to-dialog, keyboard/hover actions, project review/save, Ignore/co
 
 ### Composer workspace menus (Plus)
 
-The workspace strip above the input card exposes three anchored menus, folded to the branch menu during a run, retaining the existing neutral
+The workspace strip above the input card keeps all applicable menus visible throughout a run, retaining the existing neutral
 color tokens and opaque popover surface. Project search matches names and paths;
 the current project is checked. Selecting another project or no workspace uses
 the existing `newSession` navigation workflow. It never rebinds a populated
@@ -5586,11 +5554,11 @@ visible in the menu. Operation results cannot navigate or overwrite metadata in 
 different owning session. Arrow keys, Enter and Escape preserve text editing,
 focus return and narrow viewport reachability.
 
-The three menus share one row language (PI-UI-1126, D652). A trigger ends in a
-chevron that turns over while its menu is open. While a task runs in the project,
-the location and branch triggers show a lock in its place, and their menus open
-with a banner that says why nothing can be used, instead of greying the rows out
-without a reason; a running task takes the banner before a dirty checkout does,
+Composer popovers share a theme surface, title with leading icon, close action,
+and row spacing. Workspace triggers show their identity without a trailing
+chevron or lock. During a project run the location and branch menus still open;
+their triggers describe the restriction and a text banner explains why their
+mutations are disabled. A running task takes precedence over a dirty checkout,
 and a branch held by another checkout carries an *In use* tag only while the list
 could otherwise change. Rows are 32px, or 44px with a second line. A project row
 is its name over the folder that holds it, with the home folder written `~` and
@@ -5635,13 +5603,8 @@ supersedes the descriptions quoted below.
   consecutive rows share that gap: the last row of a turn keeps its band in
   flow, because the runtime status lane or a decision card follows it (the
   transcript-status E2E pins that 52px wait gap).
-- **Composer card.** `.composer-top-strip` is the header band of the input
-  card, not a narrower tab tucked under it: full shell width
-  (`margin: 0 0 -12px`), a `color-mix(in oklab, var(--ds-bg-composer) 96%,
-  var(--ds-text-primary))` tonal step, inset hairline paint on its top and
-  sides so it adds no geometry of its own, and
-  `.composer-stack:has(> .composer-top-strip) > .composer-shell` clears its
-  top stroke and top radius so the two surfaces read as one card.
+- **Composer card.** PI-UI-1201 supersedes the earlier joined header band.
+  The workspace row sits above the separately rounded and outlined card.
 - **Settings grouped cards.** A `.settings-panel` whose children are only
   `.settings-row` keeps a single `--ds-tile` plate; rows sit flat inside it
   (`padding: 12px 16px`, no fill or radius of their own) and consecutive rows

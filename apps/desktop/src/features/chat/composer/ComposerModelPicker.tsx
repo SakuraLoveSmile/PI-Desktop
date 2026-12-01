@@ -1,3 +1,4 @@
+import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import {
@@ -9,7 +10,7 @@ import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { Button, TooltipButton } from "../../../components/ui";
 import { ComposerModelList } from "./ComposerModelList";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
-import { ThinkingLevelSlider } from "./ThinkingLevelSlider";
+import { ThinkingLevelSlider, effortColor } from "./ThinkingLevelSlider";
 
 type ModelMenuController = ReturnType<typeof useComposerModelMenu>;
 
@@ -89,11 +90,12 @@ export function ComposerModelPicker({
           </span>
           <span className="composer-model-thinking-model">{modelLabel}</span>
           <span className="composer-model-thinking-dot" aria-hidden="true">·</span>
-          <span className="composer-model-thinking-level">{thinkingLabel}</span>
+          <span className="composer-model-thinking-level" style={{ color: effortColor(thinkingMenuLevels, thinkingLevel) }}>{thinkingLabel}</span>
           <IconChevronDown size={12} aria-hidden="true" className="composer-model-thinking-chevron" />
         </TooltipButton>
       )}
     >
+      <ComposerMenuHeading icon={<IconBot size={15} aria-hidden />} title={t("chat.modelMenuTitle")} onClose={() => setOpen(false)} />
       {rootActions}
       <ComposerModelList
         t={t} modelListRef={modelListRef}
@@ -104,16 +106,12 @@ export function ComposerModelPicker({
       {thinkingMenuLevels.length > 1 ? (
         <>
           <div className="composer-menu-separator" />
-          {/* The slider's own label is the range input's; this title names it and shows the level. */}
-          <div className="composer-model-thinking-title" aria-hidden="true">
-            <span>{t("chat.reasoningLevel")}</span>
-            <b>{thinkingLabel}</b>
-          </div>
           <ThinkingLevelSlider
             key={`${selectedProviderId}:${selectedModelId}:${thinkingMenuLevels.join("|")}`}
             levels={thinkingMenuLevels}
             level={thinkingLevel}
             label={t("chat.reasoningLevel")}
+            offLabel={t("chat.thinkingOff")}
             commit={commitThinkingLevel}
           />
         </>

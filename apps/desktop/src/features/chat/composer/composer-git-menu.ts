@@ -39,7 +39,7 @@ export function composerFooterMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) 
   if (inInput && !target.hasAttribute("data-menu-search")) return;
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
   if (inInput && ["Home", "End"].includes(event.key)) return;
-  const actions = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
+  const actions = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not([disabled], .composer-menu-dismiss)"));
   if (!actions.length) return;
   event.preventDefault();
   const current = actions.findIndex((button) => button === target);

@@ -37,7 +37,7 @@ const rowOf = (html, label) => buttons(html).find((row) => row.label === label);
 const labelsOf = (html) => buttons(html).map((row) => row.label);
 const bannerOf = (html) =>
   html.match(/<div class="composer-footer-banner" role="status">[\s\S]*?<span>([^<]*)<\/span>/)?.[1] ?? null;
-const titleOf = (html) => html.match(/<span class="composer-footer-title">([^<]*)<\/span>/)?.[1] ?? null;
+const titleOf = (html) => html.match(/<span class="composer-menu-title">([^<]*)<\/span>/)?.[1] ?? null;
 const countOf = (html, text) => html.split(text).length - 1;
 
 const TEXT = {
@@ -164,6 +164,7 @@ const locationProps = {
   diagnostic: null,
   onName: noop,
   onBack: noop,
+  onClose: noop,
   onChooseLocal: noop,
   onOpenWorktrees: noop,
   onPickWorktree: noop,
@@ -227,18 +228,19 @@ test("the worktree list shows only app-managed checkouts and checks the one in u
     isWorktree: true,
   });
   assert.equal(titleOf(html), "Worktree");
-  const [back, row, create] = buttons(html);
+  const [back, close, row, create] = buttons(html);
+  assert.equal(close.name, "Close");
   assert.equal(back.name, "Back", "the back arrow is named even though it draws no text");
   assert.equal(back.text, "");
   assert.deepEqual([row.role, row.label, row.checked, row.current], ["menuitemradio", "fix/badge", "true", true]);
-  assert.equal(buttons(html).length, 3, "the main checkout and a foreign worktree are not offered");
+  assert.equal(buttons(html).length, 4, "the main checkout and a foreign worktree are not offered");
   assert.equal(create.label, "New worktree");
   assert.ok(!create.disabled);
   assert.match(html, /class="composer-footer-hint">Starts from committed HEAD;/);
 
   const locked = buttons(renderLocation(ssr, ComposerLocationMenuBody, { view: "worktrees", blocked: true, canCreate: false }));
-  assert.ok(locked[1].disabled, "a worktree cannot be picked while blocked");
-  assert.ok(locked[2].disabled, "and a new one cannot be started");
+  assert.ok(locked[2].disabled, "a worktree cannot be picked while blocked");
+  assert.ok(locked[3].disabled, "and a new one cannot be started");
 });
 
 test("the create view labels its field, shows the hint, and submits only a named worktree", async (t) => {
@@ -293,6 +295,7 @@ const branchProps = {
   onQuery: noop,
   onName: noop,
   onBack: noop,
+  onClose: noop,
   onPickBranch: noop,
   onNewBranch: noop,
   onSubmit: noop,
@@ -313,7 +316,7 @@ test("the branch list checks the current branch and marks one held by another ch
   assert.ok(!create.disabled);
   assert.equal(bannerOf(html), null);
   assert.match(html, /<input[^>]*data-menu-search="true"[^>]*aria-label="Search branches"/, "arrow keys leave the search for the rows");
-  assert.match(html, /<div class="composer-footer-heading">Local branches<\/div>/);
+  assert.equal(buttons(html).filter(row => row.role === "menuitemradio").length, checkout.branches.length);
 });
 
 test("a dirty checkout says so once and drops the per-row reasons", async (t) => {
@@ -373,16 +376,13 @@ test("the new-branch form names its field and submits only a named branch", asyn
   assert.match(form({ name: "x", blocked: true }), /<input[^>]*disabled=""/);
 });
 
-test("a trigger ends in a chevron, or in a lock while a running task holds the menu", async (t) => {
+test("the run restriction is conveyed once as menu status", async (t) => {
   const ssr = await slotSsr(t);
-  const { StripTriggerTail } = await ssr.load(PARTS);
-  const open = ssr.render(createElement(StripTriggerTail, {}), { sessionId: null });
-  assert.match(open, /composer-footer-chevron/);
-  assert.doesNotMatch(open, /composer-footer-lock/);
-  const locked = ssr.render(createElement(StripTriggerTail, { locked: true }), { sessionId: null });
-  assert.match(locked, /composer-footer-lock/);
-  assert.doesNotMatch(locked, /composer-footer-chevron/);
-  for (const html of [open, locked]) assert.match(html, /aria-hidden="true"/, "the glyph adds nothing to the trigger's name");
+  const { StripMenuBanner } = await ssr.load(PARTS);
+  const html = ssr.render(createElement(StripMenuBanner, null, TEXT.runLocked));
+  assert.equal(bannerOf(html), TEXT.runLocked);
+  assert.equal(countOf(html, 'role="status"'), 1);
+  assert.doesNotMatch(html, /<svg/);
 });
 
 test("the location and branch triggers lock together, and keep their names", async (t) => {
@@ -396,10 +396,10 @@ test("the location and branch triggers lock together, and keep their names", asy
   };
   for (const Menu of [ComposerLocationMenu, ComposerBranchMenu]) {
     const idle = ssr.render(createElement(Menu, props), { sessionId: null });
-    assert.match(idle, /composer-footer-chevron/);
+    assert.match(idle, Menu === ComposerBranchMenu ? /aria-haspopup="dialog"/ : /aria-haspopup="menu"/);
     assert.doesNotMatch(idle, /composer-footer-lock/);
     const locked = ssr.render(createElement(Menu, { ...props, locked: true }), { sessionId: null });
-    assert.match(locked, /composer-footer-lock/);
+    assert.ok(locked.includes('aria-description="' + TEXT.runLocked + '"'));
     assert.doesNotMatch(locked, /composer-footer-chevron/);
     assert.ok(!buttons(locked)[0].disabled, "a locked menu still opens, to say why");
   }
@@ -419,22 +419,21 @@ test("the strip locks the location and branch menus while any session in the pro
     { id: "sibling", source: "desktop", projectPath: "/isolated/project-a", projectName: "Project A" },
     { id: "elsewhere", source: "desktop", projectPath: "/isolated/project-b", projectName: "Project B" },
   ];
-  const strings = (key) => key;
   const render = (runningSessions) => {
     Object.assign(useAppStore.getInitialState(), { activeSessionId: "local", sessions, runningSessions });
-    return ssr.render(createElement(ComposerWorkspaceContext, { t: strings, running: false }), { sessionId: null });
+    return ssr.render(createElement(ComposerWorkspaceContext), { sessionId: null });
   };
   try {
     const idle = render({});
-    assert.equal(countOf(idle, "composer-footer-chevron"), 3, "project, location and branch are all open");
+    assert.equal(countOf(idle, 'aria-haspopup='), 3, "project, location and branch are all open");
     assert.equal(countOf(idle, "composer-footer-lock"), 0);
 
     const sibling = render({ sibling: true });
-    assert.equal(countOf(sibling, "composer-footer-lock"), 2, "a sibling session's run locks this one's checkout menus");
-    assert.equal(countOf(sibling, "composer-footer-chevron"), 1, "the project menu stays a menu");
+    assert.equal(countOf(sibling, 'aria-description="' + TEXT.runLocked), 2, "a sibling session's run locks this one's checkout menus");
+    assert.equal(countOf(sibling, 'aria-haspopup='), 3, "the project menu stays a menu");
 
     const elsewhere = render({ elsewhere: true });
-    assert.equal(countOf(elsewhere, "composer-footer-lock"), 0, "another project's run does not");
+    assert.equal(countOf(elsewhere, 'aria-description="' + TEXT.runLocked), 0, "another project's run does not");
   } finally {
     Object.assign(useAppStore.getInitialState(), initial);
   }

@@ -8,6 +8,8 @@ import {
 } from "react";
 import { composeBreakdown } from "../features/context-insights/composition";
 import { useLatestComposition } from "../features/context-insights/use-latest-composition";
+import { ComposerMenuHeading } from "../features/chat/composer/ComposerMenuHeading";
+import { IconActivity } from "./icons";
 import { ContextCompositionSection } from "../features/chat/composer/ContextCompositionSection";
 import { openContextInsights } from "../features/context-entry/open-context-insights";
 import { portalToBody } from "../lib/portal-visibility";
@@ -306,6 +308,7 @@ export function ContextUsageInspector({
           : undefined
       }
     >
+      {variant === "footer" && <ComposerMenuHeading icon={<IconActivity size={15} aria-hidden />} title={t("chat.usageMenuTitle")} onClose={closeInspector} />}
       {variant === "footer" ? (
         <div className="context-inspector-heading">
           <strong className="context-inspector-heading-value">

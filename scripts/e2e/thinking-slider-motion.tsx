@@ -1,3 +1,4 @@
+import { chooseReasoningLevel } from "./choose-reasoning-level";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -38,14 +39,10 @@ globalThis.thinkingSliderMotionProbe = async () => {
   const center = (element: HTMLElement) => { const r = element.getBoundingClientRect(); return r.left + r.width / 2; };
   const thumb = () => node(".composer-thinking-thumb");
   const value = () => node("input").getAttribute("aria-valuetext");
-  const click = (level: string) => {
-    const button = [...host.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === level);
-    if (!button) throw new Error(`Missing stop ${level}`);
-    flushSync(() => button.click());
-  };
+  const click = (level: string) => flushSync(() => chooseReasoningLevel(host, level));
   const assert = (condition: boolean, message: string) => { if (!condition) throw new Error(message); checks.push(message); };
   const finish = async () => {
-    for (const animation of host.getAnimations({ subtree: true })) animation.finish();
+    for (const animation of host.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)) animation.finish();
     await frame();
   };
   const mount = async (key: string, ladder = levels) => {
@@ -114,14 +111,12 @@ globalThis.thinkingSliderMotionProbe = async () => {
       for (const level of ladder) {
         click(level);
         await finish();
-        const tick = [...host.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent === level)!;
-        assert(Math.abs(center(thumb()) - center(tick)) < 0.6, `${ladder.length} stops: ${level} thumb and label align`);
-        const rail = node(".composer-thinking-rail");
-        const fill = getComputedStyle(rail, "::after");
-        const fillLeft = rail.getBoundingClientRect().left + Number.parseFloat(fill.left);
-        const firstDot = node(".composer-thinking-dot").getBoundingClientRect();
-        assert(Math.abs(fillLeft - firstDot.left) < 0.05, `${ladder.length} stops: ${level} fill covers the first dot's left edge`);
-        assert(Math.abs(fillLeft + Number.parseFloat(fill.width) - center(thumb())) < 0.05, `${ladder.length} stops: ${level} fill still ends at the thumb center`);
+        const mark = node(`.composer-thinking-dot[data-level="${level}"]`);
+        const rail = node(".composer-thinking-rail").getBoundingClientRect();
+        const fill = node(".composer-effort-fill").getBoundingClientRect();
+        assert(Math.abs(center(thumb()) - center(mark)) < 0.6, `${ladder.length} stops: ${level} selects its mark`);
+        assert(Math.abs(fill.left - rail.left) < 0.05, "the fill starts at the rounded rail cap");
+        assert(Math.abs(fill.right - center(thumb())) < 0.05, "fill ends at the thumb center");
       }
     }
     return { ok: true, checks };
