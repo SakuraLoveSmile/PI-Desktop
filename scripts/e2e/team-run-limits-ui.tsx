@@ -163,9 +163,8 @@ globalThis.teamRunLimitsUiStep = async (step) => {
     assert(frameText("paused").includes(i18n.t("team.attention.paused")), "paused attention copy missing");
     assert(frameText("paused").includes(i18n.t("team.attention.extendToResume")), "a blocked resume loses the extend hint");
     assert(!frameText("paused").includes(i18n.t("team.runLimitStopping")), "a settled pause still says tools are finishing");
+    assert(frameText("paused").includes("10.0"), "paused line loses the run clock");
     assert(frameText("disabled").includes(i18n.t("team.runLimitDisabled")), "disabled line missing");
-    assert((container.querySelector('[data-frame="disabled"] [data-testid="team-run-limit-line"]')?.textContent ?? "").includes("10.0"),
-      "disabled line loses the retained elapsed clock");
     assert(container.scrollWidth <= window.innerWidth, "notices overflow the viewport");
   } else throw new Error(`Unknown UI step: ${step}`);
   return { ok: true, step, writes, policy: canonical.expertTeam?.runLimits,

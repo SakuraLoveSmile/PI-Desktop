@@ -51,6 +51,27 @@ the 125% frames put member names five pixels left of the lead row (avatars did n
 the design's generated identicon seeded by the routing handle (approved 2026-12-01), so the
 avatar difference is gone from every frame.
 
+
+## Gates (run in this worktree)
+
+| Gate | Result |
+| --- | --- |
+| `pnpm build:js` | pass |
+| `pnpm --filter @pi-desktop/desktop typecheck` | pass |
+| `pnpm --filter @pi-desktop/desktop test` | 4685 tests, 4681 pass, 0 fail, 4 skipped |
+| `pnpm --filter @pi-desktop/i18n test` | 32 pass |
+| `pnpm lint` | pass (biome + style tokens) |
+| `node scripts/check-test-quality.mjs` | pass, budget 7958 → 7946 (shrink only) |
+| `pnpm check:e2e-catalog` | pass |
+| `pnpm docs:check` | pass (95 pairs, 677 pages) |
+| `git diff --check` | pass |
+| `node scripts/e2e-team-fidelity.mjs` | 50/50 frames; 44 heights equal to target, 6 chat frames explained by the real dispatch card |
+| `node scripts/e2e-team-review-ui.mjs` | pass (chip → popover → select path) |
+| `node scripts/e2e-team-run-limits-ui.mjs` | pass |
+| `node scripts/e2e-session-activity.mjs` | NOT RUN: needs the Rust Host sidecar (`sessionSummary.get`); this worktree has no `cargo build` output |
+| `node scripts/e2e-transcript-render.mjs` | NOT RUN: same Host sidecar dependency |
+| `verify:ui:*` | NOT RUN by policy |
+
 ## Remaining
 
 - The user's side-by-side sign-off (SPEC §10.5): verdicts are recorded above; the request is done
