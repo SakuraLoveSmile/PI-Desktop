@@ -1,68 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-  TeamMemberRecord,
-  TeamSnapshot,
-  TeamTaskRecord,
-} from "@pi-desktop/shared";
-import { api } from "../../lib/api";
-import { requestedView, type TeamDetailView } from "../../lib/team-panel-view";
 import { useTeamSnapshot } from "../../hooks/useTeamSnapshot";
+import { useTeamResume } from "../../hooks/useTeamResume";
 import { executionTeamId, userTeamLaunchReview } from "../../hooks/useTeamExecutionReview";
 import { useAppStore } from "../../stores/app-store";
-import {
-  buildTeamTaskRows,
-  localizedTeamSnapshotError,
-  memberPhaseLabelKey,
-  memberVisualPhase,
-  projectMemberIdentities,
-  selectOverviewTaskRows,
-  type BoardFilter,
-  type MemberView,
-} from "../../lib/team-presentation";
+import { localizedTeamSnapshotError } from "../../lib/team-presentation";
+import { useSubagentClock } from "../../features/chat/activity/use-subagent-clock";
+import { IconCircleAlert, IconRefresh } from "../icons";
+import { Button } from "../ui";
 import { TeamLaunchReviewPanel } from "./TeamLaunchReviewPanel";
-import {
-  IconChevronLeft,
-  IconCircleAlert,
-  IconRefresh,
-  IconTriangleAlert,
-  IconUsers,
-  IconWorkflow,
-} from "../icons";
-import { Button, TooltipButton } from "../ui";
-import { TeamRunLimitNotice } from "./team/TeamRunLimitNotice";
-import { TeamMemberTranscript } from "./team/TeamMemberTranscript";
-import { TeamTaskBrief } from "./team/TeamTaskBrief";
-import { CompactTeamBoard } from "./team/CompactTeamBoard";
-import { TeamStatusBadge } from "./team/TeamStatusBadge";
-import { MemberIdentity, TeamTaskProgress } from "./team/TeamTaskProgress";
+import { TeamWorkbench } from "./team/TeamWorkbench";
 import "../../styles/team-panel.css";
-
-type TeamTaskReadiness = TeamSnapshot["readiness"][number];
 
 export type TeamPanelProps = {
   teamSessionId: string;
+  /** Opens a member session in the main window (W-MEM-OPEN). */
   onSelectSession?: (sessionId: string) => void;
-  initialTaskId?: string;
-  initialMemberSessionId?: string;
-  navigationSeq?: number;
-  initialView?: "aggregate" | "board";
+  /** Opens the member tab beside the panel. */
+  onOpenMember?: (memberSessionId: string, label?: string) => void;
   onOpenPanorama: () => void;
   onOpenTask: (taskId: string, subject: string) => void;
 };
 
-export function TeamPanel({
-  teamSessionId,
-  onSelectSession,
-  initialTaskId,
-  initialMemberSessionId,
-  navigationSeq,
-  initialView = "aggregate",
-  onOpenPanorama,
-  onOpenTask,
-}: TeamPanelProps) {
+/**
+ * The Team tab: the workbench while the Team runs, and the confirm view while a
+ * launch review waits for the person. Data, resume and tab navigation live here;
+ * the surfaces below are presentational.
+ */
+export function TeamPanel({ teamSessionId, onSelectSession, onOpenMember, onOpenPanorama, onOpenTask }: TeamPanelProps) {
   const { t } = useTranslation();
   const { snapshot, loading, error: snapshotError, refresh, lastSuccessAt } = useTeamSnapshot(teamSessionId);
+  // B-02: the strip's resume is the chat card's resume.
+  const { resuming, resume } = useTeamResume(teamSessionId);
   const executionTeam = useAppStore((state) => executionTeamId(
     state.sessions.find((session) => session.id === teamSessionId), state.planCheckpoints[teamSessionId],
   ));
@@ -70,58 +39,10 @@ export function TeamPanel({
     state.sessions.find((session) => session.id === teamSessionId)?.mode);
   const review = leadMode === "plan" && !executionTeam ? undefined : userTeamLaunchReview(snapshot?.review);
   const error = snapshotError ? localizedTeamSnapshotError(snapshotError, t) : snapshotError;
-  const [resuming, setResuming] = useState(false);
-  const [view, setView] = useState<TeamDetailView>(() => requestedView({ taskId: initialTaskId, memberSessionId: initialMemberSessionId, view: initialView }));
-  const [viewStack, setViewStack] = useState<TeamDetailView[]>([]);
-  const [boardFilter, setBoardFilter] = useState<BoardFilter>("all");
-  const [boardQuery, setBoardQuery] = useState("");
-  const [progressExpanded, setProgressExpanded] = useState(true);
-  const boardScrollRef = useRef<HTMLDivElement>(null);
-  const boardScrollTopRef = useRef(0);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const live = Boolean(snapshot && !snapshot.paused &&
+    (snapshot.leadPhase === "running" || snapshot.members.some((member) => member.phase === "running")));
+  const now = useSubagentClock(live);
   const loadData = useCallback(() => refresh(), [refresh]);
-  const navigate = useCallback((next: TeamDetailView) => {
-    setViewStack((stack) => [...stack, view]);
-    setView(next);
-  }, [view]);
-  const goBack = useCallback(() => {
-    const next = viewStack.at(-1);
-    setViewStack(viewStack.slice(0, -1));
-    setView(next ?? { kind: "aggregate" });
-  }, [viewStack]);
-
-  useEffect(() => {
-    setResuming(false);
-    setViewStack([]);
-    setBoardFilter("all");
-    setBoardQuery("");
-    setProgressExpanded(true);
-    setActionError(null);
-    boardScrollTopRef.current = 0;
-    setView(requestedView({ taskId: initialTaskId, memberSessionId: initialMemberSessionId, view: initialView }));
-  }, [initialTaskId, initialMemberSessionId, initialView, teamSessionId, navigationSeq]);
-
-  useEffect(() => {
-    if (view.kind === "board" && boardScrollRef.current) {
-      boardScrollRef.current.scrollTop = boardScrollTopRef.current;
-    }
-  }, [view]);
-
-  const handleResume = async () => {
-    if (!teamSessionId || resuming) return;
-    setResuming(true);
-    try {
-      await api.teamResume(teamSessionId);
-      setActionError(null);
-      await loadData();
-    } catch (err) {
-      const code = typeof err === "object" && err !== null && "code" in err ? err.code : undefined;
-      setActionError(code === "TEAM_RUN_LIMIT_REACHED" || (err instanceof Error && err.message.includes("TEAM_RUN_LIMIT_REACHED"))
-        ? t("team.runLimitPaused") : err instanceof Error ? err.message : String(err));
-    } finally {
-      setResuming(false);
-    }
-  };
 
   if (snapshot && snapshot.teamSessionId !== teamSessionId) {
     return (
@@ -157,475 +78,34 @@ export function TeamPanel({
     );
   }
 
-  const roster = snapshot?.members ?? [];
-  const tasks = snapshot?.tasks.filter((task) => !task.deleted) ?? [];
-  const readiness = new Map((snapshot?.readiness ?? []).map((item) => [item.taskId, item]));
-  const overlaps = snapshot?.scopeOverlaps ?? [];
-  const isPaused = snapshot?.paused ?? false;
-  const memberIdentities = projectMemberIdentities(roster, isPaused);
-  const identityBySession = new Map(memberIdentities.map((identity) => [identity.sessionId, identity]));
-  const taskRows = buildTeamTaskRows(tasks, roster, snapshot?.readiness ?? [], isPaused);
-  const overviewRows = selectOverviewTaskRows(taskRows);
-  const completedCount = tasks.filter((task) => task.status === "completed").length;
-
-  if (view.kind === "member") {
-    const selectedMember = roster.find((m) => m.memberSessionId === view.memberSessionId);
-    if (selectedMember) {
-      return (
-        <TeamMemberDetail
-          member={selectedMember}
-          identity={identityBySession.get(selectedMember.memberSessionId)!}
-          tasks={tasks}
-          readiness={readiness}
-          onBack={goBack}
-          onSelectSession={onSelectSession}
-          onSelectTask={(taskId) => navigate({ kind: "task", taskId })}
-        />
-      );
-    }
-  }
-
-  if (view.kind === "task") {
-    const selectedTask = tasks.find((t) => t.taskId === view.taskId);
-    if (selectedTask) {
-      return (
-        <TeamTaskDetail
-          task={selectedTask}
-          taskReadiness={readiness.get(selectedTask.taskId)}
-          members={roster}
-          identities={identityBySession}
-          overlaps={overlaps}
-          onBack={goBack}
-          onSelectMember={(memberSessionId) => navigate({ kind: "member", memberSessionId })}
-        />
-      );
-    }
-  }
-
-  if (view.kind === "board") {
-    return (
-      <div className="team-panel team-board-view" data-testid="team-task-board">
-        <header className="team-panel-header">
-          <div className="team-detail-back-row">
-            <Button type="button" size="sm" variant="ghost" onClick={goBack} className="team-back-btn">
-              <IconChevronLeft size={16} />
-              <span>{t("team.back")}</span>
-            </Button>
-            <span className="team-detail-title-tag">{t("team.board")}</span>
-            <span className="team-section-count">{tasks.length}</span>
-          </div>
-          <div className="team-panel-actions">
-            <TooltipButton
-              type="button"
-              className="icon-btn icon-btn-square"
-              tooltip={t("team.refresh")}
-              ariaLabel={t("team.refresh")}
-              onClick={() => void loadData()}
-            >
-              <IconRefresh size={14} />
-            </TooltipButton>
-          </div>
-        </header>
-        {error ? (
-          <div className="team-error-state" role="alert">
-            <IconCircleAlert size={18} />
-            <span>{t("team.staleData")}</span>
-            <Button type="button" size="sm" onClick={() => void loadData()}>{t("team.retry")}</Button>
-          </div>
-        ) : null}
-        {overlaps.length > 0 ? (
-          <aside className="team-warning-box" aria-label={t("team.warnings")}>
-            <div className="team-warning-title">
-              <IconTriangleAlert size={14} />
-              <span>{t("team.scopeOverlapCount", { count: overlaps.length })}</span>
-            </div>
-            {overlaps[0]?.taskIds[0] ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => navigate({ kind: "task", taskId: overlaps[0]!.taskIds[0]! })}
-              >
-                {t("team.openOverlapTask")}
-              </Button>
-            ) : null}
-          </aside>
-        ) : null}
-        <div
-          ref={boardScrollRef}
-          className="team-board-scroll"
-          onScroll={(event) => { boardScrollTopRef.current = event.currentTarget.scrollTop; }}
-        >
-          <CompactTeamBoard
-            rows={taskRows}
-            filter={boardFilter}
-            query={boardQuery}
-            onFilter={setBoardFilter}
-            onQuery={setBoardQuery}
-            onOpenTask={(taskId) => navigate({ kind: "task", taskId })}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="team-panel" data-testid="team-panel" data-last-success-at={lastSuccessAt ?? undefined}>
-      <header className="team-panel-header">
-        <div className="team-panel-title">
-          <IconUsers size={18} />
-          <span>{t("team.title")}</span>
-          <TeamStatusBadge snapshot={snapshot} />
-        </div>
-        <div className="team-panel-actions">
-          {isPaused && (
-            <Button
-              type="button"
-              size="sm"
-              variant="primary"
-              disabled={resuming}
-              onClick={() => void handleResume()}
-            >
-              {resuming ? t("common.saving") : t("team.resumeButton")}
-            </Button>
-          )}
-          <TooltipButton
-            type="button"
-            className="icon-btn icon-btn-square"
-            tooltip={t("team.viewPanorama")}
-            ariaLabel={t("team.viewPanorama")}
-            onClick={() => onOpenPanorama()}
-          >
-            <IconWorkflow size={14} />
-          </TooltipButton>
-          <TooltipButton
-            type="button"
-            className="icon-btn icon-btn-square"
-            tooltip={t("team.refresh")}
-            ariaLabel={t("team.refresh")}
-            onClick={() => void loadData()}
-          >
-            <IconRefresh size={14} />
-          </TooltipButton>
-        </div>
-      </header>
-
-      {snapshot?.runLimits && <TeamRunLimitNotice limits={snapshot.runLimits}
-        safelyFinishing={snapshot.leadPhase === "running" || roster.some((member) => member.phase === "running")} />}
-      {overlaps.length > 0 && (
-        <aside className="team-warning-box" aria-label={t("team.warnings")}>
-          <div className="team-warning-title">
-            <IconTriangleAlert size={14} />
-            <span>{t("team.scopeOverlapCount", { count: overlaps.length })}</span>
-          </div>
-          {overlaps[0]?.taskIds[0] ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => navigate({ kind: "task", taskId: overlaps[0]!.taskIds[0]! })}
-            >
-              {t("team.openOverlapTask")}
-            </Button>
-          ) : null}
-        </aside>
-      )}
-      {review && (
+    <div className="team-panel team-workbench-panel" data-testid="team-panel"
+      data-view={review ? "review" : "workbench"} data-last-success-at={lastSuccessAt ?? undefined}>
+      {review ? (
         <TeamLaunchReviewPanel
           key={`${teamSessionId}:${review.reviewId}`}
           teamSessionId={teamSessionId}
           review={review}
           decision={snapshot?.decision}
           onReviewChanged={() => void loadData()}
+          onOpenPanorama={onOpenPanorama}
+          onRefresh={() => void loadData()}
         />
-      )}
-      {snapshot?.decision?.strategy === "lead_only" && snapshot.decision.reason && (
-        <section className="team-launch-review team-launch-review-decision" data-testid="team-lead-decision">
-          <div className="team-launch-review-reason">
-            <span className="team-launch-review-reason-label">
-              {t("team.review.leadOnlyReason")}
-            </span>
-            <p className="team-launch-review-reason-text">{snapshot.decision.reason}</p>
-          </div>
-        </section>
-      )}
-      {error && (
-        <div className="team-error-state" role="alert">
-          <IconCircleAlert size={18} />
-          <span>{snapshot ? t("team.staleData") : error}</span>
-          <Button type="button" size="sm" onClick={() => void loadData()}>
-            {t("team.retry")}
-          </Button>
-        </div>
-      )}
-      {actionError ? (
-        <div className="team-error-state" role="alert">
-          <IconCircleAlert size={18} />
-          <span>{actionError}</span>
-        </div>
+      ) : snapshot ? (
+        <TeamWorkbench
+          snapshot={snapshot}
+          now={now}
+          refreshFailed={Boolean(snapshotError)}
+          resuming={resuming}
+          leadDecision={snapshot.decision}
+          onResume={() => void resume()}
+          onRefresh={() => void loadData()}
+          onOpenPanorama={onOpenPanorama}
+          onOpenTask={({ taskId, subject }) => onOpenTask(taskId, subject ?? "")}
+          onOpenMember={({ memberSessionId, label }) => onOpenMember?.(memberSessionId, label)}
+          onOpenMemberInMain={(memberSessionId) => onSelectSession?.(memberSessionId)}
+        />
       ) : null}
-
-      <section className="team-section">
-        <div className="team-section-header">
-          <span>{t("team.roster")}</span>
-          <span className="team-section-count">{roster.length}</span>
-        </div>
-        {roster.length === 0 ? (
-          <div className="team-empty-state">{t("team.emptyRoster")}</div>
-        ) : (
-          <div className="team-card-list">
-            {roster.map((member) => (
-              <div
-                key={member.memberSessionId}
-                className="team-member-card"
-              >
-                <div className="team-card-top">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="team-member-open-detail"
-                    onClick={() => navigate({ kind: "member", memberSessionId: member.memberSessionId })}
-                  >
-                    <MemberIdentity member={identityBySession.get(member.memberSessionId)!} />
-                  </Button>
-                  <div className="team-card-meta">
-                    <span className="team-badge team-badge-context">
-                      {t(`team.context.${member.contextKind}`)}
-                    </span>
-                    <span className={`team-badge team-phase-${memberVisualPhase(member, isPaused)}`}>
-                      {t(memberPhaseLabelKey(member, isPaused))}
-                    </span>
-                  </div>
-                </div>
-                {member.error ? <div className="team-card-error">{member.error}</div> : null}
-                <div className="team-card-footer">
-                  <div className="team-card-details">
-                    {member.modelId ? <span>{member.modelId}</span> : null}
-                  </div>
-                  {onSelectSession ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => onSelectSession(member.memberSessionId)}
-                    >
-                      {t("team.openSession")}
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <TeamTaskProgress
-        rows={overviewRows}
-        completed={completedCount}
-        total={tasks.length}
-        expanded={progressExpanded}
-        onToggle={() => setProgressExpanded((expanded) => !expanded)}
-        onOpenTask={onOpenTask}
-        onOpenPanorama={() => onOpenPanorama()}
-        onOpenBoard={() => navigate({ kind: "board" })}
-      />
-    </div>
-  );
-}
-
-function TeamMemberDetail({
-  member,
-  identity,
-  tasks,
-  readiness,
-  onBack,
-  onSelectSession,
-  onSelectTask,
-}: {
-  member: TeamMemberRecord;
-  identity: MemberView;
-  tasks: TeamTaskRecord[];
-  readiness: Map<string, TeamTaskReadiness>;
-  onBack: () => void;
-  onSelectSession?: (sessionId: string) => void;
-  onSelectTask: (taskId: string) => void;
-}) {
-  const { t } = useTranslation();
-  const assignedTasks = tasks.filter(
-    (task) =>
-      task.ownerSessionId === member.memberSessionId ||
-      task.ownerMemberName === member.name,
-  );
-
-  return (
-    <div className="team-panel team-detail-view" data-testid="team-member-detail">
-      <header className="team-panel-header">
-        <div className="team-detail-back-row">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={onBack}
-            className="team-back-btn"
-          >
-            <IconChevronLeft size={16} />
-            <span>{t("team.back")}</span>
-          </Button>
-          <span className="team-detail-title-tag">{t("team.memberDetail")}</span>
-        </div>
-        {onSelectSession ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => onSelectSession(member.memberSessionId)}
-          >
-            {t("team.openInMain")}
-          </Button>
-        ) : null}
-      </header>
-
-      <section className="team-member-profile">
-        <div className="team-card-top">
-          <span className="team-card-title team-detail-name">
-            <MemberIdentity member={identity} />
-            <code className="team-member-handle">{member.name}</code>
-          </span>
-          <div className="team-card-meta">
-            <span className="team-badge team-badge-context">
-              {t(`team.context.${member.contextKind}`)}
-            </span>
-            <span className={`team-badge team-phase-${member.phase}`}>
-              {t(`team.phase.${member.phase}`)}
-            </span>
-          </div>
-        </div>
-        {member.description ? (
-          <p className="team-card-desc">{member.description}</p>
-        ) : null}
-        {member.modelId ? (
-          <div className="team-card-details">
-            <span>{member.modelId}</span>
-          </div>
-        ) : null}
-        {member.error ? (
-          <div className="team-card-error">{member.error}</div>
-        ) : null}
-      </section>
-
-      <section className="team-section">
-        <div className="team-section-header">
-          <span>{t("team.assignedTasks")}</span>
-          <span className="team-section-count">{assignedTasks.length}</span>
-        </div>
-        {assignedTasks.length === 0 ? (
-          <div className="team-empty-state">{t("team.noAssignedTasks")}</div>
-        ) : (
-          <div className="team-card-list">
-            {assignedTasks.map((task) => {
-              const taskReadiness = readiness.get(task.taskId);
-              return (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  key={task.taskId}
-                  className="team-task-card team-clickable-card"
-                  onClick={() => onSelectTask(task.taskId)}
-                >
-                  <div className="team-card-top">
-                    <span className="team-card-title">{task.subject}</span>
-                    <div className="team-card-meta">
-                      <span className={`team-badge team-task-status-${task.status}`}>
-                        {t(`team.taskStatus.${task.status}`)}
-                      </span>
-                      {task.status === "pending" && taskReadiness ? (
-                        <span
-                          className={`team-badge team-task-readiness-${taskReadiness.unresolvedBlockedBy.length > 0 ? "blocked" : "ready"}`}
-                          data-readiness={taskReadiness.unresolvedBlockedBy.length > 0 ? "blocked" : "ready"}
-                        >
-                          {t(`team.readiness.${taskReadiness.unresolvedBlockedBy.length > 0 ? "blocked" : "ready"}`)}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </Button>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <TeamMemberTranscript memberSessionId={member.memberSessionId} />
-    </div>
-  );
-}
-
-function TeamTaskDetail({
-  task,
-  taskReadiness,
-  members,
-  identities,
-  overlaps,
-  onBack,
-  onSelectMember,
-}: {
-  task: TeamTaskRecord;
-  taskReadiness?: TeamTaskReadiness;
-  members: TeamMemberRecord[];
-  identities: Map<string, MemberView>;
-  overlaps: TeamSnapshot["scopeOverlaps"];
-  onBack: () => void;
-  onSelectMember: (memberSessionId: string) => void;
-}) {
-  const { t } = useTranslation();
-  const ownerMember = members.find(
-    (m) =>
-      (task.ownerSessionId && m.memberSessionId === task.ownerSessionId) ||
-      (task.ownerMemberName && m.name === task.ownerMemberName),
-  );
-  const taskOverlaps = overlaps.filter((overlap) => overlap.taskIds.includes(task.taskId));
-
-  return (
-    <div className="team-panel team-detail-view" data-testid="team-task-detail">
-      <header className="team-panel-header">
-        <div className="team-detail-back-row">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={onBack}
-            className="team-back-btn"
-          >
-            <IconChevronLeft size={16} />
-            <span>{t("team.back")}</span>
-          </Button>
-          <span className="team-detail-title-tag">{t("team.taskDetail")}</span>
-        </div>
-      </header>
-
-      <section className="team-task-profile">
-        <div className="team-card-top">
-          <span className="team-card-title team-detail-name">{task.subject}</span>
-          <div className="team-card-meta">
-            <span className={`team-badge team-task-status-${task.status}`}>
-              {t(`team.taskStatus.${task.status}`)}
-            </span>
-            {task.status === "pending" && taskReadiness ? (
-              <span
-                className={`team-badge team-task-readiness-${taskReadiness.unresolvedBlockedBy.length > 0 ? "blocked" : "ready"}`}
-                data-readiness={taskReadiness.unresolvedBlockedBy.length > 0 ? "blocked" : "ready"}
-              >
-                {t(`team.readiness.${taskReadiness.unresolvedBlockedBy.length > 0 ? "blocked" : "ready"}`)}
-              </span>
-            ) : null}
-          </div>
-        </div>
-        {task.description ? (
-          <p className="team-card-desc">{task.description}</p>
-        ) : null}
-      </section>
-
-      <TeamTaskBrief task={task} ownerMember={ownerMember} identities={identities}
-        taskOverlaps={taskOverlaps} onSelectMember={onSelectMember} />
     </div>
   );
 }

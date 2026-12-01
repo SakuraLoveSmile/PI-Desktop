@@ -48,8 +48,10 @@ export function orderTeamMembers<T extends Pick<TeamMemberRecord, "phase">>(memb
     .map(({ member }) => member);
 }
 
-export type TaskVisualState = TeamTaskRecord["status"] | "blocked";
+/** A task's state as a reader sees it: an unresolved pending task is blocked, and a running task of a paused Team is paused. */
+export type TaskVisualState = TeamTaskRecord["status"] | "blocked" | "paused";
 export function taskStateLabelKey(state: TaskVisualState): string {
+  if (state === "paused") return "team.pausedBadge";
   return state === "blocked" ? "team.waitingForDependencies" : `team.taskStatus.${state}`;
 }
 
@@ -151,6 +153,7 @@ export function projectMemberIdentities(
 export function taskVisualState(
   task: TeamTaskRecord,
   readiness: TeamBoardProjection["readiness"][number] | undefined,
+  paused = false,
 ): TaskVisualState {
   if (
     task.status === "pending" &&
@@ -158,6 +161,7 @@ export function taskVisualState(
   ) {
     return "blocked";
   }
+  if (paused && task.status === "in_progress") return "paused";
   return task.status;
 }
 
@@ -182,7 +186,7 @@ export function buildTeamTaskRows(
     .map((task, index) => ({
       task,
       ordinal: index + 1,
-      state: taskVisualState(task, readinessByTask.get(task.taskId)),
+      state: taskVisualState(task, readinessByTask.get(task.taskId), paused),
       owner: task.ownerSessionId
         ? identityBySession.get(task.ownerSessionId)
         : task.ownerMemberName
@@ -208,6 +212,7 @@ export function localizedTeamSnapshotError(error: string, translate: (key: strin
 const overviewPriority: Record<TaskVisualState, number> = {
   failed: 0,
   in_progress: 1,
+  paused: 1,
   blocked: 2,
   pending: 3,
   completed: 4,

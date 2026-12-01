@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useTeamSnapshot } from "../../../hooks/useTeamSnapshot";
-import { localizedTeamSnapshotError, memberFocusTask, projectMemberIdentities } from "../../../lib/team-presentation";
-import { IconExternal } from "../../icons";
-import { TeamStatusGlyph, glyphStateForMemberPhase } from "./TeamStatusGlyph";
-import { Button, TooltipButton } from "../../ui";
-import { MemberIdentity } from "./TeamTaskProgress";
+import { composerModelDisplayName } from "../../../lib/composer-models";
+import { localizedTeamSnapshotError, memberFocusTask, memberVisualPhase, projectMemberIdentities } from "../../../lib/team-presentation";
+import { useAppStore } from "../../../stores/app-store";
+import { Button } from "../../ui";
+import { TeamMemberTabHeader } from "./TeamMemberTabHeader";
 import { TeamMemberTranscript } from "./TeamMemberTranscript";
 
 export function TeamMemberTab({ teamSessionId, memberSessionId, onOpenTask, onSelectSession }: {
@@ -14,28 +14,26 @@ export function TeamMemberTab({ teamSessionId, memberSessionId, onOpenTask, onSe
 }) {
   const { t } = useTranslation();
   const { snapshot, error, refresh } = useTeamSnapshot(teamSessionId);
+  // FD24: the meta line names the model the way the composer names it, so the provider
+  // lookup happens here and the header only renders the string it is handed.
+  const providers = useAppStore((state) => state.providers);
   const member = snapshot?.members.find((item) => item.memberSessionId === memberSessionId);
   const identity = projectMemberIdentities(snapshot?.members ?? [], snapshot?.paused).find((item) => item.sessionId === memberSessionId);
   const focus = member ? memberFocusTask(member, snapshot?.tasks ?? []) : undefined;
   const phase = member?.phase ?? "idle";
-  const visualPhase = snapshot?.paused ? "paused" : phase;
+  const provider = providers.find((candidate) => candidate.id === member?.providerId);
   return (
     <section className="team-work-tab" data-testid="team-member-tab" aria-label={t("team.memberDetail")}>
-      <header className="team-work-tab-header">
-        <div className="team-work-tab-row">
-          <span className="team-work-tab-identity">{identity ? <MemberIdentity member={identity} avatarSize={16} /> : t("team.memberDetail")}</span>
-          {member ? <span className="team-work-tab-status" data-phase={visualPhase}><TeamStatusGlyph state={glyphStateForMemberPhase(visualPhase)} decorative /><span>{t(visualPhase === "paused" ? "team.pausedBadge" : `team.phase.${visualPhase}`)}</span></span> : null}
-        </div>
-        <div className="team-work-tab-row">
-          <span className="team-work-tab-connector" aria-hidden="true" />
-          <h2 className="team-work-tab-title">{focus ? <TooltipButton className="team-work-tab-task-link" tooltip={focus.subject} ariaLabel={focus.subject}
-            onClick={() => onOpenTask(focus.taskId, focus.subject)}>{focus.subject}</TooltipButton> : t("team.noCurrentTask")}</h2>
-          <div className="team-work-tab-actions">
-            <TooltipButton className="team-work-tab-action" tooltip={t("team.openInMain")} ariaLabel={t("team.openInMain")}
-              disabled={!onSelectSession} onClick={() => onSelectSession?.(memberSessionId)}><IconExternal size={16} aria-hidden /></TooltipButton>
-          </div>
-        </div>
-      </header>
+      <TeamMemberTabHeader
+        identity={identity}
+        modelLabel={member?.modelId ? composerModelDisplayName(provider, member.modelId) : undefined}
+        providerName={provider ? provider.name || provider.id : undefined}
+        contextKind={member?.contextKind}
+        phase={member ? memberVisualPhase(member, Boolean(snapshot?.paused)) : undefined}
+        focusSubject={focus?.subject}
+        onOpenTask={focus ? () => onOpenTask(focus.taskId, focus.subject) : undefined}
+        onSelectSession={onSelectSession ? () => onSelectSession(memberSessionId) : undefined}
+      />
       {error ? <div className="team-error-state team-error-banner" role="alert">
         <span>{localizedTeamSnapshotError(error, t)}</span>
         <Button size="sm" onClick={() => void refresh()}>{t("team.retry")}</Button>

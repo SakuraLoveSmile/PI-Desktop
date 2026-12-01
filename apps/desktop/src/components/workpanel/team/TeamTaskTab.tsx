@@ -6,7 +6,7 @@ import { buildTeamTaskRows, localizedTeamSnapshotError, projectMemberIdentities,
 import { IconExternal, IconInfo } from "../../icons";
 import { TeamStatusGlyph } from "./TeamStatusGlyph";
 import { Button, TooltipButton } from "../../ui";
-import { MemberIdentity } from "./TeamTaskProgress";
+import { MemberIdentity } from "./MemberIdentity";
 import { TeamTaskBrief } from "./TeamTaskBrief";
 import { TeamMemberTranscript } from "./TeamMemberTranscript";
 

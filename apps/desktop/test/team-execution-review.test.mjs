@@ -269,25 +269,25 @@ test("TeamPanel preserves user approval history but never renders automatic rese
       useState: (value) => [typeof value === "function" ? value() : value, () => {}],
     };
     const presentation = await load("../src/lib/team-presentation.ts");
-    const view = await load("../src/lib/team-panel-view.ts");
     let current = snapshot();
     let currentMode = "agent";
     let checkpoint;
     const { TeamPanel } = await load("../src/components/workpanel/TeamPanel.tsx", {
       react, "react/jsx-runtime": { jsx, jsxs: jsx },
       "react-i18next": { useTranslation: () => ({ t: (key) => key }) },
-      "../../lib/api": { api: {} }, "../../lib/team-panel-view": view,
+      "../../lib/api": { api: {} },
       "../../hooks/useTeamSnapshot": { useTeamSnapshot: () => ({ snapshot: current, refresh: async () => {} }) },
       "../../hooks/useTeamExecutionReview": f.hook,
+      "../../hooks/useTeamResume": { useTeamResume: () => ({ resuming: false, resume: async () => {} }) },
       "../../stores/app-store": {
         useAppStore: (selector) => selector({ sessions: [lead("lead-a", { mode: currentMode })], planCheckpoints: { "lead-a": checkpoint } }),
       },
       "../../lib/team-presentation": presentation,
       "./TeamLaunchReviewPanel": { TeamLaunchReviewPanel: reviewPanel },
+      "./team/TeamWorkbench": { TeamWorkbench: () => null },
+      "../../features/chat/activity/use-subagent-clock": { useSubagentClock: () => 0 },
       "../icons": {}, "../ui": {}, "./team/TeamMemberTranscript": {},
-      "./team/TeamRunLimitNotice": { TeamRunLimitNotice: () => null },
-      "./team/TeamTaskBrief": {}, "./team/CompactTeamBoard": {},
-      "./team/TeamStatusBadge": {}, "./team/TeamTaskProgress": {}, "../../styles/team-panel.css": {},
+      "../../styles/team-panel.css": {},
     });
     const findReview = (node) => {
       if (!node || typeof node !== "object") return undefined;

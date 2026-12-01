@@ -20,11 +20,13 @@ export function glyphStateForMemberPhase(phase: TeamMemberVisualPhase): TeamGlyp
   return "pending";
 }
 
-export function TeamStatusGlyph({ state, size = 16, decorative = false }: {
+export function TeamStatusGlyph({ state, size = 16, decorative = false, testId }: {
   state: TeamGlyphState;
   size?: 12 | 16;
   /** True where adjacent text already says the same thing, so a reader hears it once. */
   decorative?: boolean;
+  /** Where SPEC §7.1 gives this particular glyph its own hook. */
+  testId?: string;
 }) {
   const { t } = useTranslation();
   const name = state === "paused" ? t("team.pausedBadge") : t(taskStateLabelKey(state));
@@ -39,6 +41,7 @@ export function TeamStatusGlyph({ state, size = 16, decorative = false }: {
       className="team-glyph"
       data-team-glyph
       data-state={state}
+      data-testid={testId}
       title={decorative ? undefined : name}
       role={decorative ? undefined : "img"}
       aria-label={decorative ? undefined : name}

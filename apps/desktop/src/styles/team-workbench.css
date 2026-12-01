@@ -1,0 +1,274 @@
+/*
+ * The Expert Team workbench (SPEC §3.3–§3.4). Sections own their gutters, so the
+ * panel root itself carries no padding; every size here is the canvas metric scaled
+ * by --font-scale, and every colour is a --ds-* token.
+ */
+.team-panel.team-workbench-panel { padding: 0; gap: 0; overflow-x: hidden; }
+.team-workbench { display: flex; flex-direction: column; min-width: 0; }
+
+/* §4.1 header */
+.team-wb-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(48px * var(--font-scale));
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+.team-wb-header > svg { flex: none; color: var(--ds-text-primary); }
+.team-wb-title { flex: none; color: var(--ds-text-primary); font-size: var(--text-base); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.team-wb-status { display: inline-flex; flex: 1; min-width: 0; align-items: center; gap: 6px; color: var(--ds-text-secondary); font-size: var(--text-sm); }
+.team-wb-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-wb-dot { flex: none; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--ds-accent); }
+.team-wb-status[data-tone="warning"] .team-wb-dot { background: var(--ds-warning); }
+.team-wb-status[data-tone="success"] .team-wb-dot { background: var(--ds-success); }
+.team-wb-panorama {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-2xs);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.team-wb-panorama:hover { background: var(--ds-bg-hover); color: var(--ds-text-primary); }
+.team-wb-panorama:focus-visible,
+.team-wb-more:focus-visible,
+.team-wb-text-action:focus-visible,
+.team-wb-member-main:focus-visible,
+.team-wb-member-open:focus-visible,
+.team-wb-task:focus-visible,
+.team-wb-group-toggle:focus-visible { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+.team-wb-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(28px * var(--font-scale));
+  height: calc(28px * var(--font-scale));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2xs);
+  background: transparent;
+  color: var(--ds-text-muted);
+}
+.team-wb-more:hover { background: var(--ds-bg-hover); color: var(--ds-text-primary); }
+
+/* Lead-only decision (FD16), directly under the header. */
+.team-wb-decision { margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--ds-tile); }
+.team-wb-decision-label { color: var(--ds-text-muted); font-size: var(--text-xs); }
+.team-wb-decision-text { margin: 4px 0 0; color: var(--ds-text-primary); font-size: var(--text-sm); line-height: var(--leading-prose); }
+
+/* §4.2 attention strip */
+.team-wb-attention {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 16px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.team-wb-attention[data-tone="error"] { background: color-mix(in oklab, var(--ds-error) 10%, transparent); }
+.team-wb-attention[data-tone="warning"] { background: color-mix(in oklab, var(--ds-warning) 12%, transparent); }
+.team-wb-attention-item { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.team-wb-attention-item > svg { flex: none; }
+.team-wb-attention-item[data-ink="error"] > svg { color: var(--ds-error-ink); }
+.team-wb-attention-item[data-ink="warning"] > svg { color: var(--ds-warning-ink); }
+.team-wb-attention-text { flex: 1; min-width: 0; }
+.team-wb-attention-sub {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+.team-wb-text-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.team-wb-text-action:hover { color: var(--ds-text-primary); }
+/* SPEC §3.1 sizes the primary small button from the token scale (padding 4×10, --text-xs, 24 tall).
+   The shared Button's size="sm" utilities are layered and lose to `.btn`'s unlayered base, so the
+   Team surfaces pin the stated metrics at the call site rather than shipping a 33px tall button no
+   frame shows. The Button component itself is untouched. */
+.team-primary-sm.btn { padding: 4px 10px; font-size: var(--text-xs); line-height: var(--leading-body); font-weight: var(--font-weight-medium); }
+.team-wb-error-ink { color: var(--ds-error-ink); }
+.team-wb-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* §4.3 progress */
+.team-wb-progress { flex: none; min-width: 0; padding: 14px 16px 0; }
+.team-wb-bar { display: flex; gap: 2px; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--ds-bg-hover); }
+.team-wb-bar > i { display: block; height: 100%; flex-basis: 0; }
+.team-wb-segment-completed { background: var(--ds-success); }
+.team-wb-segment-in_progress { background: var(--ds-accent); }
+.team-wb-segment-paused { background: var(--ds-warning); }
+.team-wb-segment-failed { background: var(--ds-error); }
+.team-wb-segment-waiting { background: var(--ds-border-strong); }
+.team-wb-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; color: var(--ds-text-secondary); font-size: var(--text-xs); }
+.team-wb-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.team-wb-swatch { display: inline-block; width: 6px; height: 6px; border-radius: var(--radius-4xs); }
+.team-wb-limit { margin-top: 6px; color: var(--ds-text-muted); font-size: var(--text-xs); }
+
+/* §4.4/§4.5 section headings and divider */
+.team-wb-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 16px 6px;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+}
+.team-wb-count { color: var(--ds-text-muted); font-variant-numeric: tabular-nums; }
+.team-wb-divider { border-top: 1px solid var(--ds-border-subtle); margin-top: 8px; }
+.team-wb-spacer { height: 12px; }
+.team-wb-empty { margin: 4px 16px; color: var(--ds-text-muted); font-size: var(--text-xs); }
+
+/* §4.4 members */
+.team-wb-member {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: calc(44px * var(--font-scale));
+  padding: 4px 16px;
+}
+.team-wb-member:hover { background: var(--ds-bg-hover); }
+.team-wb-member-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.team-wb-member-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.team-wb-member-name { overflow: hidden; color: var(--ds-text-primary); font-size: var(--text-md); text-overflow: ellipsis; white-space: nowrap; }
+.team-wb-member-detail { overflow: hidden; color: var(--ds-text-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.team-wb-phase { flex: none; font-size: var(--text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ds-text-secondary); }
+.team-wb-phase[data-tone="primary"] { color: var(--ds-text-primary); }
+.team-wb-phase[data-tone="warning"] { color: var(--ds-warning-ink); }
+.team-wb-phase[data-tone="error"] { color: var(--ds-error-ink); }
+.team-wb-lead .team-wb-phase { color: var(--ds-text-secondary); }
+.team-wb-lead[data-state="paused"] .team-wb-phase { color: var(--ds-warning-ink); }
+.team-wb-member-open {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: inline-flex;
+  visibility: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-3xs);
+  background: transparent;
+  color: var(--ds-text-muted);
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.team-wb-member:is(:hover, :focus-within) .team-wb-member-open { visibility: visible; opacity: 1; }
+.team-wb-member-open:hover { background: var(--ds-bg-active); color: var(--ds-text-primary); }
+/* W-MEM-OPEN replaces the phase text in the trailing slot while the row is hovered or focus is inside it. */
+.team-wb-member:is(:hover, :focus-within) .team-wb-phase { visibility: hidden; }
+.team-wb-avatar { position: relative; display: inline-flex; flex: none; }
+.team-wb-avatar-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--ds-text-muted);
+  box-shadow: 0 0 0 1.5px var(--ds-bg-primary);
+}
+.team-wb-avatar[data-phase="running"] .team-wb-avatar-dot { background: var(--ds-accent); }
+.team-wb-avatar[data-phase="paused"] .team-wb-avatar-dot { background: var(--ds-warning); }
+.team-wb-avatar[data-phase="completed"] .team-wb-avatar-dot { background: var(--ds-success); }
+.team-wb-avatar[data-phase="failed"] .team-wb-avatar-dot { background: var(--ds-error); }
+.team-wb-lead-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(20px * var(--font-scale));
+  height: calc(20px * var(--font-scale));
+  border-radius: var(--radius-3xs);
+  background: var(--ds-bg-active);
+  color: var(--ds-text-secondary);
+}
+
+/* §4.5 tasks */
+.team-wb-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(28px * var(--font-scale));
+  margin: 2px 16px 4px;
+  padding: 0 10px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-xs);
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
+}
+.team-wb-search > svg { flex: none; }
+/* The field's own outline is off, so the frame around it carries the focus ring. */
+.team-wb-search:focus-within { outline: 2px solid var(--ds-accent); outline-offset: 2px; }
+.team-wb-search-input.field-input { flex: 1; min-width: 0; height: auto; padding: 0; border: 0; background: transparent; color: var(--ds-text-primary); font-size: var(--text-sm); outline: none; }
+.team-wb-search-input.field-input::placeholder { color: var(--ds-text-muted); }
+.team-wb-group {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px 2px;
+  border: 0;
+  background: none;
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.team-wb-group > svg { flex: none; color: var(--ds-text-muted); }
+.team-wb-group-toggle:hover { color: var(--ds-text-secondary); }
+.team-wb-task {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(32px * var(--font-scale));
+  padding: 2px 16px;
+  border: 0;
+  background: none;
+  color: var(--ds-text-primary);
+  font: inherit;
+  text-align: left;
+}
+.team-wb-task:hover { background: var(--ds-bg-hover); }
+.team-wb-task-title { flex: 1; min-width: 0; overflow: hidden; font-size: var(--text-md); text-overflow: ellipsis; white-space: nowrap; }
+.team-wb-task-blocked { color: var(--ds-text-muted); }
+.team-wb-owner { display: inline-flex; flex: none; align-items: center; gap: 4px; color: var(--ds-text-secondary); font-size: var(--text-xs); white-space: nowrap; }
+.team-wb-owner[data-unassigned="true"] { color: var(--ds-text-muted); }
