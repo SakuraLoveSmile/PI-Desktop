@@ -20,11 +20,18 @@
   font-size: var(--text-md);
   text-align: left;
 }
+/* SPEC §3.6, §4.9: the model · context line gives way before the identity and the status. */
+.team-work-tab-meta {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .team-work-tab-status { display: inline-flex; flex: none; align-items: center; gap: 4px; color: var(--ds-text-primary); font-size: var(--text-md); }
-.team-work-tab-status > svg { color: var(--ds-text-muted); }
-.team-work-tab-status[data-phase="completed"] > svg { color: var(--ds-success-ink); }
-.team-work-tab-status[data-phase="failed"] > svg { color: var(--ds-error-ink); }
-.team-work-tab-status[data-phase="paused"] > svg { color: var(--ds-warning-ink); }
 .team-work-tab-connector {
   flex: none;
   align-self: flex-start;

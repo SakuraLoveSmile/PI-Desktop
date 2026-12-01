@@ -1,0 +1,30 @@
+/*
+ * The chat attention card (SPEC §3.6, §4.8). One card in the existing
+ * `.transcript-runtime-status` slot, at the full transcript width: review tone is the
+ * accent tint, paused tone is the warning tint the panel strip already uses.
+ */
+.team-attention-lane { display: block; min-width: 0; }
+.team-attention-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-md);
+  color: var(--ds-text-primary);
+}
+.team-attention-card[data-kind="review"] { background: color-mix(in oklab, var(--ds-accent) 7%, transparent); }
+.team-attention-card[data-kind="paused"] { background: color-mix(in oklab, var(--ds-warning) 12%, transparent); }
+.team-attention-card-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+.team-attention-card[data-kind="paused"] .team-attention-card-icon { color: var(--ds-warning-ink); }
+.team-attention-card-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.team-attention-card-title { color: var(--ds-text-primary); font-size: var(--text-md); font-weight: var(--font-weight-medium); }
+.team-attention-card-sub {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+}
