@@ -37,7 +37,7 @@ export function TeamMemberTabHeader({
     ? t("team.memberTab.meta", { model: modelLabel, context: t(`team.context.${contextKind}`) })
     : undefined;
   return (
-    <header className="team-work-tab-header">
+    <header className="team-work-tab-header team-work-tab-header-meta">
       <div className="team-work-tab-row">
         <span className="team-work-tab-identity">{identity ? <MemberIdentity member={identity} avatarSize={16} /> : t("team.memberDetail")}</span>
         {meta ? <span className="team-work-tab-meta" data-testid="team-member-tab-meta" title={providerName}>{meta}</span> : null}

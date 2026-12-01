@@ -84,3 +84,7 @@
   white-space: nowrap;
 }
 .team-work-tab-title:has(> .team-work-tab-task-link) { overflow: visible; }
+/* The member tab's meta line sits on the same row as a 24px open-in-main control, so
+   its second row keeps that control's height instead of the compact negative margin
+   the other tab header uses (SPEC §3.6, member-tab frames). */
+.team-work-tab-header-meta .team-work-tab-actions { margin-block: 0; }
