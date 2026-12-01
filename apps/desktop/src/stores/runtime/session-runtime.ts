@@ -114,6 +114,9 @@ export type SessionRuntime = {
     agentName?: string;
   } | undefined;
   removeToolStart: (toolCallId: string) => void;
+  /** Claim a plan-only running flag on activation. On settlement, clear only a flag it owns. */
+  claimPlanRunUpdate: (sessionId: string, active: boolean) => boolean;
+  releasePlanRunOwnership: (sessionId: string) => void;
   nextPlanSyncGeneration: (sessionId: string) => number;
   planSyncGeneration: (sessionId: string) => number;
 };
@@ -135,6 +138,7 @@ export function createSessionRuntime({ get, set }: StoreAccess): SessionRuntime 
   const sessionDetailLoads = new Map<string, ReturnType<typeof api.getSession>>();
   const toolStartsByCallId = new Map<string, ToolStart>();
   const planSyncGenerations = new Map<string, number>();
+  const planOwnedRunning = new Set<string>();
 
   function cacheSessionTranscript(
     id: string,
@@ -452,6 +456,12 @@ export function createSessionRuntime({ get, set }: StoreAccess): SessionRuntime 
     recordToolStart,
     getToolStart: (toolCallId) => toolStartsByCallId.get(toolCallId),
     removeToolStart: (toolCallId) => toolStartsByCallId.delete(toolCallId),
+    claimPlanRunUpdate: (sessionId, active) => {
+      if (!active) return planOwnedRunning.delete(sessionId);
+      if (!get().runningSessions[sessionId]) planOwnedRunning.add(sessionId);
+      return true;
+    },
+    releasePlanRunOwnership: (sessionId) => { planOwnedRunning.delete(sessionId); },
     nextPlanSyncGeneration: (sessionId) => {
       const next = (planSyncGenerations.get(sessionId) ?? 0) + 1;
       planSyncGenerations.set(sessionId, next);

@@ -5,6 +5,8 @@ import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { en } from "@pi-desktop/i18n";
 import type { AgentActivity, UiMessage } from "@pi-desktop/shared";
+import { SessionPane } from "../../apps/desktop/src/components/SessionPane";
+import { api } from "../../apps/desktop/src/lib/api";
 import { ChatTranscript } from "../../apps/desktop/src/features/chat/transcript/ChatTranscript";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 
@@ -393,6 +395,47 @@ export async function transcriptStatusProbe() {
     );
     await render({ isRunning: false });
     noStatus("terminal turn hides even a retained runtime phase");
+    // Reopen the completed Goal through the same store read used by session
+    // selection. The pane subscribes to the production per-session run flag.
+    const beforeGoal = useAppStore.getState();
+    const pendingPlans = api.pendingPlans;
+    const finishedGoal = {
+      id: "completed-proposal", executionId: "completed-execution", sessionId,
+      turnId: "planning-turn", toolCallId: "submit", kind: "goal", title: "Completed goal",
+      question: "Proceed?", markdown: "Goal", plan: "Goal", version: 1,
+      status: "approved", executionState: "completed", createdAt, updatedAt: createdAt,
+    } as const;
+    try {
+      api.pendingPlans = async () => ({ state: "inactive", plans: [], history: [finishedGoal] });
+      flushSync(() => {
+        useAppStore.setState({
+          activeSessionId: sessionId, messages: [user, { ...answer, status: "complete" }],
+          runningSessions: { [sessionId]: false }, agentStatuses: {}, planningStates: {},
+          planCheckpoints: { [sessionId]: { ...finishedGoal, executionState: "running" } },
+          goalReports: { [sessionId]: [{
+            reportId: "ready-report", sessionId, executionId: finishedGoal.executionId,
+            proposalId: finishedGoal.id, status: "ready", executionStatus: "completed", verdict: "met",
+            integrity: "structured", summary: "Goal achieved.", goalTitle: finishedGoal.title,
+            completedAt: 1, createdAt: 1,
+          }] },
+        });
+        root.render(<I18nextProvider i18n={i18n}><SessionPane sessionId={sessionId} visible /></I18nextProvider>);
+      });
+      await useAppStore.getState().restorePendingPlan(sessionId);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      check(Boolean(indicator("goal-report-card")) && !host.querySelector(".transcript-runtime-status"),
+        "restoring a finished follow-up keeps its Goal report and removes the running lane");
+      flushSync(() => useAppStore.getState().handleAgentEvent({
+        sessionId, turnId: "next-turn", ts: Date.now(), event: { type: "agent_start" },
+      }));
+      await useAppStore.getState().restorePendingPlan(sessionId);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      check(Boolean(indicator("goal-report-card")) && Boolean(indicator("working-indicator")),
+        "a completed Goal in history leaves its genuine follow-up visibly running");
+    } finally {
+      api.pendingPlans = pendingPlans;
+      useAppStore.setState(beforeGoal);
+    }
     return { ok: failures.length === 0, checks, failures };
   } finally {
     flushSync(() => root.unmount());

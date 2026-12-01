@@ -5,6 +5,8 @@ import { I18nextProvider } from "react-i18next";
 import { en } from "@pi-desktop/i18n";
 import type { BackgroundProcessDetail, BackgroundProcessesChanged, BackgroundProcessSummary, HostStatusEvent } from "@pi-desktop/shared";
 import { SessionActivityRail, type SessionActivityRailProps } from "../../apps/desktop/src/features/chat/activity/SessionActivityRail";
+import { TeamRailGroup } from "../../apps/desktop/src/components/workpanel/team/TeamRailGroup";
+import { CANVAS_NOW, teamSnapshotFor } from "../../apps/desktop/test/fixtures/team-canvas";
 import { ActivitySectionGrip } from "../../apps/desktop/src/features/chat/activity/ActivitySectionGrip";
 import { activitySectionOrderStore } from "../../apps/desktop/src/features/chat/activity/use-activity-section-order";
 import { BackgroundProcessDetails } from "../../apps/desktop/src/features/chat/activity/BackgroundProcessDetails";
@@ -79,7 +81,7 @@ export async function sessionActivityRailProbe(capture?: (stage: "service-list" 
         ? "sections and their groups start open and only the sources fold" : `disclosure defaults read ${disclosureState}`);
     check(Boolean(host.querySelector('[data-activity-group="artifacts"] [data-activity-id="output"]')) && !host.querySelector('[data-activity-group="outputs"] .session-activity-disclosure'),
       "outputs are listed directly under Artifacts, with no fold of their own");
-    check(!host.querySelector('[data-activity-group="team-members"]') && !host.querySelector(".session-activity-empty"), "groups without rows are left out");
+    check(!host.querySelector('[data-activity-group="teamTasks"]') && !host.querySelector(".session-activity-empty"), "groups without rows are left out");
     check(host.querySelectorAll("[data-process-id]").length === 1, "rail shows only the explicit session's processes");
     check(Boolean(host.querySelector(".subagent-activity-overview-main")) && Boolean(host.querySelector(".subagent-activity-overview-detail")), "Overview separates agent identity/status from task/timing");
     check(/^00:[2-3]\d$/.test(host.querySelector(".subagent-activity-elapsed")?.textContent ?? ""), "a running agent started 20 seconds ago shows its elapsed time as a clock");
@@ -207,12 +209,15 @@ export async function sessionActivityRailProbe(capture?: (stage: "service-list" 
     check(stops.length === 0, "Clearing ended records does not stop a process");
     renderRail({ ...railProps, processes: [process, { ...process, id: "timeout", status: "timed_out" }] });
     check(host.querySelector('[data-process-id="timeout"] .session-activity-status')?.getAttribute("data-tone") === "warning", "Tool timeout uses a distinct warning tone");
+    const team = teamSnapshotFor("run");
+    const workingMember = team.members.find((member) => member.phase === "running")?.presentation?.displayName;
     const remainingProps: SessionActivityRailProps = {
       ...railProps, sessionId: "remaining-a", rangeLimited: true, hasMoreBefore: true,
       onLoadEarlier: () => opened.push("load-earlier"), onReturnToLatest: () => opened.push("return-latest"),
       agents: Array.from({ length: 7 }, (_, index) => ({ id: `expert-${index}`, label: `Expert ${index}`, detail: "A long task summary which should remain bounded at narrow widths",
         status: index === 6 ? "failed" : "completed", statusLabel: index === 6 ? "Failed" : "Completed", onOpen: () => opened.push(`expert-${index}`) })),
-      teamMembers: [{ id: "member", label: "Team member", roleLabel: "Reviewer", status: "running", statusLabel: "Running" }],
+      teamTasks: <TeamRailGroup snapshot={team} now={CANVAS_NOW} onOpen={() => opened.push("team")}
+        onViewAll={() => opened.push("team-tasks")} onOpenTask={({ taskId }) => opened.push(taskId)} />,
       outputs: [{ id: "merged-output", label: "src/result.ts", path: "src/result.ts", groupLabel: "src", changeCount: 2, addedLines: 3, removedLines: 1,
         lastChangedAt: "2026-10-10T01:00:00Z", onOpen: () => opened.push("open-output"), onLocate: () => opened.push("locate-output"), onCopyPath: () => opened.push("copy-output") }],
       sources: [{ id: "domain", label: "docs.example.org", sourceCount: 3, onOpen: () => opened.push("open-source") }],
@@ -224,7 +229,8 @@ export async function sessionActivityRailProbe(capture?: (stage: "service-list" 
     };
     renderRail(remainingProps); await paint();
     check(host.querySelectorAll('[data-activity-group="agents"] [data-activity-item-id]').length === 5, "long agent list starts with five rows");
-    check(Boolean(host.querySelector('[data-activity-group="team-members"]')) && !host.querySelector('[data-activity-group="agents"]')?.textContent?.includes("Team member"), "Team members have a separate role group");
+    check(Boolean(workingMember && host.querySelector('[data-activity-group="teamTasks"] [data-testid="activity-team-summary"]')?.textContent?.includes(workingMember) &&
+      !host.querySelector('[data-activity-group="agents"]')?.textContent?.includes(workingMember)), "The Team group shows its working member separately from sub-agents");
     check(!host.querySelector('.subagent-activity-avatar') && Boolean(host.querySelector('.session-activity-agent-glyph')), "Overview uses a status glyph without decorative avatars");
     const groupHeading = (group: string) => host.querySelector(`[data-activity-group="${group}"] .session-activity-disclosure`);
     click(groupHeading("agents"));
@@ -235,7 +241,7 @@ export async function sessionActivityRailProbe(capture?: (stage: "service-list" 
     await until(() => Boolean(host.querySelector('[data-activity-item-id="expert-6"]')?.contains(document.activeElement)), "attention transfers keyboard focus to the target row");
     click(groupHeading("agents")); await paint();
     check(groupHeading("agents")?.getAttribute('aria-expanded') === 'false', "manual collapse works after attention reveal");
-    renderRail({ ...remainingProps, sessionId: "remaining-b", agents: [], teamMembers: [], processes: [], attentionItems: [] });
+    renderRail({ ...remainingProps, sessionId: "remaining-b", agents: [], teamTasks: undefined, processes: [], attentionItems: [] });
     renderRail(remainingProps); await paint();
     check(groupHeading("agents")?.getAttribute('aria-expanded') === 'false', "attention reveal does not reopen on returning to unchanged session");
     click(groupHeading("agents"));
