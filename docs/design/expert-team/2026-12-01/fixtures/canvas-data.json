@@ -1,0 +1,353 @@
+{
+  "base": "main 82dea8dd3 (v0.15.30)",
+  "roles": {
+    "planner": "规划师",
+    "executor": "执行者",
+    "researcher": "调研员",
+    "reviewer": "审阅者",
+    "collaborator": "成员"
+  },
+  "experts": {
+    "alan": {
+      "role": "planner",
+      "name": "阿岚",
+      "duty": "负责接口与模块划分",
+      "reused": false,
+      "model": "Claude Sonnet 4.5",
+      "context": "fresh"
+    },
+    "lin": {
+      "role": "executor",
+      "name": "小林",
+      "duty": "实现 WAL、压缩与恢复",
+      "reused": true,
+      "model": "Claude Sonnet 4.5",
+      "context": "fork"
+    },
+    "mia": {
+      "role": "researcher",
+      "name": "米娅",
+      "duty": "基准测试与性能数据",
+      "reused": false,
+      "model": "GPT-5",
+      "context": "fresh"
+    },
+    "zhou": {
+      "role": "reviewer",
+      "name": "周周",
+      "duty": "并发安全与代码审阅",
+      "reused": false,
+      "model": "Claude Opus 4.1",
+      "context": "fresh"
+    }
+  },
+  "roster": [
+    "alan",
+    "lin",
+    "mia",
+    "zhou"
+  ],
+  "tasks": [
+    {
+      "n": 1,
+      "subject": "设计存储引擎接口",
+      "status": "completed",
+      "owner": "alan",
+      "blockedBy": []
+    },
+    {
+      "n": 2,
+      "subject": "实现 WAL 与崩溃恢复",
+      "status": "in_progress",
+      "owner": "lin",
+      "blockedBy": []
+    },
+    {
+      "n": 3,
+      "subject": "编写基准测试",
+      "status": "in_progress",
+      "owner": "mia",
+      "blockedBy": []
+    },
+    {
+      "n": 4,
+      "subject": "实现 LSM 压缩",
+      "status": "blocked",
+      "owner": "lin",
+      "blockedBy": [
+        2
+      ]
+    },
+    {
+      "n": 5,
+      "subject": "审阅并发安全",
+      "status": "blocked",
+      "owner": "zhou",
+      "blockedBy": [
+        2,
+        4
+      ]
+    },
+    {
+      "n": 6,
+      "subject": "修复 flaky 测试",
+      "status": "failed",
+      "owner": "mia",
+      "blockedBy": []
+    },
+    {
+      "n": 7,
+      "subject": "补充 README",
+      "status": "pending",
+      "owner": null,
+      "blockedBy": []
+    }
+  ],
+  "taskOrderNote": "updatedAt increases with the task number, so the most recently updated task is the highest number",
+  "overlaps": [
+    [
+      4,
+      5
+    ]
+  ],
+  "runLimits": {
+    "enabled": true,
+    "softH": 3,
+    "hardH": 4
+  },
+  "leadMessages": {
+    "review": "存储引擎、并发和测试三块可以并行。我提议组建一个 4 人专家团，确认后开始分工。",
+    "other": "我把工作拆成 7 项，先派给 3 位专家。"
+  },
+  "states": {
+    "run": {
+      "paused": false,
+      "elapsedH": 1.2,
+      "hardReached": false,
+      "canResume": true,
+      "lead": "coordinating",
+      "members": {
+        "alan": {
+          "phase": "idle"
+        },
+        "lin": {
+          "phase": "running",
+          "elapsed": "12:04"
+        },
+        "mia": {
+          "phase": "running",
+          "elapsed": "04:31"
+        },
+        "zhou": {
+          "phase": "idle"
+        }
+      }
+    },
+    "review": {
+      "review": true,
+      "reason": "存储引擎、并发和测试三块可以并行，需要分工。",
+      "routes": {
+        "alan": [
+          "Claude Sonnet 4.5",
+          "中"
+        ],
+        "lin": [
+          "Claude Sonnet 4.5",
+          "高"
+        ],
+        "mia": [
+          "GPT-5",
+          "中"
+        ],
+        "zhou": [
+          "Claude Opus 4.1",
+          "高"
+        ]
+      }
+    },
+    "pause": {
+      "paused": true,
+      "elapsedH": 4,
+      "hardReached": true,
+      "canResume": false,
+      "lead": "paused",
+      "members": {
+        "alan": {
+          "phase": "idle"
+        },
+        "lin": {
+          "phase": "running",
+          "elapsed": "12:04"
+        },
+        "mia": {
+          "phase": "running",
+          "elapsed": "04:31"
+        },
+        "zhou": {
+          "phase": "idle"
+        }
+      }
+    },
+    "done": {
+      "paused": false,
+      "elapsedH": 2.6,
+      "hardReached": false,
+      "canResume": true,
+      "lead": "completed",
+      "allTasksCompleted": true,
+      "unownedTaskOwner": "alan",
+      "members": {
+        "alan": {
+          "phase": "completed"
+        },
+        "lin": {
+          "phase": "completed"
+        },
+        "mia": {
+          "phase": "completed"
+        },
+        "zhou": {
+          "phase": "completed"
+        }
+      }
+    },
+    "edge": {
+      "paused": false,
+      "elapsedH": 3.1,
+      "hardReached": false,
+      "softReached": true,
+      "canResume": true,
+      "stale": true,
+      "lead": "coordinating",
+      "roster": [
+        "alan",
+        "lin",
+        "mia",
+        "zhou",
+        "nova"
+      ],
+      "extraExperts": {
+        "nova": {
+          "role": "collaborator",
+          "name": "诺瓦",
+          "duty": "补充文档与示例",
+          "reused": false,
+          "model": "Claude Sonnet 4.5",
+          "context": "fresh"
+        }
+      },
+      "members": {
+        "alan": {
+          "phase": "idle"
+        },
+        "lin": {
+          "phase": "running",
+          "elapsed": "31:07"
+        },
+        "mia": {
+          "phase": "failed"
+        },
+        "zhou": {
+          "phase": "running",
+          "elapsed": "02:40"
+        },
+        "nova": {
+          "phase": "provisioning"
+        }
+      },
+      "tasks": [
+        {
+          "n": 1,
+          "subject": "设计存储引擎接口",
+          "status": "completed",
+          "owner": "alan",
+          "blockedBy": []
+        },
+        {
+          "n": 2,
+          "subject": "实现 WAL 与崩溃恢复",
+          "status": "in_progress",
+          "owner": "lin",
+          "blockedBy": []
+        },
+        {
+          "n": 3,
+          "subject": "编写基准测试",
+          "status": "failed",
+          "owner": "mia",
+          "blockedBy": []
+        },
+        {
+          "n": 4,
+          "subject": "实现 LSM 压缩",
+          "status": "blocked",
+          "owner": "lin",
+          "blockedBy": [
+            2
+          ]
+        },
+        {
+          "n": 5,
+          "subject": "审阅并发安全",
+          "status": "blocked",
+          "owner": "zhou",
+          "blockedBy": [
+            2,
+            4
+          ]
+        },
+        {
+          "n": 6,
+          "subject": "修复 flaky 测试",
+          "status": "failed",
+          "owner": "mia",
+          "blockedBy": []
+        },
+        {
+          "n": 7,
+          "subject": "补充 README",
+          "status": "pending",
+          "owner": null,
+          "blockedBy": []
+        },
+        {
+          "n": 8,
+          "subject": "编写迁移脚本",
+          "status": "pending",
+          "owner": null,
+          "blockedBy": []
+        },
+        {
+          "n": 9,
+          "subject": "压测 1000 并发连接",
+          "status": "blocked",
+          "owner": null,
+          "blockedBy": [
+            3
+          ]
+        },
+        {
+          "n": 10,
+          "subject": "整理基准结果",
+          "status": "pending",
+          "owner": "alan",
+          "blockedBy": []
+        },
+        {
+          "n": 11,
+          "subject": "旧版兼容层",
+          "status": "cancelled",
+          "owner": "lin",
+          "blockedBy": []
+        },
+        {
+          "n": 12,
+          "subject": "审阅 WAL 实现",
+          "status": "in_progress",
+          "owner": "zhou",
+          "blockedBy": []
+        }
+      ]
+    }
+  }
+}
