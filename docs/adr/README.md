@@ -388,6 +388,6 @@ Each ADR includes:
 | worktree-project-memory-spaces | [Share durable project memory across verified worktrees](worktree-project-memory-spaces.md) | Accepted for the implementation candidate; user acceptance pending |
 | session-usage-totals-owner | [Host owns session-cumulative usage totals](session-usage-totals-owner.md) | Accepted for the implementation candidate |
 | background-server-adoption | [Background commands that start a local server keep running](background-server-adoption.md) | Accepted for implementation |
+| magpie-effort-display | [Display the Magpie Plus agent effort in chat](magpie-effort-display.md) | Accepted for implementation |
 
-- [Display the Magpie Plus agent effort in chat](magpie-effort-display.md)
 - [Explicit Team task dispatch and queued-message age](team-task-dispatch-age.md)
