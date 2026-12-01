@@ -25,6 +25,10 @@ import { I18nextProvider, useTranslation } from "react-i18next";
 import { catalogs } from "@pi-desktop/i18n";
 import "../../apps/desktop/src/styles/globals.css";
 import "../../apps/desktop/src/styles/team-panel.css";
+// The rail group is styled by the rail's own stylesheet, which the rail imports; a
+// frame that renders the group alone has to import it too.
+import "../../apps/desktop/src/features/chat/activity/session-activity-rail.css";
+import "../../apps/desktop/src/features/chat/activity/session-activity-sections.css";
 import { TeamWorkbench } from "../../apps/desktop/src/components/workpanel/team/TeamWorkbench";
 import { TeamReviewView } from "../../apps/desktop/src/components/workpanel/team/TeamReviewView";
 import { TeamRailGroup } from "../../apps/desktop/src/components/workpanel/team/TeamRailGroup";
@@ -397,7 +401,7 @@ standInStyle.textContent = `
 .team-fidelity-chat-body { padding: 16px 20px; }
 .team-fidelity-chat-message { margin: 0; color: var(--ds-text-primary); font-size: var(--text-base); line-height: var(--leading-prose); }
 .team-fidelity-chat-cards { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.team-fidelity-dispatch { border: 1px solid var(--ds-border-default); border-radius: var(--radius-sm); padding: 8px 12px; background: var(--ds-tile); font-size: var(--text-sm); }
+.team-fidelity-dispatch { border: 1px solid var(--ds-border-default); border-radius: var(--radius-sm); padding: 8px 12px; background: var(--ds-tile); font-size: var(--text-sm); line-height: var(--leading-body); }
 .team-fidelity-dispatch-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .team-fidelity-dispatch-row + .team-fidelity-dispatch-row { margin-top: 3px; }
 .team-fidelity-dispatch-row > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -481,6 +485,22 @@ function probe(): FrameProbe {
       memberRow: rect('[data-testid="team-member-row"]'),
       phase: rect('[data-testid="team-member-row"] .team-wb-phase'),
       tasksHeading: rect('[data-testid="team-tasks-heading"]'),
+      railGroup: rect('[data-activity-group="teamTasks"]'),
+      railHeading: rect('[data-activity-group="teamTasks"] .session-activity-heading'),
+      railBar: rect('.session-activity-team-bar'),
+      railLegend: rect('.session-activity-team-legend'),
+      railAvatars: rect('[data-testid="activity-team-avatars"]'),
+      railRow: rect('[data-testid="activity-team-task-row"]'),
+      railAll: rect('[data-testid="activity-team-view-all"]'),
+      railReview: rect('[data-testid="activity-team-review-row"]'),
+      rvStrip: rect('[data-testid="team-review-strip"]'),
+      rvReason: rect('[data-testid="team-review-reason"]'),
+      rvRow: rect('[data-testid="team-review-expert"]'),
+      rvFoot: rect('.team-rv-foot'),
+      rvHead: rect('.team-rv > .team-wb-section'),
+      card: rect('.team-attention-card'),
+      chatMessage: rect('.team-fidelity-chat-message'),
+      chatCards: rect('.team-fidelity-chat-cards'),
     },
   };
 }

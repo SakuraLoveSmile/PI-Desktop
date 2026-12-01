@@ -18,7 +18,7 @@
 .team-attention-card[data-kind="paused"] { background: color-mix(in oklab, var(--ds-warning) 12%, transparent); }
 .team-attention-card-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
 .team-attention-card[data-kind="paused"] .team-attention-card-icon { color: var(--ds-warning-ink); }
-.team-attention-card-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.team-attention-card-text { display: flex; flex: 1; min-width: 0; flex-direction: column; }
 .team-attention-card-title { color: var(--ds-text-primary); font-size: var(--text-md); font-weight: var(--font-weight-medium); }
 .team-attention-card-sub {
   display: -webkit-box;

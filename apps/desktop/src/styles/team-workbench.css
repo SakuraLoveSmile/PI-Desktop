@@ -107,7 +107,7 @@
    The shared Button's size="sm" utilities are layered and lose to `.btn`'s unlayered base, so the
    Team surfaces pin the stated metrics at the call site rather than shipping a 33px tall button no
    frame shows. The Button component itself is untouched. */
-.team-primary-sm.btn { padding: 4px 10px; font-size: var(--text-xs); line-height: var(--leading-body); font-weight: var(--font-weight-medium); }
+.team-primary-sm.btn { height: 24px; padding: 0 10px; font-size: var(--text-xs); font-weight: var(--font-weight-medium); line-height: normal; }
 .team-wb-error-ink { color: var(--ds-error-ink); }
 .team-wb-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
