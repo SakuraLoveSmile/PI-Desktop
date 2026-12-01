@@ -29,6 +29,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Host } from "./e2e/host.mjs";
 import { checkSidebarNavAndScroll } from "./e2e/sidebar-nav-and-scroll.mjs";
 import { checkSidebarRowStates } from "./e2e/sidebar-row-states.mjs";
+import { checkSidebarStyleScope, checkStartupChrome } from "./e2e/sidebar-style-scope.mjs";
 import { checkSidebarSettings } from "./e2e/sidebar-settings.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -578,6 +579,7 @@ async function main() {
       () => cdp.evaluate(`!document.querySelector(".startup-splash")`),
       "startup splash cleared",
     );
+    await checkStartupChrome(cdp, waitFor);
     await rig(`window.__PI_DESKTOP__.ensureVisualFixtures()`);
     // The seeded workspace already holds more sessions than the capture fixture
     // is willing to add, so activate a seeded one: the shell needs an active
@@ -599,6 +601,8 @@ async function main() {
       "shell starts with an expanded sidebar and a valid MainChat width",
       JSON.stringify(baseline),
     );
+
+    await checkSidebarStyleScope(cdp, waitFor);
 
     // Icon-only controls must render as squares in the live chrome, not only in
     // the stylesheet: `.icon-btn` takes its width from its label, so an

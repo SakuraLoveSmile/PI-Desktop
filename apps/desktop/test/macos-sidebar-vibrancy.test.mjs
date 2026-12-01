@@ -113,14 +113,7 @@ test("the macOS startup splash shares the sidebar glass tint and sheen", () => {
   assert.match(baseSplashBlock, /background:\s*var\(--ds-bg-primary\)/);
   assert.doesNotMatch(baseSplashBlock, /glass/);
 
-  assert.match(
-    stylesSource,
-    /:root\[data-platform="darwin"\] \.app-shell\.is-booting:has\(\.startup-splash:not\(\.is-exiting\)\)\s*>\s*:not\(\.startup-splash\)\s*\{\s*visibility:\s*hidden;/,
-  );
-  assert.match(
-    stylesSource,
-    /:root\[data-platform="darwin"\] \.app-shell\.is-booting:has\(\.startup-splash\.is-exiting\)\s*>\s*:not\(\.startup-splash\)\s*\{\s*opacity:\s*1;\s*transition:\s*opacity/,
-  );
+  // The rendered shell test checks child visibility and exit motion.
 });
 
 test("only macOS sidebar and splash surfaces receive the translucent glass treatment", () => {
