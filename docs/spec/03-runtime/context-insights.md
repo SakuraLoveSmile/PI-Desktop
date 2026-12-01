@@ -7,14 +7,15 @@ Context Insights ports the context-observation workflows of
 PI-Desktop data and UI. The plugin-first assessment is recorded in
 [the ADR](../../adr/context-insights-native-port.md).
 
-- The sidebar's Context Insights destination shows cross-session usage,
-  an activity calendar, composition and searchable/filterable session cards.
+- The sidebar's Context Insights destination shows usage KPIs, a daily usage
+  chart, a 12-week activity heatmap and a searchable/filterable sortable session table.
 - The session-owned Work Panel offers Context alongside existing native and
   plugin tools. The Composer usage inspector links to the same dashboard.
 - `/context` opens a dialog for the active session, or the overview from home.
   Opening or refreshing an inspection never submits a user turn or model call.
-- View defaults use validated device-local preferences. View toggles remain
-  independent of provider configuration and context-management settings.
+- Session views use validated device-local preferences for trend controls and
+  panel/dialog placement. They remain independent of provider configuration and
+  context-management settings; there is no separate defaults panel.
 
 ## Data contract and authority
 
@@ -55,17 +56,26 @@ a deleted session. Restart preserves retained captures without changing schema
 or replaying interrupted provider requests.
 
 The existing Host usage history remains billing authority independently of
-diagnostic retention. Overview token/activity figures use that history;
-retained-request costs and session cards identify their limited coverage. Missing
-usage, cost, timing and window metadata are unknown, not synthetic zero reports.
+diagnostic retention. Overview KPIs and the usage chart read that history only;
+the session table's context, composition, requests and cost identify their
+retained-diagnostic coverage. Missing usage, cost, timing and window metadata are
+unknown, not synthetic zero reports.
 
 ## Inspection behavior
 
-The dashboard identifies its latest **dispatched** request. It does not claim
-to show an exact future request while the runtime is idle. Step/turn selection
-and total/signed-delta trends use captured requests. Pinning selects a durable
-request identity; hover preview does not discard that selection. Content is
-loaded on demand; content revisions invalidate older hydration. Post-persistence
+The session dashboard leads with context occupancy, estimated composition,
+request trend, current-request facts and retained session totals. Token counts
+use locale-independent K/M notation; reported and estimated quantities carry
+separate labels and unknown values remain unknown rather than zero. Conditional
+notices explain missing actual usage, truncation, omission and retention;
+persistent methodology lives in an expandable data-notes section.
+
+A single request bar replaces the request selector, trend pin toggle and
+return-to-latest control. Previous/next steps, click-to-pin and hover preview all
+use the same captured identities; preview takes precedence over a pin, and a pin
+takes precedence over the latest request. Pinning binds a durable request
+identity. Step/turn selection and total/signed-delta trends use captured requests.
+Content is loaded on demand; content revisions invalidate older hydration. Post-persistence
 acknowledgements trigger visible reads, so settlement cannot be missed because
 an earlier runtime event arrived before its write. Stale replies from previous sessions or selections cannot
 replace the current view. Missing/retired captures have an explicit state.
@@ -77,16 +87,39 @@ provider-reported prompt/output/cache figures. Captured changes distinguish
 compaction, pruning, model, mode and injection facts; events are never fabricated
 merely to populate a chart. Original context-management behavior is preserved.
 
-File activity and agent relationships use recorded PI tools/delegations and
-existing session/team ownership. Paths open through the existing Work Panel
-file boundary. Request metadata is not authority to read arbitrary filesystem
-content. Operation/timing statistics identify retained/transcript coverage.
+The Work Panel exposes Composition, Content and Activity tabs. All three views
+stay mounted while inactive tabs are hidden, preserving filters and loaded
+content. The dialog shows composition and content side by side with activity
+below. A header control moves the same session dashboard between these surfaces
+without changing the persisted placement format.
 
-The overview provides 7-day/30-day/all-time controls, a specific-day filter,
-project/search/sort controls, bounded metadata reads and paging. Its local-calendar day buckets
+File activity and a single Agents section share the Activity view. Subagents
+offer context inspection and their existing external-open action; team sessions
+exclude the current session and open through ordinary session selection. File
+activity and agent relationships use recorded PI tools/delegations and existing
+session/team ownership. Refresh reloads both the diagnostic snapshot and file
+activity. Paths open through the existing Work Panel file boundary. Request
+metadata is not authority to read arbitrary filesystem content.
+Operation/timing statistics identify retained/transcript coverage.
+
+The overview range is 7 days, 30 days or All. A single day is entered from a
+heatmap cell, a chart bar or Pick a day, and shows as a clearable chip that returns
+to the previous range.
+
+Overview KPIs read usage history only: total, input, output, cache hit rate =
+cacheRead / (input + cacheRead), and turns. Cost is not charted.
+
+One usage chart stacks input, cache read and output: daily for 7 and 30 days,
+weekly for All. The heatmap covers the last 12 weeks. Local-calendar day buckets
 follow the existing Host usage history's time convention, including local
-midnight rather than UTC date truncation. Opening a session follows
-the ordinary session-selection path before opening that session's dashboard.
+midnight rather than UTC date truncation.
+
+Sessions are a table of latest context, composition, requests, cost and updated
+time. Columns sort; latest context, requests and cost sort within the page's
+retained samples and are marked *. The token-sample sort is removed. Project and
+search filters, bounded metadata reads and paging remain available. Opening a
+session follows the ordinary session-selection path before opening that session's
+dashboard.
 
 ## Compatibility and verification
 

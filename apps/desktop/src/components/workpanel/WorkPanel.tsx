@@ -977,7 +977,7 @@ export function WorkPanel({
           {activeTab?.kind === "context" && activeSessionId && (
             <div key={activeSessionId} className="work-panel-tabpane" role="tabpanel"
               id={`work-panel-surface-${activeTab.id}`} aria-labelledby={`work-panel-tab-${activeTab.id}`}>
-              <ContextInsightsDashboard sessionId={activeSessionId} compact />
+              <ContextInsightsDashboard sessionId={activeSessionId} surface="panel" />
             </div>
           )}
           {activeTab?.kind === "activity" && activeSessionId && (

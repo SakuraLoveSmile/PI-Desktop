@@ -58,7 +58,7 @@ export function ContextInsightsDialog() {
           <TooltipButton ref={close} className="icon-btn" tooltip={t("common.close")} onClick={closeContextInsightsDialog}><IconClose size={16} /></TooltipButton>
         </header>
         <Suspense fallback={<p role="status">{t("app.loadingView")}</p>}>
-          <Dashboard key={sessionId} sessionId={sessionId} />
+          <Dashboard key={sessionId} sessionId={sessionId} surface="dialog" />
         </Suspense>
       </div>
     </div>,
