@@ -26,4 +26,4 @@ Worktree: fork-pi-desktop/20261201-feat-pi-ui-1201-composer-redesign under the r
 
 ## Delivery
 
-[Draft PR #125](https://github.com/SakuraLoveSmile/PI-Desktop/pull/125) targets main. Its [checks](https://github.com/SakuraLoveSmile/PI-Desktop/pull/125/checks) track hosted integration for the latest push. Installer and release verification: NOT RUN. Keep the worktree for review until merge.
+[PR #125](https://github.com/SakuraLoveSmile/PI-Desktop/pull/125) targets main. Integration with base `5284b6507` exposed a stale Team member fixture in the transcript suite. The rail test now mounts the Team section from PR #127 and checks that its members appear separately from sub-agents. The composer, Goal, transcript, settings picker and scheduled task Electron suites passed locally against the combined changes. [PR checks](https://github.com/SakuraLoveSmile/PI-Desktop/pull/125/checks) track hosted verification. Installer and release verification: NOT RUN.
