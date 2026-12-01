@@ -6,6 +6,14 @@ export const PLUS_UPSTREAM_CUTOFF = "0.15.6";
 const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   en: [
     {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "The context panel now opens with what the context actually holds: the space in use, its composition, the request trend and the current request. Choosing a request happens in one bar.",
+        "Context insights shows one overview: five figures and one usage chart read the same usage history, the last 12 weeks pick a single day, and sessions sort, search and page in a table. The cost chart is gone; the cost column stays and names its sample.",
+      ],
+    },
+    {
       version: "0.15.29",
       date: "2026-11-30",
       highlights: [
@@ -216,6 +224,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   "zh-CN": [
+    {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "上下文面板现在先讲上下文里到底装了什么：已用空间、构成、请求趋势和本次请求；选择请求也合并成一条请求栏。",
+        "上下文洞察只有一个总览：五项数据与一张用量图共用同一份用量历史，最近 12 周热力图可直接选中某一天，会话改为可排序、可搜索、可分页的表格。费用图已移除，费用列保留并写明样本范围。",
+      ],
+    },
     {
       version: "0.15.29",
       date: "2026-11-30",
@@ -428,6 +444,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   "zh-TW": [
     {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "上下文面板現在先說明上下文裡裝了什麼：已用空間、組成、請求趨勢與這次請求；選擇請求也合併成一條請求列。",
+        "上下文洞察只有一個總覽：五項數據與一張用量圖共用同一份用量歷史，最近 12 週熱度圖可直接選取某一天，工作階段改為可排序、可搜尋、可分頁的表格。費用圖已移除，費用欄保留並標明樣本範圍。",
+      ],
+    },
+    {
       version: "0.15.29",
       date: "2026-11-30",
       highlights: [
@@ -638,6 +662,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   tr: [
+    {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "Bağlam paneli artık bağlamın içinde ne olduğunu önce gösteriyor: kullanılan alan, dağılımı, istek eğilimi ve bu istek. İstek seçimi tek bir çubukta toplandı.",
+        "Bağlam içgörüleri tek bir genel bakış sunuyor: beş gösterge ve tek bir kullanım grafiği aynı kullanım geçmişini okur, son 12 hafta tek tıkla bir gün seçtirir, oturumlar tabloda sıralanır, aranır ve sayfalanır. Maliyet grafiği kaldırıldı; maliyet sütunu sınırlı örnek olarak kalıyor.",
+      ],
+    },
     {
       version: "0.15.29",
       date: "2026-11-30",
@@ -850,6 +882,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   de: [
     {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "Der Kontextbereich beginnt jetzt mit dem, was tatsächlich im Kontext steckt: belegter Platz, Zusammensetzung, Verlauf der Anfragen und die aktuelle Anfrage. Die Anfrageauswahl liegt in einer Leiste.",
+        "Kontext-Einblicke zeigt eine einzige Übersicht: fünf Kennzahlen und ein Nutzungsdiagramm lesen dieselbe Nutzungshistorie, die letzten 12 Wochen wählen einen Tag per Klick, und Sitzungen lassen sich in einer Tabelle sortieren, durchsuchen und blättern. Das Kostendiagramm entfällt; die Kostenspalte bleibt und nennt ihre Stichprobe.",
+      ],
+    },
+    {
       version: "0.15.29",
       date: "2026-11-30",
       highlights: [
@@ -1060,6 +1100,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   es: [
+    {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "El panel de contexto ahora empieza por lo que realmente contiene el contexto: el espacio usado, su composición, la tendencia de solicitudes y la solicitud actual. La selección de solicitudes se reúne en una sola barra.",
+        "Context insights muestra un único resumen: cinco cifras y un único gráfico de uso leen el mismo historial, las últimas 12 semanas eligen un día con un clic y las sesiones se ordenan, se buscan y se paginan en una tabla. El gráfico de coste desaparece; la columna de coste se mantiene y nombra su muestra.",
+      ],
+    },
     {
       version: "0.15.29",
       date: "2026-11-30",
@@ -1272,6 +1320,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   fr: [
     {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "Le panneau de contexte commence désormais par ce que contient réellement le contexte : l’espace utilisé, sa composition, la tendance des requêtes et la requête en cours. Le choix des requêtes tient dans une seule barre.",
+        "Aperçu du contexte n’affiche qu’un seul tableau de bord : cinq chiffres et un seul graphique de consommation lisent le même historique, les 12 dernières semaines choisissent un jour d’un clic, et les sessions se trient, se recherchent et se paginent dans un tableau. Le graphique de coût disparaît ; la colonne de coût reste et nomme son échantillon.",
+      ],
+    },
+    {
       version: "0.15.29",
       date: "2026-11-30",
       highlights: [
@@ -1483,6 +1539,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   ko: [
     {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "컨텍스트 패널은 이제 컨텍스트에 실제로 무엇이 들어 있는지를 먼저 보여 줍니다. 사용 중인 공간, 구성, 요청 추이, 그리고 이번 요청입니다. 요청 선택은 하나의 요청 막대로 모였습니다.",
+        "컨텍스트 인사이트는 하나의 개요만 보여 줍니다. 다섯 개 지표와 하나의 사용량 차트가 같은 사용 이력을 읽고, 최근 12주 히트맵에서 하루를 골라 열 수 있으며, 세션은 표에서 정렬·검색·페이지 이동이 됩니다. 비용 차트는 없어졌고 비용 열은 표본 범위를 밝힌 채 남습니다.",
+      ],
+    },
+    {
       version: "0.15.29",
       date: "2026-11-30",
       highlights: [
@@ -1693,6 +1757,14 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   "pt-BR": [
+    {
+      version: "0.15.30",
+      date: "2026-12-01",
+      highlights: [
+        "O painel de contexto agora começa pelo que realmente está no contexto: o espaço em uso, a composição, a tendência de requisições e a requisição atual. A escolha de requisições fica em uma única barra.",
+        "O Context insights mostra um único resumo: cinco números e um único gráfico de uso leem o mesmo histórico, as últimas 12 semanas escolhem um dia com um clique, e as sessões se ordenam, se pesquisam e se paginam em uma tabela. O gráfico de custo sai de cena; a coluna de custo continua e nomeia a amostra.",
+      ],
+    },
     {
       version: "0.15.29",
       date: "2026-11-30",
