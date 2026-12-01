@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { useTeamSnapshot } from "../../../hooks/useTeamSnapshot";
 import { localizedTeamSnapshotError, memberFocusTask, projectMemberIdentities } from "../../../lib/team-presentation";
-import { IconCircle, IconCircleCheck, IconCirclePause, IconCircleX, IconExternal, IconLoader } from "../../icons";
+import { IconExternal } from "../../icons";
+import { TeamStatusGlyph, glyphStateForMemberPhase } from "./TeamStatusGlyph";
 import { Button, TooltipButton } from "../../ui";
 import { MemberIdentity } from "./TeamTaskProgress";
 import { TeamMemberTranscript } from "./TeamMemberTranscript";
@@ -18,14 +19,12 @@ export function TeamMemberTab({ teamSessionId, memberSessionId, onOpenTask, onSe
   const focus = member ? memberFocusTask(member, snapshot?.tasks ?? []) : undefined;
   const phase = member?.phase ?? "idle";
   const visualPhase = snapshot?.paused ? "paused" : phase;
-  const Glyph = visualPhase === "running" ? IconLoader : visualPhase === "completed" ? IconCircleCheck
-    : visualPhase === "failed" ? IconCircleX : visualPhase === "paused" ? IconCirclePause : IconCircle;
   return (
     <section className="team-work-tab" data-testid="team-member-tab" aria-label={t("team.memberDetail")}>
       <header className="team-work-tab-header">
         <div className="team-work-tab-row">
           <span className="team-work-tab-identity">{identity ? <MemberIdentity member={identity} avatarSize={16} /> : t("team.memberDetail")}</span>
-          {member ? <span className="team-work-tab-status" data-phase={visualPhase}><Glyph size={12} aria-hidden /><span>{t(visualPhase === "paused" ? "team.pausedBadge" : `team.phase.${visualPhase}`)}</span></span> : null}
+          {member ? <span className="team-work-tab-status" data-phase={visualPhase}><TeamStatusGlyph state={glyphStateForMemberPhase(visualPhase)} decorative /><span>{t(visualPhase === "paused" ? "team.pausedBadge" : `team.phase.${visualPhase}`)}</span></span> : null}
         </div>
         <div className="team-work-tab-row">
           <span className="team-work-tab-connector" aria-hidden="true" />

@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { IconChevronRight } from "../../../components/icons";
 import { Button } from "../../../components/ui";
-import { TaskStateGlyph } from "../../../components/workpanel/team/TaskStateGlyph";
+import { TeamStatusGlyph } from "../../../components/workpanel/team/TeamStatusGlyph";
 import { useTeamTaskSummary } from "../../../hooks/useTeamTaskSummary";
-import { taskStateLabelKey, type TaskRow, type TaskVisualState } from "../../../lib/team-presentation";
+import { taskStateLabelKey, type TaskRow } from "../../../lib/team-presentation";
 import { teamWorkPanelTab } from "../../../lib/work-panel-tabs";
 import { useAppStore } from "../../../stores/app-store";
 import { ActivityRailGroup } from "./ActivityRailGroup";
@@ -51,7 +51,7 @@ export function ActivityTeamTasksList({ rows, completed, total, label, onOpenBoa
         <button type="button" className="session-activity-team-task" title={row.task.subject}
           aria-label={t("team.openTaskWithStatus", { subject: row.task.subject, status: t(taskStateLabelKey(row.state)) })}
           onClick={() => onOpenTask(row.task.taskId, row.task.subject)}>
-          <span className="session-activity-team-state-glyph" aria-hidden><TeamTaskGlyph state={row.state} /></span>
+          <span className="session-activity-team-state-glyph"><TeamStatusGlyph state={row.state} decorative /></span>
           <span className="session-activity-team-task-name">{t("team.numberedTask", { number: row.ordinal, subject: row.task.subject })}</span>
           <span className="session-activity-team-task-status">{t(taskStateLabelKey(row.state))}</span>
           {row.owner && <span className="session-activity-team-task-owner">{t(`team.roles.${row.owner.role}`)}</span>}
@@ -64,7 +64,3 @@ export function ActivityTeamTasksList({ rows, completed, total, label, onOpenBoa
   </>;
 }
 
-/** Work that is under way spins, as a running sub-agent row does; every other state keeps its board glyph. */
-function TeamTaskGlyph({ state }: { state: TaskVisualState }) {
-  return state === "in_progress" ? <span className="session-activity-spinner" /> : <TaskStateGlyph state={state} />;
-}

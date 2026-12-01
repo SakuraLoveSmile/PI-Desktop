@@ -8,6 +8,7 @@ import { IconFlag } from "../../../components/icons";
 import { TooltipButton } from "../../../components/ui";
 import { dispatchFallbackState, type TeamDispatchCardItem } from "../../../lib/team-dispatch";
 import { buildTeamTaskRows, taskStateLabelKey } from "../../../lib/team-presentation";
+import { TeamStatusGlyph } from "../../../components/workpanel/team/TeamStatusGlyph";
 
 export const TeamDispatchCard = memo(function TeamDispatchCard({
   card,
@@ -54,6 +55,7 @@ export const TeamDispatchCard = memo(function TeamDispatchCard({
         <span className="team-dispatch-card-row">
           <PixelAvatar seed={avatarSeed} size={16} />
           <span className="team-dispatch-identity">{identity}</span>
+          <TeamStatusGlyph state={state} decorative />
           <span className="team-dispatch-status">{statusLabel}</span>
         </span>
         <span className="team-dispatch-card-row">
