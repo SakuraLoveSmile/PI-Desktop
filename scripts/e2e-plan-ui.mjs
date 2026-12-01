@@ -761,25 +761,24 @@ async function reloadRenderer(state) {
 }
 
 async function selectSession(state, sessionId) {
-  const selection = await state.cdp.evaluate(`(async () => {
-    const wanted = ${JSON.stringify(sessionId)};
-    const findRow = () => [...document.querySelectorAll("[data-sidebar-session-row]")]
-      .find((node) => node.getAttribute("data-sidebar-session-row") === wanted);
-    let row = findRow();
-    if (!row) {
-      for (const toggle of document.querySelectorAll('[data-action="toggle-project-collapse"][aria-expanded="false"]')) {
-        toggle.click();
-      }
-      for (const more of document.querySelectorAll(".sidebar-load-more")) more.click();
-      await new Promise((resolveWait) => requestAnimationFrame(() => resolveWait()));
-      row = findRow();
+  const rowSelector = JSON.stringify(`[data-sidebar-session-row="${sessionId}"]`);
+  // Give React a separate event-loop turn to reveal the rows. An occluded
+  // Electron window can suspend animation frames during this navigation.
+  await state.cdp.evaluate(`(() => {
+    if (document.querySelector(${rowSelector})) return;
+    for (const toggle of document.querySelectorAll('[data-action="toggle-project-collapse"][aria-expanded="false"]')) {
+      toggle.click();
     }
+    for (const more of document.querySelectorAll(".sidebar-load-more")) more.click();
+  })()`);
+  const selection = await state.cdp.evaluate(`(async () => {
+    const row = document.querySelector(${rowSelector});
     if (row) {
       row.querySelector("button.thread-item-main")?.click();
       return { method: "dom", found: true };
     }
     if (typeof window.__PI_DESKTOP__?.selectSession === "function") {
-      await window.__PI_DESKTOP__.selectSession(wanted);
+      await window.__PI_DESKTOP__.selectSession(${JSON.stringify(sessionId)});
       return { method: "renderer-session-api", found: false };
     }
     return {

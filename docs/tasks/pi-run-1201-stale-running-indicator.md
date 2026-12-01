@@ -52,3 +52,7 @@ the fix with the Team workbench from PR #127. On that base the transcript
 fixture must supply the Team group to the Activity rail and assert that it
 displays its working member separately from sub-agents. The previous fixture
 passed a removed prop. The production Goal fix is unchanged by this integration.
+The isolated Plan UI run also timed out waiting for an animation frame
+when revealing sidebar rows. Reading the rows in a separate DevTools call
+retains the selection and idle-state assertions. All nine cases passed on the
+integration base.
