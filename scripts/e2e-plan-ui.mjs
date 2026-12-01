@@ -1520,6 +1520,7 @@ async function runAcceptance(state) {
     baseUrl: `http://127.0.0.1:${state.modelServer.address().port}/v1`,
     authKind: "none",
     defaultModelId: "fixture",
+    models: [{ id: "fixture", contextWindow: 128000, maxTokens: 8192 }],
     apiStyle: "chat_completions",
   }]);
   await getPreloadResult(state, "sessionConfigure", [state.sessionId, {
@@ -1725,17 +1726,23 @@ async function runAcceptance(state) {
   await captureScreenshot(state, "e2e-plan-markdown-preview-light");
   await state.cdp.evaluate(`document.documentElement.dataset.theme = "dark"`);
   await delay(150);
-  await clickSelector(state, '[data-work-panel-tab-id="overview"] .work-panel-tab-button', "Overview tab");
-  const overviewLabel = await state.cdp.evaluate(`document.querySelector('[data-work-panel-tab-id="overview"] .work-panel-tab-label')?.textContent?.trim()`);
-  assert(overviewLabel === "概要", `Overview tab label is not localized: ${overviewLabel}`);
-  const overviewText = await waitFor(
-    () => state.cdp.evaluate(`document.querySelector('[data-testid="overview-tab"]')?.textContent ?? null`),
-    "session Overview",
-    state,
-  );
-  assert(overviewText.includes("Plan UI second"), `Overview omitted the current Plan: ${shortText(overviewText)}`);
-  assert(overviewText.includes("Plan UI fixture"), "Overview omitted the configured provider name");
-  await captureScreenshot(state, "e2e-plan-overview");
+  await setViewport(state, 900, 700);
+  const activityTab = '[data-work-panel-tab-id="activity"]';
+  await clickSelector(state, `${activityTab} .work-panel-tab-button`, "docked Activity tab");
+  const activityLabel = await state.cdp.evaluate(`document.querySelector('${activityTab} .work-panel-tab-label')?.textContent?.trim()`);
+  assert(activityLabel === "活动", `Activity tab label is not localized: ${activityLabel}`);
+  await waitFor(() => state.cdp.evaluate(`(() => {
+    const rail = document.querySelector('.activity-dock-tab .session-activity-rail');
+    return rail?.dataset.sessionId === ${JSON.stringify(state.sessionId)} &&
+      rail.querySelector('[data-activity-group="plans"]')?.innerText.includes('Plan UI second');
+  })()`), "current Plan in the active session's Activity tab", state);
+  await captureScreenshot(state, "e2e-plan-activity");
+
+  await setViewport(state, 1280, 800);
+  await clickSelector(state, ".composer-model-thinking-chip", "session model picker");
+  await waitFor(() => state.cdp.evaluate(`Boolean(document.querySelector(
+    '.composer-model-list [role="group"][aria-label="Plan UI fixture"] [role="menuitemradio"][aria-checked="true"][title="fixture"]'
+  ))`), "selected model under the configured provider", state);
   // The Compact/Detailed control moved from the conversation to Settings > AI.
   // The legacy class names no longer exist, so the labelled radiogroup is the
   // real conversation-absence check.
@@ -1746,7 +1753,7 @@ async function runAcceptance(state) {
       !document.querySelector(${JSON.stringify(thinkingModeGroup)})`),
     "thinking display control is present in the conversation",
   );
-  await clickSelector(state, '[data-nav="settings"]', "Settings navigation");
+  await clickSelector(state, '.composer-model-thinking-menu .composer-model-settings', "Model settings");
   // The Settings route is lazy-loaded behind a Suspense fallback: wait for its nav.
   await waitFor(
     () => state.cdp.evaluate(`(() => {
@@ -1778,7 +1785,7 @@ async function runAcceptance(state) {
   await setThinkingMode("精简", "compact");
   await captureScreenshot(state, "e2e-plan-compact");
   await setThinkingMode("详细", "detailed");
-  record("E2E-PLAN-WORKFLOW-UI", true, "details stay closed until click, Markdown preview and Overview open, Compact setting persists in Settings, no thinking control in the conversation");
+  record("E2E-PLAN-WORKFLOW-UI", true, "details stay closed until click, Markdown preview and session Activity open, selected provider and model visible, Compact setting persists in Settings, no thinking control in the conversation");
 
   record(
     "E2E-106-renderer",
@@ -1877,6 +1884,13 @@ async function runAcceptance(state) {
     const result = await getPreloadResult(state, "agentGetStatus", [goalSession.id]);
     return result?.status?.isRunning === false;
   }, "converted Goal session to become idle", state);
+  await selectSession(state, state.otherSessionId);
+  await selectSession(state, goalSession.id);
+  await waitFor(() => state.cdp.evaluate(`(() => {
+    const pane = document.querySelector('[data-session-pane="${goalSession.id}"][data-visible="true"]');
+    return Boolean(pane?.querySelector('[data-testid="plan-approval-bar"]')) &&
+      !pane.querySelector('.transcript-runtime-status');
+  })()`), "settled Goal transcript stays idle after reopening", state);
   record(
     "E2E-PLAN-GOAL-CONVERSION",
     true,

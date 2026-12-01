@@ -193,25 +193,32 @@ export function createSessionSlice({
     restorePendingPlan: async (sessionId) => {
       if (!sessionId) return "unavailable";
       const generation = runtime.nextPlanSyncGeneration(sessionId);
+      const previousTurnResult = get().latestTurnResults[sessionId];
       try {
         const result = await api.pendingPlans(sessionId);
         if (generation !== runtime.planSyncGeneration(sessionId)) return "unavailable";
         const existingCheckpoint = get().planCheckpoints[sessionId];
         const wasPending = existingCheckpoint?.status === "pending";
-        const proposal = latestPlanProposal(result.plans, sessionId);
+        // The Host's pending list contains approvals only. Its newest-first
+        // history carries the execution state after an approval leaves that list.
+        const pending = latestPlanProposal(result.plans, sessionId);
+        const proposal = pending ?? result.history?.find((item) => item.sessionId === sessionId);
+        const executionActive = isActivePlanExecution(proposal);
+        const turnResult = get().latestTurnResults[sessionId];
+        if (executionActive && turnResult && turnResult !== previousTurnResult) return "unavailable";
         const durableMode = get().sessions.find(
           (session) => session.id === sessionId,
         )?.mode;
         const nextState =
           result.state ??
-          (proposal?.status === "pending"
+          (pending?.status === "pending"
             ? "awaiting_approval"
             : durableMode === "plan" || durableMode === "goal"
               ? "planning"
               : "inactive");
         const nextKind: ProposalKind | undefined =
           result.kind ??
-          proposal?.kind ??
+          pending?.kind ??
           (durableMode === "plan" || durableMode === "goal"
             ? durableMode
             : undefined);
@@ -225,8 +232,10 @@ export function createSessionSlice({
           nextState === "awaiting_approval" && isPendingPlan(checkpoint)
             ? checkpoint
             : undefined;
-        const executionActive = isActivePlanExecution(checkpoint);
-        const planRunSettled = Boolean(activeProposal || executionActive || wasPending);
+        // A cached checkpoint is display context, never fresh evidence of work.
+        const projectExecution = proposal !== undefined &&
+          runtime.claimPlanRunUpdate(sessionId, executionActive);
+        const planRunSettled = Boolean(activeProposal || wasPending || projectExecution);
         set((state) => ({
           planningStates: {
             ...state.planningStates,

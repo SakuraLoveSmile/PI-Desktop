@@ -582,6 +582,10 @@ export function useAppShellRuntime() {
       useAppStore.getState().applyQueueChanged(event),
     );
     const offPlansChanged = api.onPlansChanged(handlePlansChanged);
+    // Goal settlement updates execution history on its own notification channel.
+    const offGoalExecutionChanged = api.onGoalExecutionChanged(({ sessionId }) => {
+      if (sessionId) void useAppStore.getState().restorePendingPlan(sessionId);
+    });
     const offTodosChanged = api.onTodosChanged((snapshot) =>
       useAppStore.getState().applyTodosChanged(snapshot),
     );
@@ -850,6 +854,7 @@ export function useAppShellRuntime() {
       offEvent();
       offQueueChanged();
       offPlansChanged();
+      offGoalExecutionChanged();
       offTodosChanged();
       offToast();
       offNotificationSound();
