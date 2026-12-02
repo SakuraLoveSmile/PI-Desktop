@@ -1,8 +1,8 @@
-.goal-progress-stack { padding: 8px 8px 0; }
-.goal-progress-bar { background: var(--ds-bg-tertiary); border-radius: var(--radius-md); overflow: hidden; }
+.goal-progress-stack { padding: var(--composer-inset) var(--composer-inset) 0; }
+.goal-progress-bar { --step-ink: var(--ds-goal); background: var(--ds-bg-tertiary); border-radius: var(--radius-sm); overflow: hidden; }
 .goal-progress-bar-header.btn {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: stretch;
-  gap: 6px 10px; width: 100%; height: auto; padding: 10px 12px; border: 0; text-align: start;
+  gap: 7px 10px; width: 100%; height: auto; padding: 11px 13px 10px; border: 0; text-align: start;
   background: transparent; color: var(--ds-text-primary); white-space: normal;
 }
 .goal-progress-bar-header.btn:active:not(:disabled) { transform: none; }
@@ -10,16 +10,21 @@
 .goal-progress-scope, .goal-progress-capsule, .goal-progress-summary {
   display: inline-flex; align-items: center; gap: 6px; color: var(--ds-text-secondary); font-size: var(--text-xs);
 }
-.goal-progress-capsule { grid-area: 1 / 2; gap: 8px; font-variant-numeric: tabular-nums; }
+.goal-progress-capsule { grid-area: 1 / 2; gap: 8px; font-variant-numeric: tabular-nums; color: var(--ds-text-muted); }
 .goal-progress-meter {
-  width: 60px; height: 3px; border-radius: var(--radius-full);
-  background: linear-gradient(to right, var(--ds-success) var(--progress), var(--ds-border-strong) var(--progress));
-  mask: repeating-linear-gradient(to right, black 0 calc(100% / var(--segments) - 2px), transparent 0 calc(100% / var(--segments)));
+  display: inline-flex;
+  gap: 3px;
 }
-.goal-progress-capsule-text { white-space: nowrap; }
-.goal-progress-completed-num { color: var(--ds-text-primary); }
+.goal-progress-meter > span {
+  width: 9px; height: 3px; border-radius: var(--radius-4xs); background: var(--ds-border-strong);
+}
+.goal-progress-meter > [data-filled] { background: var(--ds-success); }
+.goal-progress-capsule-text { white-space: nowrap; font-family: var(--font-mono); }
+.goal-progress-divider { margin-inline: 0.35em; }
+.goal-progress-completed-num { color: var(--ds-text-primary); font-weight: var(--font-weight-medium); }
+.goal-progress-bar[data-interrupted] { --step-ink: var(--ds-text-secondary); }
 .goal-progress-bar-header[aria-expanded="true"] .goal-progress-capsule svg { transform: rotate(180deg); }
-.goal-progress-bar-title { grid-column: 1 / -1; overflow-wrap: anywhere; font-size: var(--text-base); font-weight: var(--font-weight-semibold); line-height: var(--leading-compact); }
+.goal-progress-bar-title { grid-column: 1 / -1; overflow-wrap: anywhere; font-size: var(--text-base-plus); font-weight: var(--font-weight-semibold); line-height: var(--leading-body); }
 .goal-progress-bar-header[aria-expanded="false"] .goal-progress-scope { display: none; }
 .goal-progress-bar-header[aria-expanded="false"] .goal-progress-bar-title { grid-area: 1 / 1; font-size: var(--text-sm); }
 .goal-progress-summary { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
@@ -28,11 +33,11 @@
 .goal-progress-badge[data-state="failed"] { color: var(--ds-error-ink); }
 .goal-progress-indeterminate { width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--ds-goal); }
 .goal-progress-expanded-content { max-height: min(210px, 32vh); overflow-y: auto; }
-.goal-progress-items-container { list-style: none; margin: 0; padding: 0 6px 8px; }
+.goal-progress-items-container { list-style: none; margin: 0; padding: 0 7px 8px; }
 .goal-progress-item-entry {
   --node-surface: var(--ds-bg-tertiary);
   position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center;
-  gap: 8px; min-height: 25px; padding: 3px 8px; color: var(--ds-text-muted); font-size: var(--text-xs);
+  gap: 9px; min-height: 25px; padding: 3px 8px; color: var(--ds-text-muted); font-size: var(--text-sm);
 }
 .goal-progress-item-entry::before { content: ""; position: absolute; top: 0; bottom: 0; left: 15.5px; width: 1px; background: var(--ds-border-strong); }
 .goal-progress-item-entry:first-child::before { top: 50%; }
@@ -44,17 +49,21 @@
 .goal-progress-item-entry[data-status="completed"] .goal-progress-item-dot { width: 14px; height: 14px; color: var(--ds-success-ink); border: none; }
 .goal-progress-item-entry[data-status="in_progress"] {
   --node-surface: color-mix(in oklab, var(--ds-bg-tertiary) 94%, var(--ds-text-primary));
-  min-height: 31px; border-radius: var(--radius-sm); background: var(--node-surface); color: var(--ds-text-primary); font-size: var(--text-sm);
+  min-height: 31px; border-radius: var(--radius-2xs); font-weight: var(--font-weight-medium); background: var(--node-surface); color: var(--ds-text-primary); font-size: var(--text-md);
 }
-.goal-progress-item-entry[data-status="in_progress"] .goal-progress-item-dot { width: 12px; height: 12px; border-color: var(--ds-goal); }
-.goal-progress-item-entry[data-status="in_progress"] .goal-progress-item-dot::after { content: ""; width: 4px; height: 4px; border-radius: var(--radius-round); background: var(--ds-goal); }
+.goal-progress-item-entry[data-status="in_progress"] .goal-progress-item-dot { width: 12px; height: 12px; border-color: var(--step-ink); }
+.goal-progress-item-entry[data-status="in_progress"] .goal-progress-item-dot::after { content: ""; width: 4px; height: 4px; border-radius: var(--radius-round); background: var(--step-ink); }
 .goal-progress-item-entry[data-status="failed"] { color: var(--ds-error-ink); }
 .goal-progress-item-entry[data-status="failed"] .goal-progress-item-dot { background: var(--ds-error); border-color: var(--ds-error); }
 .goal-progress-item-label { min-width: 0; overflow-wrap: anywhere; line-height: var(--leading-normal); }
-.goal-progress-item-status { font-size: var(--text-xs); }
-.goal-progress-item-entry[data-status="in_progress"] .goal-progress-item-status { color: var(--ds-goal); }
+.goal-progress-item-status { font-weight: var(--font-weight-normal); font-size: var(--text-xs); }
+.goal-progress-item-entry[data-status="in_progress"] .goal-progress-item-status { color: var(--step-ink); }
 .goal-progress-summary.sr-only, .goal-progress-item-status.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .goal-progress-empty-state { margin: 0; padding: 0 12px 8px; color: var(--ds-text-secondary); font-size: var(--text-xs); }
+@container composer-dock (max-width: 540px) {
+  .goal-progress-bar-header.btn { padding: 10px 9px; gap: 5px 8px; }
+  .goal-progress-bar-title { font-size: var(--text-base); }
+}
 @container composer-stack (max-width: 410px) {
   .goal-progress-bar-header[aria-expanded="false"] .goal-progress-meter { display: none; }
 }

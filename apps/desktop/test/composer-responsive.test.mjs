@@ -27,22 +27,6 @@ test("narrow composer containers progressively simplify the model controls", () 
   );
   assert.match(styles, /\.composer-left,\s*\.composer-right\s*\{[\s\S]*?min-width:\s*0;/);
   assert.match(styles, /\.composer-model-thinking\s*\{[\s\S]*?min-width:\s*0;/);
-  assert.match(
-    styles,
-    /@container composer-stack \(max-width: 560px\)[\s\S]*?\.composer-model-thinking-dot,[\s\S]*?\.composer-model-thinking-level[\s\S]*?display:\s*none;/,
-  );
-  assert.match(
-    styles,
-    /@container composer-stack \(max-width: 480px\)[\s\S]*?\.composer-model-thinking-model\s*\{[\s\S]*?max-width:\s*96px;/,
-  );
-  assert.match(
-    styles,
-    /@container composer-stack \(max-width: 450px\)[\s\S]*?\.composer-model-thinking-chip[\s\S]*?width:\s*32px;/,
-  );
-  assert.match(
-    styles,
-    /\.composer-model-thinking-model,\s*\.composer-model-thinking-chevron\s*\{[\s\S]*?display:\s*none;/,
-  );
 });
 
 

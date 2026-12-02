@@ -39,68 +39,42 @@
 }
 
 .composer-right {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   margin-left: auto;
   justify-content: flex-end;
 }
 
-/* Plugin controls use the existing compact model trigger before being clipped. */
+/* With plugin actions present, reserve the level and omit the model name. */
 @container composer-stack (max-width: 720px) {
-  .composer-toolbar:has(.pi-plugin-slot[data-pi-slot="composerControl"]) .composer-model-thinking-chip {
-    width: 32px;
-    max-width: 32px;
-    flex: 0 0 32px;
-    justify-content: center;
-    gap: 0 !important;
-    padding: 0 !important;
-  }
-
   .composer-toolbar:has(.pi-plugin-slot[data-pi-slot="composerControl"]) :is(
     .composer-model-thinking-model,
     .composer-model-thinking-dot,
-    .composer-model-thinking-level,
     .composer-model-thinking-chevron
-  ) {
-    display: none;
-  }
+  ) { display: none; }
 }
 
 @container composer-stack (max-width: 560px) {
-  .composer-model-thinking-dot,
-  .composer-model-thinking-level {
-    display: none;
-  }
-
-  .composer-model-thinking-model {
-    max-width: 136px;
-  }
+  .composer-model-thinking-model { max-width: 110px; }
 }
 
-@container composer-stack (max-width: 480px) {
+@container composer-dock (max-width: 540px) {
   .composer-profile-chip {
     max-width: 104px;
     padding-inline: 4px !important;
   }
 
   .composer-model-thinking-model {
-    max-width: 96px;
+    max-width: 65px;
   }
 }
 
 @container composer-stack (max-width: 450px) {
-  .composer-model-thinking-chip {
-    width: 32px;
-    max-width: 32px;
-    flex: 0 0 32px;
-    justify-content: center;
-    gap: 0 !important;
-    padding: 0 !important;
+  .composer-right .composer-model-thinking-chip {
+    gap: 3px !important;
+    padding-inline: 4px !important;
   }
 
-  .composer-model-thinking-model,
-  .composer-model-thinking-chevron {
-    display: none;
-  }
+
 
   .composer-mode-indicator-label {
     display: none;

@@ -1934,10 +1934,9 @@ Single message render — either user (plaintext) or assistant (markdown streami
   localized unavailable accessible name; it never fabricates 0% or 100%. The
   trigger is a quiet button in the strip's trigger styling: the ring, a visible
   direction label (`Used` or `Remaining`), the percentage and, once the host
-  reports session totals, a `·` and the session token total (`148K tok`). The
-  label hides at the 450px floor and the separator with the session total at
-  560px; the accessible name stays the context sentence and the session total is
-  announced as its description. The leading figure (ring fill, percentage, token
+  reports session totals, a `·` and the session token total (`148K tok`). The entry moves to a new line as a unit when the workspace strip runs out
+  of space. Its accessible name describes context usage and its description
+  announces the session total. The leading figure (ring fill, percentage, token
   label, popover heading, tooltip, and
   `aria-label`) follows `settings.contextUsageDisplay` — `"used"`
   (default) or `"remaining"` — so the ring fills by `usedRatio` or
@@ -1946,23 +1945,18 @@ Single message render — either user (plaintext) or assistant (markdown streami
   on remaining capacity (remaining ≤ 25 % warning, ≤ 10 % critical)
   regardless of display mode, without making color the only signal.
   Clicking the trigger (or activating it from the keyboard) toggles a
-  non-modal panel whose heading follows the same display-mode figure beside the
-  `~used / window` counts, then a used-capacity bar (segmented with a three-row
-  legend when diagnostics exist, a single fill otherwise) and two unboxed
-  summary values side by side: the last turn's token total and its generation
-  speed. A labelled Session block follows with two read-outs of host-ledger
-  totals (`session.usageTotals`): rounds and steps, then tokens and cache hit
-  rate. An unavailable host, or a session without cache reads, shows an em dash
-  rather than a partial or zero value, and the speed is not repeated there.
-  Model usage is compressed into one two-column grid that retains exact
-  last-request input/output/cache/reasoning values
-  and the provider-reported cache hit rate when available. Tool usage is
-  compressed into one aggregate row showing tool types, calls, and estimated
-  tokens; per-tool rows, share bars, source badges, and the explanatory
-  estimate note are intentionally omitted from the default view. Rows below
-  the heading share one muted-label / tabular-value rhythm separated by
-  spacing; the popover keeps its floating-layer edge and draws no inner
-  section rules (D297). Generation speed is a completed-turn value in tokens
+  non-modal panel. Under its title, the selected display mode supplies the
+  percentage. A used-capacity bar follows, with a three-row legend when a
+  diagnostic breakdown exists and a single fill otherwise. A separate row
+  gives the used token count and window capacity.
+  The latest-request section uses two columns for the turn total, generation
+  speed and available provider input, output, cache and reasoning figures,
+  including the request cache hit rate. When tools ran, one row aggregates
+  tool types, calls and estimated tokens. A divider introduces three session
+  rows from the host ledger (`session.usageTotals`): cumulative tokens,
+  execution history (rounds and steps), and cache hit rate. Missing figures
+  display an em dash. Another divider introduces the dashboard and compaction
+  actions. Generation speed is a completed-turn value in tokens
   per second and is not updated while a response is streaming. The Open
   dashboard and Compact context actions sit side by side at the foot of the
   popover and stack when a localized label does not fit. It does not invent
@@ -2950,15 +2944,8 @@ item checklist.
 
 ### Visual and Interaction Specification
 
-- **Goal Capsule:** Rendered centrally stacked directly above the Composer input shell.
-  Height 30–32px with 10px border radius, containing an SVG circular ring progress indicator
-  and count label (e.g. `3/5`) styled in `--ds-success-ink` / `--color-goal`.
-- **Collapsible Goal Bar:** Presents active execution status, single-line truncated goal title,
-  and expand/collapse toggle. When expanded, reveals the full goal description and live item checklist
-  with a maximum 144px internal scroll area. Folding preference is remembered per session.
-- **Terminal Removal:** An interrupted execution dismisses the active goal bar immediately,
-  without waiting for a report that will not be generated. A completed execution dismisses
-  the bar after its report is `ready`.
+- **Goal panel:** The card sits inside the writing surface. A scope label and segmented count sit above the wrapping title. The expanded checklist uses connected nodes, a green check for completed work and a tinted row for the current step. Its count comes from the reported items. Folding is remembered per session.
+- **Interruption:** Keep the last checklist and completion count for the selected execution. Show the interrupted step in neutral ink with an explicit interrupted label in both expanded and folded views. A completed execution leaves the composer when its report becomes ready. This presentation does not create a report or restart a run.
 - **Status Fallback:** If progress items are uninitialized or in an error state, display descriptive
   state text (e.g. `Initializing…` or `Execution failed`) without rendering misleading `0/0` or `0%` counters.
 - **Narrow Width:** Designed with fluid responsive layout adapting down to 450px without horizontal scrolling.
@@ -3341,7 +3328,7 @@ Input area at the bottom of MainChat for composing and sending prompts. Supports
 multi-line input, mode/permission context, abort, and a combined model ×
 reasoning-level control.
 
-For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway route, the chip and open picker show the agent's configured effort in both drafts and saved sessions. The picker identifies Magpie as the source and shows the level read-only. Refocusing the window refreshes the value immediately. Clearing the gateway override restores the session or draft choice and slider. Display updates never configure a session.
+For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway route, the chip and open picker show the agent's configured effort in both drafts and saved sessions. The picker identifies Magpie as the source and shows its localized read-only label, full level, and a segmented blue-to-violet meter on the gateway’s own scale. The meter has no thumb or keyboard stop. Refocusing the window refreshes the value immediately. Clearing the gateway override restores the session or draft choice and slider. Display updates never configure a session.
 
 ### 11.2 Anatomy
 
@@ -3349,7 +3336,7 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
 +----------------------------------------------------------+
 | workspace strip: [project] [location] [branch]   [ring Used 24% · 148K tok] |
 | queued prompts, attachments and approval controls (when present) |
-| input (two empty lines, grows through seven visible lines)        |
+| input (one empty line, grows through seven visible lines)        |
 | placeholder: welcome → command/file hint → keyboard hint          |
 | [+] [Agent/Expert Team ▾] [Plan/Goal] [plugin] [model · reasoning ▾] [enhance] [Live] [↑/⏹] |
 +----------------------------------------------------------+
@@ -3357,7 +3344,7 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
 
 ### 11.3 Layout
 
-- Height: two input lines before draft growth, through seven visible lines,
+- Height: one input line before draft growth, through seven visible lines,
   then the editor scrolls internally
 - Workspace context: the independent row above the card carries the project,
   location and branch menus throughout idle and running sessions, in
@@ -3409,8 +3396,8 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   retain their side and order, followed by the combined model × reasoning-level
   chip, prompt enhancement, Live voice and the single Stop/Send slot. The model
   chip remains one button and its anchored menu remains tied to that button.
-  Send and Stop use a 32px circle, with an inverse, high-contrast Stop, set 8px after the
-  quiet controls before them, which sit 2px apart; the message editor's text Send
+  Send and Stop use a 30px circle, with an inverse, high-contrast Stop, set 4px after the
+  quiet controls before them, which sit 3px apart in the wide dock; the message editor's text Send
   button keeps its own pill. Context
   usage sits at the right end of the workspace strip beside its meter (D652).
   Its visible label names
@@ -3434,21 +3421,20 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   remains a single, non-wrapping row as its container narrows: the mode and
   permission labels stay on one line and ellipsize within their chips, while
   the combined model × reasoning trigger progressively gives up detail. At
-  560px it hides the reasoning level label, at 480px it tightens the model label
-  cap, and at the 450px floor it becomes a 32px icon-only trigger. The trigger's
-  menu and accessible name retain the complete model/reasoning selection. The
-  usage entry drops its session total at 560px and its direction label at the
-  floor, keeping the ring and percentage, and the enhancement
+  narrow widths it caps the model name first. Only the name ellipsizes; the
+  full reasoning level remains visible even in a 400px chat column. The menu
+  and accessible name retain the full selection. The
+  usage entry keeps its direction, percentage and available total and wraps as a group when needed, and the enhancement
   loading state becomes icon-only, preserving the action hit targets without
   clipping or overlapping toolbar content. Home and thread-docked composers
   use the same responsive rules. With plugin composer controls mounted below
-  720px, the model trigger uses that same 32px icon-only variant early, retaining
+  720px, the trigger shows the bot and full level, retaining
   its complete accessible name and menu while reserving room for plugin actions.
 - The combined chip opens the complete model list directly above itself, without search,
   under provider group headings, with the current model's reasoning slider and
   a Model configurations action. There is no Default/Custom tab or
-  intermediate root menu. Each row is one 32px line: the model name (the
-  configured alias when set, the complete wire ID otherwise; a long name
+  intermediate root menu. A short-name row is 35px at default scale: the model name (the
+  configured alias when set, the complete wire ID otherwise, both as plain text; a long name
   wraps rather than hiding the part that tells two models apart), the real
   context window as a right-aligned figure, capability icons, and a fixed slot
   that holds the check on the current row. The actual provider is the group
@@ -3457,7 +3443,7 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   The list is at most 240px tall; while it continues below the fold its last
   rows fade out. The reasoning slider sits under a title row that names the
   control and shows the current level (D652). The popup
-  is `min(348px, 100vw - 24px)` and uses existing anchored-menu focus, Escape,
+  is `min(284px, 100vw - 18px)` and uses existing anchored-menu focus, Escape,
   viewport-clamping and keyboard selection behavior. Model configurations
   opens the existing Settings model page in the chat Composer; it creates no
   second preference store or model configuration path. The shared picker makes
@@ -3470,7 +3456,7 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   Clicking a task or the activity-rail agent opens `SubagentTranscriptTab`:
   task, thinking, tools and replies reuse the existing read-only rendering.
   The card's panorama entry remains available. Detailed mode is unchanged.
-- Execution-profile options are two-line rows (name over description, 44px)
+- Execution-profile options are two-line rows (name over description, 8px block padding)
   with a 2px gap and a check on the current profile. Agent and Expert Team
   still change only the existing `standard`/`team` profile, retaining their
   descriptions and switching gates. The Team parallel-call warning line was
@@ -3478,9 +3464,8 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   (D652). The menu does not offer a synthetic agent or team roster. Ordinary
   delegate definitions remain managed in the existing subagent settings page.
 - The Add menu, the execution-profile menu and the model menu share one skin
-  (D652): the standard opaque elevated surface with a default hairline,
-  `--radius-lg` and the dialog shadow; 32px rows (44px with a description
-  line) with `--radius-sm` hover tiles; muted lead icons that turn primary on
+  (D652): the standard opaque elevated surface with a 1px edge,
+  13px corners and the dialog shadow; rows have 8px padding and 7px hover corners; muted lead icons that turn primary on
   hover; one quiet group-title voice; and the current row marked by a check
   and a medium-weight name rather than a fill. A list that continues below
   its fold (the Add menu's rows and the model list) fades its last 22px into
@@ -3494,7 +3479,7 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   switches. The execution profile is not offered there; it has its own chip
   and menu. The permission menu and the slash and `@` autocomplete keep their
   own rows.
-- Width: Home and thread-docked composers share one `24px` horizontal gutter
+- Width: Home and thread-docked composers share 18px horizontal gutters (9px at column widths through 540px)
   and a `768px` maximum content envelope. The left-edge conversation minimap
   is absolutely positioned outside that envelope, so its appearance or
   disappearance never changes the composer shell width.
@@ -3509,8 +3494,8 @@ For the connected Pi Desktop Plus For Magpie plugin on its local agent gateway r
   of remaining visible beneath the floating shell or through its rounded outer
   corners, and the conversation pane's own surface stays visible behind the
   dock (issue #728, D624).
-- Empty draft height: the Composer dock uses `min-height: 2lh` and grows through
-  seven visible lines before scrolling internally, with 16px input inset and an
+- Empty draft height: the Composer dock uses `min-height: 1lh` and grows through
+  seven visible lines before scrolling internally, with 13px of space above the writing line inside the padded card and an
   unseparated bottom toolbar. The Scheduled editor keeps its existing height.
 - Scroll stability: The thread scrollport reserves one stable trailing gutter,
   so the transcript does not shift when overflow appears while the minimap
@@ -4990,7 +4975,7 @@ Conversation overflow                    Composer draft (unsent)
 6. PermissionCard shows tool name, risk, args, and three action buttons per [03-permission-ux.md](03-permission-ux.md)
 7. Composer: Enter sends when Enter-to-send is on; when it is off, Cmd/Ctrl+Enter
    sends and Enter inserts a newline; Shift+Enter always inserts a newline;
-   empty Composer input starts at two lines and a draft grows through seven
+   empty Composer input starts at one line and a draft grows through seven
    visible lines then scrolls, and the single
    submit slot shows Send for a non-empty draft or an idle/empty draft, and Stop
    only for a running empty draft
@@ -5512,7 +5497,7 @@ viewport restoration remain intact.
 
 ### Composer metadata and compact agent rows
 
-The workspace strip above the input card shows the current session's project, local/remote host, and known local Git branch, including during a run. Unavailable project/branch metadata is omitted; remote sessions never borrow a local branch. A detached HEAD is named by its short commit (`Detached HEAD · abc1234`), and `No branch` appears only when neither a branch nor a commit is known. Model menus list all models without a search field. The usage entry closes the workspace strip at its right end: the context ring with its Used/Remaining label and percentage, then the session token total after a `·` once the host reports it. Rounds, steps, tokens and cache hit are session totals aggregated by the host from the turn ledger (`session.usageTotals`); the renderer never sums them from the loaded transcript page, and an unavailable host renders an em dash rather than a partial total. The ring keeps describing the newest request and honors the display preference. Clicking the entry opens the context popover: the header reads `Context used N%` with `~used / window`, then a segmented occupancy bar and a fixed three-row legend (system prompt, tool definitions, conversation) whose shares are scaled onto the provider-reported occupancy while each row prints its own estimate; without diagnostics the bar falls back to a single fill. The turn total and generation speed sit side by side, followed by a labelled Session block (rounds · steps, then tokens · cache hit); provider detail, tool summary, and the dashboard entry and compaction controls, side by side, remain in that popover. Subagent entries use transparent gradient-avatar rows with name, task, localized status and measured elapsed time; clicking a row opens read-only details, with no panorama entry. Validate model keyboard selection, workspace metadata, context details and agent navigation in the isolated composer/transcript fixtures, including narrow layouts.
+The workspace strip above the input card shows the current session's project, local/remote host, and known local Git branch, including during a run. Unavailable project/branch metadata is omitted; remote sessions never borrow a local branch. A detached HEAD is named by its short commit (`Detached HEAD · abc1234`), and `No branch` appears only when neither a branch nor a commit is known. Model menus list all models without a search field. The usage entry closes the workspace strip at its right end: the context ring with its Used/Remaining label and percentage, then the session token total after a `·` once the host reports it. Rounds, steps, tokens and cache hit are session totals aggregated by the host from the turn ledger (`session.usageTotals`); the renderer never sums them from the loaded transcript page, and an unavailable host renders an em dash rather than a partial total. The ring keeps describing the newest request and honors the display preference. Opening the popover shows the selected percentage, occupancy bar and used/capacity counts. When diagnostic data is available, the bar scales system prompt, tool definition and conversation shares onto provider-reported occupancy and the legend gives each estimate. The latest-request grid precedes the three session rows for total tokens, execution history and cache hit rate. The dashboard and compaction controls share the footer. Subagent entries use transparent gradient-avatar rows with name, task, localized status and measured elapsed time; clicking a row opens read-only details, with no panorama entry. Validate model keyboard selection, workspace metadata, context details and agent navigation in the isolated composer/transcript fixtures, including narrow layouts.
 
 ### Recorded outputs, delegate details and project Skill suggestions
 
@@ -5562,7 +5547,7 @@ chevron or lock. During a project run the location and branch menus still open;
 their triggers describe the restriction and a text banner explains why their
 mutations are disabled. A running task takes precedence over a dirty checkout,
 and a branch held by another checkout carries an *In use* tag only while the list
-could otherwise change. Rows are 32px, or 44px with a second line. A project row
+could otherwise change. Rows use 8px block padding and wrap their second line as needed. A project row
 is its name over the folder that holds it, with the home folder written `~` and
 the path clipped at its start so the folder next to the project stays visible; a
 project at the filesystem root has no second line, and the row's accessible name

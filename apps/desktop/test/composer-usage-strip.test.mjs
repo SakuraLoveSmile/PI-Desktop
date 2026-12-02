@@ -29,8 +29,8 @@ test("the session block reports rounds, steps, the token total and the cache hit
   const { ComposerUsageStats } = await ssr.load("/src/features/chat/composer/ComposerUsageStats.tsx");
   const html = ssr.render(createElement(ComposerUsageStats, { totals }), { sessionId: null });
   assert.match(html, /<span class="context-inspector-label">Session<\/span>/);
-  assert.match(html, /aria-label="Session: 3 rounds, 12 steps"[^>]*>[\s\S]*<b>3 rounds<\/b><span aria-hidden="true">·<\/span><b>12 steps<\/b>/);
-  assert.match(html, /aria-label="Session total 148K tokens, cache hit 76%"[^>]*>[\s\S]*<b>148K tok<\/b><span aria-hidden="true">·<\/span><span>cache<\/span><b>76%<\/b>/);
+  assert.match(html, /aria-label="Session: 3 rounds, 12 steps"[^>]*>[\s\S]*<b>3 rounds · 12 steps<\/b>/);
+  assert.match(html, /aria-label="Session total 148K tokens, cache hit 76%"[^>]*>[\s\S]*<b>148K tok<\/b>[\s\S]*<span>cache<\/span><b>76%<\/b>/);
   assert.doesNotMatch(html, /tok\/s|tokens\/s/, "generation speed has its own cell in the turn summary");
   assert.doesNotMatch(html, /data-unavailable="true"/);
 });
@@ -40,7 +40,7 @@ test("the session block says so when the totals are not available yet", async (t
   const { ComposerUsageStats } = await ssr.load("/src/features/chat/composer/ComposerUsageStats.tsx");
   const html = ssr.render(createElement(ComposerUsageStats, { totals: undefined }), { sessionId: null });
   assert.equal(html.match(/aria-label="Session usage unavailable"/g)?.length, 2, "both rows are announced as unavailable");
-  assert.equal(html.match(/data-unavailable="true"/g)?.length, 2);
+  assert.equal(html.match(/data-unavailable="true"/g)?.length, 3);
   assert.doesNotMatch(html, /rounds|steps/);
   assert.match(html, /<b>—<\/b>/);
 });
@@ -51,7 +51,7 @@ test("a session without cache reads reports the cache hit rate as unavailable, n
   const uncached = { ...totals, inputTokens: 0, cacheReadTokens: 0 };
   const html = ssr.render(createElement(ComposerUsageStats, { totals: uncached }), { sessionId: null });
   assert.match(html, /aria-label="Session total 148K tokens, cache hit —"/);
-  assert.match(html, /<span>Cache hit rate unavailable<\/span>/);
+  assert.match(html, /<b title="Cache hit rate unavailable">—<\/b>/);
   assert.doesNotMatch(html, /<b>0%<\/b>/);
   assert.equal(sessionTokensAria((key, values) => `${key}:${values.tokens}:${values.cache}`, totals), "chat.usageSessionTokensAria:148K:76%");
 });

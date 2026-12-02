@@ -11,7 +11,7 @@ export function shouldShowGoalProgressBar({
   const isGoal = (proposal.executionKind ?? proposal.kind) === "goal";
   if (!isGoal) return false;
   if (!proposal.executionId) return false;
-  if (proposal.executionState === "interrupted") return false;
+  if (proposal.executionState === "interrupted") return true;
 
   const isTerminal =
     proposal.executionState === "completed";

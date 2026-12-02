@@ -5,7 +5,6 @@ import { IconCheck, IconEye, IconSparkles } from "../../../components/icons";
 import { Button } from "../../../components/ui";
 import {
   composerModelBadges,
-  composerModelBinding,
   composerModelDisplayName,
   sameComposerModelId,
 } from "../../../lib/composer-models";
@@ -49,10 +48,6 @@ export function ComposerModelList({
                           selectedProviderId === group.provider.id &&
                           sameComposerModelId(selectedModelId ?? "", model.modelId);
                         const optionTitle = model.modelId;
-                        const alias = composerModelBinding(
-                          group.provider,
-                          model.modelId,
-                        )?.alias?.trim();
                         const optionDisplayName = composerModelDisplayName(
                           group.provider,
                           model.modelId,
@@ -71,19 +66,7 @@ export function ComposerModelList({
                             onMouseMove={() => setModelHighlight(index)}
                             onClick={() => void selectModel(group.provider, model.modelId)}
                           >
-                            {/*
-                              One label per row, never both: the name the user
-                              set wins over the catalog's, and an alias carries
-                              its own tone so which one is on screen stays
-                              visible. The wire id remains the row's title, so
-                              identity is still one hover away. The provider is
-                              the group heading above, so a row never repeats it.
-                            */}
-                            <span
-                              className={`composer-model-label ${alias ? "is-alias" : ""}`}
-                            >
-                              {alias || optionDisplayName}
-                            </span>
+                            <span className="composer-model-label">{optionDisplayName}</span>
                             <span className="composer-model-option-meta">
                               <span className="composer-model-option-ctx">
                                 {model.contextWindow ? formatTokenCount(model.contextWindow) : ""}

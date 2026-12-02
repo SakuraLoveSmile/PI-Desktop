@@ -8,7 +8,7 @@ import {
   IconPaperclip,
   IconPlug,
   IconSearch,
-  IconSparkles,
+  IconTerminal,
 } from "../../../components/icons";
 import { ModeIcon } from "./ComposerModeIcon";
 import { fileDir, fileLeaf } from "./plus-menu-files";
@@ -139,7 +139,7 @@ export function ComposerPlusMenuBody({
                 role="menuitem"
                 onClick={() => onInsertCommand(command)}
               >
-                <IconSparkles size={15} className="composer-item-icon" aria-hidden="true" />
+                <IconTerminal size={15} className="composer-item-icon" aria-hidden="true" />
                 <span className="composer-plus-item-name">/{command.name}</span>
                 <span className="composer-plus-item-desc">{commandDescription(t, command)}</span>
               </button>

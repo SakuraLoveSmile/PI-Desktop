@@ -11,7 +11,6 @@ test("composer omits the workspace context rail", () => {
   assert.match(composerSource, /composer-shell/);
   assert.doesNotMatch(composerSource, /composer-chips/);
   assert.doesNotMatch(composerSource, /chat\.(?:workspaceContext|localWorkspace|local|branch)/);
-  assert.doesNotMatch(composerSource, /Icon(?:Computer|GitBranch)/);
 });
 
 test("workspace context rail styles are removed", () => {

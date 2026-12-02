@@ -5,6 +5,7 @@
 */
 
 .composer-dock {
+  container: composer-dock / inline-size;
   pointer-events: none;
   display: flex;
   justify-content: center;
@@ -21,7 +22,7 @@
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  padding: 0 24px 16px;
+  padding: 0;
   background: transparent;
 }
 
@@ -34,15 +35,22 @@
 
 .composer-dock-home .composer-stack {
   /* Keep home and docked modes on the same state-aware content cap. */
-  width: min(100%, var(--chat-composer-max-width, 768px));
+  width: min(calc(100% - 2 * var(--composer-gutter)), var(--chat-composer-max-width, 768px));
   max-width: 100%;
   gap: 0;
   overflow: visible;
 }
 
 .composer-stack {
+  --composer-gutter: 18px;
+  --composer-inset: 9px;
+  margin-bottom: 17px;
+  font-family: var(--composer-font);
+  -webkit-font-smoothing: auto;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
   pointer-events: auto;
-  width: min(100%, var(--chat-composer-max-width, 768px));
+  width: min(calc(100% - 2 * var(--composer-gutter)), var(--chat-composer-max-width, 768px));
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -85,7 +93,7 @@
   align-items: center;
   gap: 4px;
   padding-right: 6px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--composer-shell-radius);
   background: var(--ds-bg-composer);
   box-shadow: var(--ds-shadow-composer);
 }
@@ -283,9 +291,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 16px 16px 0;
-  min-height: 44px;
+  padding: calc(var(--composer-inset) + 13px) calc(var(--composer-inset) + 4px) 4px;
 }
+
+.composer-shell:has(.goal-progress-stack) .composer-input-wrap { padding-top: 13px; }
 
 .composer-input-stage {
   position: relative;
@@ -296,10 +305,9 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  padding-top: 2px;
-  color: var(--ds-text-secondary);
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
+  color: var(--ds-text-muted);
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
   opacity: 1;
   pointer-events: none;
   text-overflow: ellipsis;
@@ -380,7 +388,9 @@
 
 /* Compact chat drafts without changing the shared scheduled-editor surface. */
 .composer-dock .composer-input {
-  min-height: 2lh;
+  min-height: 1lh;
+  font-size: var(--text-lg);
+  line-height: var(--leading-normal);
 }
 
 /* Atomic inline attachment chip inside the editable draft. */
@@ -462,16 +472,16 @@
 .composer-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 3px;
   flex-wrap: nowrap;
   min-width: 0;
-  padding: 8px 10px 10px;
+  padding: 0 var(--composer-inset) var(--composer-inset);
 }
 
 .composer-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 3px;
   min-width: 0;
   flex: 0 1 auto;
 }
@@ -484,7 +494,7 @@
 .composer-right {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
   flex: 0 0 auto;
   margin-left: auto;
@@ -599,10 +609,21 @@
 .composer-toolbar .stop-btn {
   border-radius: var(--radius-full);
 }
+.composer-toolbar .send-btn:disabled {
+  background: var(--ds-text-primary);
+  color: var(--ds-bg-primary);
+  opacity: 0.5;
+}
+
+/* The empty draft keeps its geometry while the shortcut hint gains focus. */
+.composer-input-wrap:has(.composer-input:focus-visible) .composer-input-stage { box-shadow: -2px 0 0 var(--ds-text-primary); }
 
 .composer-right .send-btn,
 .composer-right .stop-btn {
-  margin-left: 8px;
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+  margin-left: 4px;
 }
 
 .nav-item {
@@ -988,23 +1009,24 @@
 }
 
 .composer-usage-value {
-  color: var(--ds-text-primary);
+  color: var(--ds-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .composer-usage-session {
-  color: var(--ds-text-secondary);
+  color: var(--ds-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .composer-usage-btn {
+  min-height: 30px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 4px 6px;
+  padding: 6px 7px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--composer-trigger-radius);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1039,9 +1061,12 @@
 }
 
 .composer-usage-context-meter .context-inspector-ring {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
 }
+
+.composer-usage-context-btn { column-gap: 3px; }
+.composer-usage-context-meter { margin-inline-end: 3px; }
 
 .composer-usage-context-meter .context-inspector-ring-progress {
   stroke-width: 3;
@@ -1071,7 +1096,7 @@
   color: var(--ds-text-muted);
 }
 
-.composer-workspace-context { display: flex; flex: 1; min-width: 0; align-items: center; gap: 16px; color: var(--ds-text-muted); font-size: var(--text-xs); }
+.composer-workspace-context { display: flex; flex: 1; min-width: 0; align-items: center; gap: 3px; color: var(--ds-text-muted); font-size: var(--text-sm); }
 .composer-workspace-item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .composer-workspace-item svg { flex-shrink: 0; }
 .composer-workspace-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1082,20 +1107,22 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 0 6px;
+  min-height: 30px;
+  margin-bottom: 5px;
   color: var(--ds-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .composer-workspace-branch { display: inline-flex; align-items: center; min-width: 0; }
 .composer-workspace-branch:empty { display: none; }
-.composer-shortcut-hint { display: none; }
-.composer-input-wrap:focus-within .composer-shortcut-hint {
-  display: block;
-  padding: 2px 0 4px;
+.composer-shortcut-hint {
+  visibility: hidden;
+  padding: 2px 0 6px;
   color: var(--ds-text-muted);
   font-size: var(--text-xs);
 }
+
+.composer-input-wrap:focus-within .composer-shortcut-hint { visibility: visible; }
 
 .composer-shortcut-hint kbd {
   padding: 1px 3px;
@@ -1104,18 +1131,12 @@
   font-family: var(--font-mono);
 }
 
-/* The context entry simplifies before the strip crowds: the session total goes
- * first, then the "Used" label, so the ring and percentage stay readable at
- * every composer width. */
-@container composer-stack (max-width: 560px) {
-  .composer-usage-sep,
-  .composer-usage-session {
-    display: none;
-  }
-}
-
-@container composer-stack (max-width: 450px) {
-  .composer-usage-label {
-    display: none;
-  }
+/* The workspace and usage groups wrap as units when their content needs it. */
+@container composer-dock (max-width: 540px) {
+  .composer-stack { --composer-gutter: 9px; --composer-inset: 6px; margin-bottom: 10px; }
+  .composer-top-strip, .composer-workspace-context { flex-wrap: wrap; }
+  .composer-workspace-context { flex: 0 1 auto; max-width: 100%; }
+  .composer-usage-item { margin-inline-start: auto; }
+  .composer-left, .composer-right { gap: 1px; }
+  .composer-usage-btn { padding: 4px; }
 }

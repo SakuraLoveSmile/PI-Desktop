@@ -30,6 +30,7 @@ const actionImports = {
   "react/jsx-runtime": jsxRuntime,
   "react-i18next": { useTranslation: () => ({ t: (key) => key }) },
   "../stores/app-store": { useAppStore: useActionStore },
+  "./icons": { IconShrink: () => null },
   "./ui": { Button: () => null },
 };
 new Function("require", "exports", "module", outputText)(

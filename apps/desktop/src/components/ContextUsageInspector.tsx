@@ -9,7 +9,7 @@ import {
 import { composeBreakdown } from "../features/context-insights/composition";
 import { useLatestComposition } from "../features/context-insights/use-latest-composition";
 import { ComposerMenuHeading } from "../features/chat/composer/ComposerMenuHeading";
-import { IconActivity } from "./icons";
+import { IconActivity, IconGauge } from "./icons";
 import { ContextCompositionSection } from "../features/chat/composer/ContextCompositionSection";
 import { openContextInsights } from "../features/context-entry/open-context-insights";
 import { portalToBody } from "../lib/portal-visibility";
@@ -192,6 +192,8 @@ export function ContextUsageInspector({
         bottom: triggerRect.bottom,
       },
       popover: { width: popoverRect.width, height: popoverRect.height },
+      margin: variant === "footer" && paneRect ? 0 : undefined,
+      gap: variant === "footer" ? 6 : undefined,
       pane: paneRect ? { left: paneRect.left, right: paneRect.right } : null,
       viewport: { width: window.innerWidth, height: window.innerHeight },
     });
@@ -308,20 +310,11 @@ export function ContextUsageInspector({
           : undefined
       }
     >
-      {variant === "footer" && <ComposerMenuHeading icon={<IconActivity size={15} aria-hidden />} title={t("chat.usageMenuTitle")} onClose={closeInspector} />}
+      {variant === "footer" && <ComposerMenuHeading icon={<IconGauge size={16} aria-hidden />} title={t("chat.usageMenuTitle")} onClose={closeInspector} />}
       {variant === "footer" ? (
         <div className="context-inspector-heading">
-          <strong className="context-inspector-heading-value">
-            {t(
-              display.display === "used"
-                ? "chat.usageContextHeadlineUsed"
-                : "chat.usageContextHeadlineRemaining",
-              { percent: display.percent },
-            )}
-          </strong>
-          <strong className="context-inspector-heading-capacity">
-            ~{formatCompactTokenCount(context.usedTokens)} / {formatCompactTokenCount(contextWindow)}
-          </strong>
+          <span>{t(display.display === "used" ? "chat.usageContextWindow" : "chat.usageContextRemainingLabel")}</span>
+          <strong>{display.percent}%</strong>
         </div>
       ) : (
         <div className="context-inspector-heading">
@@ -384,6 +377,13 @@ export function ContextUsageInspector({
           </span>
         )
       ) : null}
+      {variant === "footer" && <>
+        <div className="context-inspector-capacity">
+          <span>{t("chat.usageCapacityLabel")}</span>
+          <strong>{formatCompactTokenCount(context.usedTokens)} / {formatCompactTokenCount(contextWindow)}</strong>
+        </div>
+        <span className="context-inspector-label">{t("chat.usageLastRequest")}</span>
+      </>}
       <div className="context-inspector-kpis">
         <div>
           <span>{t("chat.usageTurnTotal")}</span>
@@ -405,10 +405,9 @@ export function ContextUsageInspector({
           </strong>
         </div>
       </div>
-      {variant === "footer" ? <ComposerUsageStats totals={sessionTotals} /> : null}
       <div className="context-inspector-summary">
         <div className="context-inspector-summary-row">
-          <strong>{t("chat.usageProviderUsage")}</strong>
+          {variant !== "footer" && <strong>{t("chat.usageProviderUsage")}</strong>}
           <span className="context-inspector-summary-values context-inspector-usage-grid">
             <UsageCell label={t("chat.usageInput")} value={formatCompactTokenCount(usage.inputTokens)} />
             <UsageCell label={t("chat.usageOutput")} value={formatCompactTokenCount(usage.outputTokens)} />
@@ -432,7 +431,7 @@ export function ContextUsageInspector({
             ) : null}
           </span>
         </div>
-        <div className="context-inspector-summary-row">
+        {(variant !== "footer" || toolRows.length > 0) && <div className="context-inspector-summary-row">
           <strong>{t("chat.usageTools")}</strong>
           <span className="context-inspector-summary-values">
             {toolRows.length > 0
@@ -443,8 +442,9 @@ export function ContextUsageInspector({
                 })
               : t("chat.usageNoTools")}
           </span>
-        </div>
+        </div>}
       </div>
+      {variant === "footer" && <ComposerUsageStats totals={sessionTotals} />}
       {compaction ? (
         <div className="context-inspector-compaction">
           <span>
@@ -460,7 +460,7 @@ export function ContextUsageInspector({
             openContextInsights(store.activeSessionId, store.openWorkPanelTabForSession);
             closeInspector();
           }
-        }}>{t("contextInsights.openDashboard")}</Button>
+        }}>{variant === "footer" && <IconActivity size={15} aria-hidden />}{t("contextInsights.openDashboard")}</Button>
         {variant === "footer" ? (
           <ContextCompactionAction
             sessionId={openedSessionId.current}

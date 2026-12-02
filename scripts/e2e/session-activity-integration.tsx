@@ -179,7 +179,7 @@ export async function sessionActivityIntegrationProbe() {
     const stop = host.querySelector<HTMLElement>('.stop-btn')!;
     const stopBounds = stop.getBoundingClientRect();
     const stopRadius = getComputedStyle(stop).borderRadius;
-    check(Math.abs(stopBounds.width - 32) < .5 && Math.abs(stopBounds.height - 32) < .5, 'stop is a 32 pixel rounded toolbar control');
+    check(Math.abs(stopBounds.width - 30) < .5 && Math.abs(stopBounds.height - 30) < .5, 'stop is a 30 pixel rounded toolbar control');
     // Goal planning is running too: hide the redundant contract only after the
     // authoritative checkpoint enters execution, never from isRunning alone.
     const toolbarSessions = useAppStore.getState().sessions;
@@ -200,15 +200,15 @@ export async function sessionActivityIntegrationProbe() {
     const runningPlaceholder = i18n.t('chat.followUpPlaceholder');
     const hint = () => host.querySelector<HTMLElement>('.composer-shortcut-hint');
     editor()?.focus();
-    check(editor()?.getAttribute('aria-describedby') === hint()?.id && getComputedStyle(hint()!).display !== 'none'
+    check(editor()?.getAttribute('aria-describedby') === hint()?.id && getComputedStyle(hint()!).visibility === 'visible'
       && [...(hint()?.querySelectorAll('kbd') ?? [])].map(key => key.textContent).join(' / ') === 'Enter / ⌥Enter' && hint()?.textContent?.includes('发送后续消息'), 'focusing an empty running draft reveals its configured shortcuts');
     check(editor()?.getAttribute('aria-placeholder') === runningPlaceholder
       && host.querySelector('.composer-placeholder')?.textContent === runningPlaceholder, 'running empty draft exposes follow-up and steering shortcuts visually and accessibly');
     const emptyInputStyle = getComputedStyle(editor()!);
     const inputLineHeight = Number.parseFloat(emptyInputStyle.lineHeight);
     const emptyInputHeight = editor()!.getBoundingClientRect().height;
-    check(Math.abs(Number.parseFloat(emptyInputStyle.minHeight) - inputLineHeight * 2) < 1
-      && Math.abs(emptyInputHeight - inputLineHeight * 2) < 1, 'empty chat draft starts at two input lines');
+    check(Math.abs(Number.parseFloat(emptyInputStyle.minHeight) - inputLineHeight) < 1
+      && Math.abs(emptyInputHeight - inputLineHeight) < 1, 'empty chat draft starts at one input line');
     set({ settings: { ...useAppStore.getState().settings!, enterToSend: false } });
     check(hint()?.querySelector('kbd')?.textContent === '⌘Enter', 'focused hint follows the configured send shortcut');
     set({ settings: { ...useAppStore.getState().settings!, enterToSend: true } });
@@ -220,7 +220,7 @@ export async function sessionActivityIntegrationProbe() {
     input('');
     check(Math.abs(editor()!.getBoundingClientRect().height - emptyInputHeight) < 1
       && getComputedStyle(editor()!).overflowY === 'hidden'
-      && host.querySelector('.composer-placeholder')?.textContent === runningPlaceholder, 'clearing the draft restores two lines and the running hint');
+      && host.querySelector('.composer-placeholder')?.textContent === runningPlaceholder, 'clearing the draft restores one line and the running hint');
     const scheduledHost = document.createElement('div');
     scheduledHost.style.cssText = 'position:fixed;left:0;top:0;width:600px;z-index:2;background:var(--ds-bg-primary);';
     document.body.append(scheduledHost);
@@ -245,7 +245,7 @@ export async function sessionActivityIntegrationProbe() {
     check(Boolean(left.querySelector('.composer-plus') && left.querySelector('.composer-profile-chip')) && !left.querySelector('.composer-model-thinking-chip'), 'plus and profile retain the left toolbar');
     check(Boolean(right.querySelector('.composer-model-thinking-chip')), 'model and reasoning share one right toolbar control');
     const sendBounds = right.querySelector('.send-btn')!.getBoundingClientRect();
-    check(Math.abs(sendBounds.width - 32) < .5 && Math.abs(sendBounds.height - 32) < .5 && getComputedStyle(right.querySelector('.send-btn')!).borderRadius === stopRadius, 'send and stop share 32 pixel size and corner radius');
+    check(Math.abs(sendBounds.width - 30) < .5 && Math.abs(sendBounds.height - 30) < .5 && getComputedStyle(right.querySelector('.send-btn')!).borderRadius === stopRadius, 'send and stop share 30 pixel size and corner radius');
     // Use the production registry/outlets. Plugin registration side and order
     // remain stable as the built-in model picker moves between groups.
     const disposers: (() => void)[] = [];
@@ -275,7 +275,7 @@ export async function sessionActivityIntegrationProbe() {
     await Promise.all(document.querySelector('.composer-profile-menu')!.getAnimations().map(animation=>animation.finished));
     const profileRows=[...document.querySelectorAll('.composer-profile-menu [role="menuitemradio"]')];
     const optionRect=profileRows[0].getBoundingClientRect();check(profileRows[0].contains(document.elementFromPoint(optionRect.left+optionRect.width/2,optionRect.top+optionRect.height/2)),'profile menu is above the chat and pointer reachable');
-    check(profileRows.length===2&&Math.abs(profileRows[1].getBoundingClientRect().top-profileRows[0].getBoundingClientRect().bottom-2)<0.5,'agent and team rows sit two pixels apart');
+    check(profileRows.length===2&&Math.abs(profileRows[1].getBoundingClientRect().top-profileRows[0].getBoundingClientRect().bottom)<0.5,'agent and team rows share an edge with padding inside each row');
     click(profileRows[1]);await until(()=>profile()?.getAttribute('data-profile')==='team','Team profile did not switch');
     const selected=()=>useAppStore.getState().sessions.find(item=>item.id==='activity-a')!;
     check(selected().mode==='agent'&&selected().permissionMode==='auto'&&selected().modelId==='qwen3.8-max','profile switch preserves mode permission and model');
@@ -298,7 +298,7 @@ export async function sessionActivityIntegrationProbe() {
     click(host.querySelector('.composer-model-thinking-chip'));await until(()=>document.querySelectorAll('.composer-model-option').length===2,'Direct model list did not load');
     check(!document.querySelector('.composer-model-tab'),'model list has no default or custom tabs');
     const modelOptions=[...document.querySelectorAll('.composer-model-option')];
-    check(Math.abs(modelOptions[1].getBoundingClientRect().top-modelOptions[0].getBoundingClientRect().bottom-2)<0.5,'model rows of one provider sit two pixels apart');
+    check(Math.abs(modelOptions[1].getBoundingClientRect().top-modelOptions[0].getBoundingClientRect().bottom)<0.5,'model rows of one provider share an edge with padding inside each row');
     const modelSurface=getComputedStyle(document.querySelector('.composer-model-thinking-menu')!);
     check(!modelSurface.backgroundColor.startsWith('rgba(')&&!modelSurface.backgroundColor.includes('/'),'model popup surface is opaque and hides the draft');
 
@@ -344,7 +344,7 @@ export async function sessionActivityIntegrationProbe() {
     check(!host.querySelector('.composer-usage-footer')&&!host.querySelector('.composer-bottom-footer'),'no usage footer remains under the input');
     click(meter());await until(()=>Boolean(document.querySelector('.context-inspector-popover.is-open')),'context details did not open');
     const contextPanel=document.querySelector<HTMLElement>('.context-inspector-popover')!;
-    check(contextPanel.querySelectorAll('.context-inspector-session-row').length===2&&contextPanel.querySelector('.context-inspector-session .context-inspector-label')?.textContent===i18n.t('chat.usageSessionLabel'),'the popup carries the labelled session block with its two cumulative rows');
+    check(contextPanel.querySelectorAll('.context-inspector-session-row').length===3&&contextPanel.querySelector('.context-inspector-session .context-inspector-label')?.textContent===i18n.t('chat.usageSessionLabel'),'the popup carries the labelled session block with separate total, execution and cache rows');
     check(contextPanel.querySelectorAll('.context-inspector-actions > .btn').length===2,'the popup groups its dashboard and compaction actions');
     check(localStripVisible(),'context popup preserves the running workspace controls');
     check(Boolean(contextPanel.textContent?.includes('生成速度'))&&Boolean(contextPanel.textContent?.includes('本轮合计')),'context popup retains speed and turn statistics');
@@ -705,11 +705,16 @@ export async function sessionActivityIntegrationProbe() {
     host.style.width = '498px';
     await until(() => host.querySelector('.chat-surface')?.getAttribute('data-activity-visible') === 'false', 'compact composer narrow layout did not release the rail');
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const stack = host.querySelector<HTMLElement>(".composer-stack")!;
+    await Promise.all(stack.getAnimations().map(animation => animation.finished));
     const narrowShell = host.querySelector('.composer-shell')!.getBoundingClientRect();
     const narrowHint = host.querySelector('.composer-placeholder')!.getBoundingClientRect();
     check(host.scrollWidth <= host.clientWidth && narrowHint.left >= narrowShell.left
-      && narrowHint.right <= narrowShell.right && narrowHint.height <= inputLineHeight * 2 + 1
-      && editor()?.getAttribute('aria-placeholder') === runningPlaceholder, '498 pixel empty composer keeps its running hint within the two-line input card');
+      && narrowHint.right <= narrowShell.right && narrowHint.height <= inputLineHeight + 1
+      && editor()?.getAttribute('aria-placeholder') === runningPlaceholder, '498 pixel empty composer keeps its running hint within the single-line input card');
+    const dock = host.querySelector(".composer-dock")!.getBoundingClientRect();
+    check(Math.abs(narrowShell.left - dock.left - 9) <= 1 && Math.abs(dock.right - narrowShell.right - 9) <= 1,
+      `the narrow chat column uses nine-pixel gutters: dock=${dock.width}, shell=${narrowShell.width}, left=${narrowShell.left - dock.left}, right=${dock.right - narrowShell.right}`);
     checks.push('E2E-COMPOSER-compact-running-input');
     host.style.width = '1100px';
     await until(() => Boolean(rail()), 'compact composer screenshot did not restore the wide rail');

@@ -231,6 +231,10 @@
      lights. The platform policy that turns the two values above into this
      reserve lives with the consumers in chrome.css. */
   --ds-window-lead-inset: 0px;
+  --composer-shell-radius: 15px;
+  --composer-menu-radius: 13px;
+  --composer-trigger-radius: 7px;
+  --composer-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   --ds-composer-radius: var(--radius-xl);
   --ds-composer-radius-lg: var(--radius-xl);
 

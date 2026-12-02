@@ -7,11 +7,11 @@ import {
   shouldAcceptGoalProgressSnapshot,
 } from "../src/lib/goal-progress-presentation.ts";
 
-test("interrupted goal progress does not wait for a completion report", () => {
+test("interrupted goal retains its last progress without requiring a report", () => {
   assert.equal(shouldShowGoalProgressBar({
     proposal: { kind: "goal", executionId: "interrupted", executionState: "interrupted" },
     reportReady: false,
-  }), false);
+  }), true);
 });
 
 test("execution changes hide previous progress, report readiness, and errors", () => {
@@ -93,13 +93,13 @@ test("goal progress bar visibility rules", () => {
     false,
   );
 
-  // Goal interrupted and report ready -> REMOVED
+  // An interrupted goal retains its snapshot even with a legacy report.
   assert.equal(
     shouldShowGoalProgressBar({
       proposal: { kind: "goal", executionId: "exec-1", executionState: "interrupted" },
       reportReady: true,
     }),
-    false,
+    true,
   );
 });
 

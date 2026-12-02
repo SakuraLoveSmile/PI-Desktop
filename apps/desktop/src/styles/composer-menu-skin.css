@@ -14,32 +14,40 @@
 :root .composer-profile-menu,
 :root .composer-model-menu.composer-model-thinking-menu {
   padding: 6px;
-  border: 1px solid var(--ds-border-default);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--composer-menu-radius);
   background: var(--ds-bg-elevated-opaque);
   box-shadow: var(--ds-shadow-dialog);
 }
 
 :root .composer-profile-menu {
   width: min(280px, calc(100vw - 24px));
-  gap: 2px;
+  gap: 0;
+}
+
+/* Portalled menus inherit the same type as the dock. */
+:is(.composer-plus-menu, .composer-profile-menu, .composer-model-thinking-menu, .composer-footer-menu, .context-inspector-popover[data-variant="footer"]) {
+  font-family: var(--composer-font);
+  -webkit-font-smoothing: auto;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
 }
 
 /* Rows */
 :is(.composer-plus-menu, .composer-profile-menu, .composer-model-thinking-menu) .composer-plus-item {
   min-height: 32px;
-  padding: 6px 10px;
-  gap: 10px;
-  border-radius: var(--radius-sm);
+  padding: 8px;
+  gap: 9px;
+  border-radius: var(--composer-trigger-radius);
   color: var(--ds-text-primary);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-normal);
-  line-height: var(--leading-compact);
+  line-height: var(--leading-body);
 }
 
 :is(.composer-plus-menu, .composer-profile-menu, .composer-model-thinking-menu) .composer-plus-item.is-two-line {
   min-height: 44px;
-  padding-block: 5px;
+  padding-block: 8px;
 }
 
 :is(.composer-plus-menu, .composer-profile-menu, .composer-model-thinking-menu)
@@ -59,7 +67,18 @@
 
 :is(.composer-plus-menu, .composer-profile-menu, .composer-model-thinking-menu)
   .composer-plus-item.active :is(.composer-plus-item-name, .composer-model-label) {
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-strong);
+}
+
+/* Opening a checked row positions the keyboard cursor there. The check already
+   identifies it; a keyboard focus outline still follows native navigation. */
+.composer-model-thinking-menu .composer-model-option.active.kb-active:not(:hover),
+.composer-footer-menu .composer-footer-item.is-active[aria-checked="true"]:not(:hover) {
+  background: transparent;
+}
+.composer-model-thinking-menu .composer-model-option:focus-visible {
+  outline: 1px solid var(--ds-text-muted);
+  outline-offset: -1px;
 }
 
 /* Lead icon: quiet until the row is the one under the pointer. */
@@ -97,6 +116,8 @@
   white-space: nowrap;
 }
 
+.composer-plus-menu .composer-plus-item > .composer-plus-item-desc { text-align: end; }
+
 .composer-plus-item-text {
   display: flex;
   min-width: 0;
@@ -110,6 +131,7 @@
 
 .composer-plus-item-text > .composer-plus-item-desc {
   flex: none;
+  margin-top: 2px;
   margin-left: 0;
 }
 
@@ -135,11 +157,13 @@
 /* Reasoning level: a title with the current value above the slider. */
 .composer-model-thinking-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 0 0 8px;
-  color: var(--ds-text-muted);
-  font-size: var(--text-xs);
+  min-height: 20px;
+  margin-bottom: 8px;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-strong);
 }
 
 .composer-model-thinking-title > b {
@@ -148,7 +172,7 @@
 }
 
 .composer-model-thinking-menu .composer-thinking-slider {
-  padding-inline: 10px;
+  padding-inline: 8px;
 }
 
 /*
@@ -204,10 +228,10 @@
 
 .composer-menu-heading {
   display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-  padding: 3px 6px 7px; margin: 0 2px 4px;
+  padding: 5px 5px 8px; margin: 2px 3px 5px;
   border-bottom: 1px solid var(--ds-border-default);
-  color: var(--ds-text-primary); font-size: var(--text-sm); font-weight: var(--font-weight-medium);
+  color: var(--ds-text-primary); font-size: var(--text-md); font-weight: var(--font-weight-strong);
 }
 .composer-menu-heading > svg { color: var(--ds-text-secondary); }
-.composer-menu-heading .composer-menu-dismiss { margin-inline-start: auto; padding: 3px; color: var(--ds-text-muted); }
+.composer-menu-heading .composer-menu-dismiss { min-width: 19px; width: 19px; height: 19px; margin-inline-start: auto; padding: 3px; color: var(--ds-text-muted); }
 .composer-menu-heading > :last-child { margin-inline-start: auto; }

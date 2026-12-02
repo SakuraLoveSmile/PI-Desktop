@@ -1139,7 +1139,7 @@ workflow. They are not gates or promised outputs of the current Release run.
 
 #### Magpie reasoning effort in chat (acceptance C, model selection)
 
-Open a saved Magpie conversation and a new draft with a stored Pi level of high. With the local Plus agent set to max, verify the chip and picker show max and the slider is hidden. Change the agent to low, focus Pi, then clear the override. Verify low appears and clearing restores high and its slider. A different provider keeps its own level, and the read performs no session write.
+Open a saved Magpie conversation and a new draft with a stored Pi level of high. With the local Plus agent set to max, verify the chip and picker show max and the read-only meter fills six of its seven segments, with no focus stop, range or drag handle. Change the agent to low, focus Pi, then clear the override. Verify low appears and clearing restores high and its slider. A different provider keeps its own level, and the read performs no session write.
 
 #### E2E-169: Default model picker selects a configured model
 
@@ -2631,7 +2631,7 @@ Open a saved Magpie conversation and a new draft with a stored Pi level of high.
 - **Status**: Source-covered (`composer-placeholder-context.test.mjs`);
   slash-menu layout covered by `pnpm test:e2e:composer-autocomplete` after
   `pnpm build:js` (real React/Chromium and production CSS, deterministic command
-  fixtures; no provider required). The running-empty two-line Composer path is
+  fixtures; no provider required). The running-empty single-line Composer path is
   covered by `E2E-COMPOSER-compact-running-input` in the transcript-render
   fixture. Full provider/session scenario Draft; branch runs do not replace
   post-integration E2E.
@@ -2647,7 +2647,7 @@ Open a saved Magpie conversation and a new draft with a stored Pi level of high.
   Model configurations in the popup to open the existing Settings model page.
 - **Expected**: The trigger uses a Bot icon while retaining the current model
   and reasoning labels. The popup shows the model list immediately. Each row is
-  one 32px line: one display name, the context window as a right-aligned figure
+  one 35px line at default scale: one display name, the context window as a right-aligned figure
   and capability icons, with the current row's check in a fixed slot; the
   actual provider is the group heading above its rows, never repeated on a
   row. It lists enabled runnable providers and only their saved bindings. Cached or freshly discovered models may supply display names and
@@ -2679,9 +2679,9 @@ Open a saved Magpie conversation and a new draft with a stored Pi level of high.
   other Composer variant. 4) Open the Agent execution profile menu, choose
   Expert Team, then open the contract menu and choose Goal.
 - **Expected**: The toolbar remains one non-wrapping row and does not overflow
-  its container. At 560px the reasoning label and separator yield first; at
-  480px the model label is further capped; at the 450px floor the combined
-  model × reasoning trigger is a 32px icon-only control. The full selection is
+  its container. At 560px and below the model label yields first; at the 450px
+  floor and in a 400px composer fixture the full reasoning level stays visible.
+  A long alias wraps as plain text beside the aligned metadata. The full selection is
   still available through the trigger's menu, tooltip, and accessible name.
   Mode and permission labels remain single-line and ellipsized, the context
   ring and action controls retain usable hit targets (the strip's usage entry
@@ -15450,7 +15450,7 @@ plugin-form fixtures in an isolated temporary directory at runtime.
 - **Status**: Automated (`scripts/e2e-three-column-layout.mjs` via
   `pnpm test:e2e:layout` — fixed-window width invariance, the 450px floor across
   a pointer drag, one non-wrapping composer toolbar at that floor with the
-  model chip collapsed to its 32px icon, sidebar
+  full reasoning level visible, sidebar
   yield/restore, the 460px reopen target, the panel action group's shared
   control gap, preview mode, and ordinary Plugins/Scheduled titlebar
   Source contracts in `chrome-control-geometry.test.mjs` also cover the shared
@@ -17111,8 +17111,7 @@ renderer's durable transcript reads. No real model or provider is contacted.
   Verify pending/draft executions, manual finalize/Retry and misleading status overrides
   cannot publish an interrupted report or mutate its draft/metadata. Restart and verify
   no report artifact/ready notification appeared. Loaded historical interruption reports
-  produce no transcript result card or automatic Work Panel opening; interrupted progress
-  disappears without waiting. Completed report navigation and persistence remain intact.
+  produce no transcript result card or automatic Work Panel opening; the interrupted composer retains its last checklist and muted state without waiting for a report. Completed report navigation and persistence remain intact.
 - **Progress:** Approved Goal progress accepts pending/in-progress/completed/failed items.
   The composer initially shows the reported items as a timeline with full
   wrapping labels, distinct markers and accessible localized statuses.
@@ -19413,3 +19412,7 @@ popup dismissal, Escape and ArrowDown from search into the filtered results.
 Focus the empty follow-up editor and check both configured shortcut keycaps.
 Verify the initially expanded Goal timeline, compact summary and realistic
 model ladder in a narrow column with increased font size.
+
+### Composer design comparison (C — chat UI)
+
+At 760px and 400px compare production-rendered frames to the approved design at the same scale. Check shell gutters (18px and 9px), one-line draft, wrap of workspace usage, the 284px model menu, 294px Add menu, 310px worktree and 302px branch forms. Interrupt an execution with a partially complete checklist. Its count, items and muted interrupted step must survive; a new session or execution must never inherit them. Check native focus, editable reasoning, read-only gateway reasoning, the light theme, long names and populated plugin slots.

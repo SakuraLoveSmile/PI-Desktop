@@ -29,7 +29,7 @@ function Fixture({ width, crowded, model }: { width: number; crowded: boolean; m
     commitThinkingLevel: async (next) => { setLevel(next); return true; },
     onMenuKeyDown: noop, controlsBlocked: false,
   };
-  return <div className="composer-stack" style={{ width, position: "absolute", top: 300, transition: "none" }}>
+  return <div className="composer-stack" style={{ width, position: "absolute", left: width === 400 ? 100 : 0, top: 300, transition: "none" }}>
     <div className="composer-shell"><div className="composer-toolbar">
       {/* Reserve space like other toolbar controls without mocking the picker layout. */}
       <div className="composer-left" style={{ width: crowded ? 400 : 80 }} />
@@ -156,6 +156,8 @@ globalThis.composerThinkingLayoutProbe = async () => {
     { width: 590, crowded: true, model: "aaaa" },
     { width: 650, crowded: true, model: "a-very-long-model-name-".repeat(8) },
     { width: 450, crowded: false, model: "aaaa" },
+    { width: 400, crowded: true, model: "Step 5 · StepFun (Chinese Mainland) — Reasoning" },
+    { width: 760, crowded: false, model: "Step 5 · StepFun (Chinese Mainland) — Reasoning" },
   ];
   const measurements: unknown[] = [];
   const failures: string[] = [];
@@ -178,6 +180,10 @@ globalThis.composerThinkingLayoutProbe = async () => {
       await settle();
       const trigger = element(".composer-model-thinking-chip").getBoundingClientRect();
       const wrapper = element(".composer-model-thinking").getBoundingClientRect();
+      const label = element(".composer-model-thinking-level");
+      const bounds = label.getBoundingClientRect();
+      if (label.textContent !== level || !bounds.width || label.scrollWidth > label.clientWidth + 1 ||
+          bounds.left < trigger.left || bounds.right > trigger.right) failures.push(`${index}/${level}: reasoning label is clipped or hidden`);
       const currentMenu = menu.getBoundingClientRect();
       const range = element<HTMLInputElement>(".composer-thinking-range");
       if (range.getAttribute("aria-valuetext") !== level) failures.push(`${index}: selection ${level} did not settle`);
