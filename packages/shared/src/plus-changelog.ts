@@ -6,6 +6,16 @@ export const PLUS_UPSTREAM_CUTOFF = "0.15.6";
 const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   en: [
     {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "The Expert Team workbench brings members, tasks and progress into one view. A card in the conversation flags items that need your attention.",
+        "The composer keeps workspace details visible during a run. Goal progress opens as a step-by-step timeline, and a finished Goal now clears its Working indicator.",
+        "When Magpie controls reasoning effort, the model picker shows the level set in Magpie and refreshes when it changes.",
+        "Opening the sidebar is smoother in long conversations with many tables.",
+      ],
+    },
+    {
       version: "0.15.30",
       date: "2026-12-01",
       highlights: [
@@ -224,6 +234,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   "zh-CN": [
+    {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "专家团工作台把成员、任务和进度放在同一处。需要你处理的事项会以卡片显示在对话里。",
+        "任务运行时，输入框上方仍能看到工作区信息。展开 Goal 进度可逐步查看时间线，Goal 结束后会清除对应的“正在处理…”提示。",
+        "由 Magpie 控制推理强度时，模型选择器会显示 Magpie 设定的档位，并随设置变化刷新。",
+        "在包含许多表格的长对话中，打开侧边栏更流畅。",
+      ],
+    },
     {
       version: "0.15.30",
       date: "2026-12-01",
@@ -444,6 +464,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   "zh-TW": [
     {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "專家團工作台集中顯示成員、任務和進度。需要你處理的事項會以卡片顯示在對話中。",
+        "任務執行期間，輸入框上方仍會顯示工作區資訊。展開 Goal 進度即可逐步查看時間軸，Goal 結束後也會清除對應的「正在處理…」提示。",
+        "由 Magpie 控制推理強度時，模型選擇器會顯示 Magpie 設定的等級，並隨設定變更而更新。",
+        "在包含許多表格的長對話中，開啟側邊欄更流暢。",
+      ],
+    },
+    {
       version: "0.15.30",
       date: "2026-12-01",
       highlights: [
@@ -662,6 +692,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   tr: [
+    {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "Uzman ekibi çalışma alanında üyeleri, görevleri ve ilerlemeyi bir arada görebilirsiniz. Sohbetteki bir kart, ilgilenmeniz gereken konuları gösterir.",
+        "Çalışma sırasında çalışma alanı ayrıntıları ileti kutusunun üzerinde görünür kalır. Goal ilerlemesini genişleterek adımları zaman çizelgesinde görebilirsiniz. Goal sona erdiğinde etkinlik göstergesi kaybolur.",
+        "Akıl yürütme düzeyini Magpie belirlediğinde model seçici, Magpie’de ayarlanan düzeyi gösterir ve ayar değiştiğinde güncellenir.",
+        "Çok sayıda tablo içeren uzun sohbetlerde kenar çubuğu daha akıcı açılır.",
+      ],
+    },
     {
       version: "0.15.30",
       date: "2026-12-01",
@@ -882,6 +922,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   de: [
     {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "Die Expertenteam-Ansicht zeigt Mitglieder, Aufgaben und Fortschritt an einem Ort. Eine Karte im Chat weist auf Punkte hin, die deine Aufmerksamkeit erfordern.",
+        "Während der Ausführung bleiben die Arbeitsbereichsdetails über dem Eingabefeld sichtbar. Der Goal-Fortschritt lässt sich als Zeitleiste aufklappen. Sobald das Goal beendet ist, erlischt seine Aktivitätsanzeige.",
+        "Wenn Magpie den Denkaufwand steuert, zeigt die Modellauswahl die in Magpie eingestellte Stufe an und übernimmt Änderungen.",
+        "In langen Unterhaltungen mit vielen Tabellen öffnet sich die Seitenleiste flüssiger.",
+      ],
+    },
+    {
       version: "0.15.30",
       date: "2026-12-01",
       highlights: [
@@ -1100,6 +1150,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   es: [
+    {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "El panel del equipo de expertos reúne los miembros, las tareas y el progreso. Una tarjeta en la conversación señala los asuntos que requieren tu atención.",
+        "Los datos del espacio de trabajo siguen visibles durante la ejecución. Puedes desplegar el progreso de un Goal para ver sus pasos en orden. Su indicador de actividad desaparece al finalizar.",
+        "Cuando Magpie controla el esfuerzo de razonamiento, el selector de modelos muestra el nivel elegido en Magpie y se actualiza si cambia.",
+        "La barra lateral se abre con más fluidez en conversaciones largas con muchas tablas.",
+      ],
+    },
     {
       version: "0.15.30",
       date: "2026-12-01",
@@ -1320,6 +1380,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   fr: [
     {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "L’espace de travail de l’équipe d’experts regroupe les membres, les tâches et leur avancement. Une carte dans la conversation signale les points qui demandent votre attention.",
+        "Les informations sur l’espace de travail restent visibles pendant l’exécution. Dépliez la progression d’un Goal pour en suivre les étapes. Son indicateur d’activité disparaît à la fin du Goal.",
+        "Lorsque Magpie règle l’effort de raisonnement, le sélecteur de modèle affiche le niveau choisi dans Magpie et suit ses modifications.",
+        "La barre latérale s’ouvre plus fluidement dans les longues conversations qui contiennent de nombreux tableaux.",
+      ],
+    },
+    {
       version: "0.15.30",
       date: "2026-12-01",
       highlights: [
@@ -1539,6 +1609,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
   ],
   ko: [
     {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "전문가 팀 작업 공간에서 구성원, 작업, 진행 상황을 한눈에 볼 수 있습니다. 확인이 필요한 항목은 대화에 카드로 표시됩니다.",
+        "실행 중에도 입력창 위에 작업 공간 정보가 표시됩니다. Goal 진행 상황을 펼치면 단계별 타임라인을 볼 수 있고, Goal이 끝나면 해당 작업 중 표시가 사라집니다.",
+        "Magpie가 추론 강도를 제어할 때 모델 선택기에 Magpie에서 설정한 단계가 표시되며, 설정을 바꾸면 표시도 갱신됩니다.",
+        "표가 많은 긴 대화에서 사이드바가 더 부드럽게 열립니다.",
+      ],
+    },
+    {
       version: "0.15.30",
       date: "2026-12-01",
       highlights: [
@@ -1757,6 +1837,16 @@ const plusEntries: Record<ChangelogLocale, readonly ChangelogEntry[]> = {
     },
   ],
   "pt-BR": [
+    {
+      version: "0.15.31",
+      date: "2026-12-02",
+      highlights: [
+        "O painel da equipe de especialistas reúne membros, tarefas e progresso. Um cartão na conversa destaca o que precisa da sua atenção.",
+        "Os detalhes do espaço de trabalho continuam visíveis durante a execução. Expanda o progresso de um Goal para ver as etapas em uma linha do tempo. O indicador de atividade desaparece quando o Goal termina.",
+        "Quando o Magpie controla o esforço de raciocínio, o seletor de modelos exibe o nível definido no Magpie e acompanha as mudanças.",
+        "A barra lateral abre com mais fluidez em conversas longas com muitas tabelas.",
+      ],
+    },
     {
       version: "0.15.30",
       date: "2026-12-01",
