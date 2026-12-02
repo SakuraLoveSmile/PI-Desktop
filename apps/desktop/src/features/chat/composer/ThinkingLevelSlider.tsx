@@ -15,7 +15,7 @@ type Props = {
 };
 
 /** Map the real provider ladder to the blue-to-violet effort scale. */
-export function effortColor(levels: readonly SessionThinkingLevel[], level: string) {
+export function effortColor(levels: readonly string[], level: string) {
   const index = levels.findIndex((candidate) => candidate === level);
   if (index < 0 || level === "off" || level === "omit") return "var(--ds-text-muted)";
   const fraction = index / Math.max(1, levels.length - 1);

@@ -158,8 +158,11 @@ globalThis.composerModelSelectionProbe = async () => {
   assert(!document.querySelector(".composer-model-option-provider, .composer-model-option-icon"), "a row repeats neither the provider nor an icon tile");
   assert(element(".composer-model-option-ctx").textContent === "32K", "context window uses real metadata");
   assert(element(".composer-model-option-badge").getAttribute("aria-label") === i18n.t("chat.modelBadgeReasoning"), "capability icon is accessible");
+  assert(getComputedStyle(element('[title="model-b"] .composer-model-label')).backgroundColor === "rgba(0, 0, 0, 0)", "aliases use the same plain label surface as wire IDs");
+  assert(Math.round(element(".composer-model-thinking-icon svg").getBoundingClientRect().width) === 16, "the model trigger uses the reference bot glyph size");
   const optionRows = [...document.querySelectorAll<HTMLElement>(".composer-model-option")];
-  assert(optionRows.every((row) => Math.round(row.getBoundingClientRect().height) === 32), "built styling keeps a model row on one 32px line");
+  assert(Math.round(element(".composer-model-thinking-menu").getBoundingClientRect().width) === 284, "the compact model picker uses the reference width");
+  assert(optionRows.every((row) => Math.round(row.getBoundingClientRect().height) === 35), "short model names occupy one text line with eight pixels of vertical padding");
   const checkSlots = [...document.querySelectorAll<HTMLElement>(".composer-model-option .composer-menu-check-slot")]
     .map((slot) => slot.getBoundingClientRect());
   assert(checkSlots.length === 2 && checkSlots.every((slot) => slot.width === 15 && slot.left === checkSlots[0].left), "the check slot keeps its width and column on every row");
@@ -243,6 +246,7 @@ globalThis.composerModelSelectionProbe = async () => {
 
 globalThis.checkMagpiePicker = async (state, level, managed) => {
   const previousWrites = writes.length;
+  const displayLevel = level === "off" ? i18n.t("chat.thinkingOff") : level;
   if (state === "refresh") {
     window.dispatchEvent(new Event("focus"));
   } else if (state !== "poll") {
@@ -254,15 +258,28 @@ globalThis.checkMagpiePicker = async (state, level, managed) => {
     flushSync(() => root.render(<Fixture key={state} selectedProvider={selectedProvider}
       initialLevel="high" draft={state === "draft"} />));
   }
-  await until(() => element(".composer-model-thinking-level").textContent === level,
+  await until(() => element(".composer-model-thinking-level").textContent === displayLevel,
     state + " expected the chip to show " + level + ", found " + element(".composer-model-thinking-level").textContent,
     state === "poll" ? 10_000 : 5000);
   if (!document.querySelector(".composer-model-thinking-menu")) {
     element<HTMLButtonElement>(".composer-model-thinking-chip").click();
   }
-  await until(() => document.querySelector(".composer-model-thinking-title b")?.textContent === level,
+  await until(() => document.querySelector(".composer-model-thinking-title b")?.textContent === displayLevel,
     state + " picker and chip must agree on " + level);
-  assert(!!document.querySelector(".composer-thinking-slider") === !managed, "slider follows gateway ownership");
+  assert(!!document.querySelector(".composer-model-menu input[type=range]") === !managed, "only the session-owned level is editable");
+  const meter = document.querySelector<HTMLElement>(".composer-model-menu [role=meter]");
+  assert(Boolean(meter) === managed, "only a gateway override has a read-only meter");
+  if (meter) {
+    const expected = ["off", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"].indexOf(level);
+    const filled = Array.from(meter.querySelectorAll<HTMLElement>(".composer-effort-meter-track span"))
+      .filter(segment => segment.style.backgroundColor);
+    assert(meter.getAttribute("aria-valuetext") === displayLevel && Number(meter.getAttribute("aria-valuenow")) === expected
+      && filled.length === expected, "meter text, scale and fill reflect the live gateway level");
+    assert(meter.tabIndex < 0 && !meter.querySelector("input, button, [tabindex], .composer-thinking-thumb"),
+      "read-only effort exposes no drag handle or focusable controls");
+    meter.click();
+    key(meter, "ArrowLeft");
+  }
   assert(element(".selected-thinking-level").textContent === "high" && writes.length === previousWrites,
     "displaying the gateway level must preserve the saved Pi preference");
 };

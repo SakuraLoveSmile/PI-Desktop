@@ -85,8 +85,6 @@ test("the combined chip and menu meet the compact accessible visual contract", (
   assert.match(composerSource, /event\.key === "Escape"/);
   assert.match(stylesSource, /\.composer-model-thinking-menu\s*\{[\s\S]*?position:\s*fixed;/);
   assert.match(stylesSource, /\.composer-model-thinking-menu\s*\{[\s\S]*?top:\s*0;/);
-  assert.match(stylesSource, /\.composer-model-thinking-menu\s*\{[\s\S]*?width:\s*min\(\d+px,\s*calc\(100vw - 24px\)\)/);
-  assert.match(composerSource, /className="composer-model-thinking-icon"[\s\S]*?<IconBot size=\{14\} \/>/);
   assert.doesNotMatch(stylesSource, /\.composer-model-thinking-icon\.is-off/);
   assert.match(stylesSource, /@media \(prefers-reduced-motion: reduce\)/);
 });
@@ -124,23 +122,23 @@ test("model management is caller opt-in and chat opens the real settings route",
   assert.match(toolbar, /onOpenModelSettings=\{\(\) => setSettingsTab\("agent"\)\}/);
 });
 
-test("an alias is told apart from the catalog name, and capabilities are icons", () => {
-  // A row shows one of the two names, never both: the alias the user set wins
-  // over the catalog's, and it carries its own chip so which one is on screen
-  // stays visible.
-  assert.match(listSource, /\?\.alias\?\.trim\(\)/);
-  assert.match(listSource, /\{alias \|\| optionDisplayName\}/);
-  assert.match(listSource, /composer-model-label \$\{alias \? "is-alias" : ""\}/);
-  assert.match(
-    stylesSource,
-    /\.composer-model-label\.is-alias\s*\{[^}]*background:\s*var\(--ds-tile-deep\);/,
-  );
-  // Capability markers are icons whose accessible name stays the translated
-  // label, because the spelled-out badges were the widest thing in a row.
-  assert.match(listSource, /IconSparkles size=\{12\}/);
-  assert.match(listSource, /IconEye size=\{12\}/);
-  assert.match(listSource, /chat\.modelBadgeReasoning/);
-  assert.match(listSource, /chat\.modelBadgeVision/);
+test("long configured aliases share the wire ID label surface and preserve capability names", async (t) => {
+  const ssr = await slotSsr(t);
+  const { ComposerModelList } = await ssr.load("/src/features/chat/composer/ComposerModelList.tsx");
+  const alias = "Step 5 · StepFun (Chinese Mainland) — Reasoning";
+  const provider = { id: "step", models: [{ id: "chat", alias }] };
+  const html = ssr.render(createElement(ComposerModelList, {
+    t: key => key, modelListRef: { current: null }, modelHighlight: -1,
+    setModelHighlight() {}, selectModel() {}, selectedProviderId: "step", selectedModelId: "chat",
+    modelGroups: [{ provider, providerDisplayName: "StepFun", models: [
+      { modelId: "chat", capabilities: ["reasoning", "vision"] },
+      { modelId: "plain", capabilities: [] },
+    ] }],
+  }));
+  assert.ok(html.includes(`class="composer-model-label">${alias}</span>`));
+  assert.ok(html.includes('class="composer-model-label">plain</span>'));
+  assert.ok(html.includes('title="chat"') && html.includes('aria-checked="true"'));
+  assert.ok(html.includes('aria-label="chat.modelBadgeVision"'));
 });
 
 test("model menu uses a solid surface and separated options", () => {

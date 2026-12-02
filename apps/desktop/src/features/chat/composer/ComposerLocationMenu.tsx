@@ -2,7 +2,7 @@ import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import type { GitWorkspaceSnapshot } from "@pi-desktop/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconBranch, IconMonitor, IconPlus } from "../../../components/icons";
+import { IconBranch, IconChevronRight, IconLayers, IconMonitor, IconPlus } from "../../../components/icons";
 import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { Button, cx, Tooltip, TooltipButton } from "../../../components/ui";
 import { normalizeProjectPath } from "../../../lib/sidebar-session-groups";
@@ -85,6 +85,7 @@ export function ComposerLocationMenuBody({
             sub={t("chat.workspaceMenu.worktreeModeDesc")}
             current={isWorktree}
           />
+          <IconChevronRight className="composer-menu-next" size={14} aria-hidden />
         </Button>
       </div>
     </> : view === "create" ? (
@@ -94,6 +95,7 @@ export function ComposerLocationMenuBody({
       }}>
         <StripMenuHeader title={t("chat.workspaceMenu.newWorktree")} backLabel={t("chat.workspaceMenu.back")} disabled={pending} onBack={onBack} onClose={onClose} />
         <StripMenuField
+          placeholder="search-preview"
           label={t("chat.workspaceMenu.worktreeName")}
           hint={t("chat.workspaceMenu.worktreeHint")}
           value={name}
@@ -124,6 +126,7 @@ export function ComposerLocationMenuBody({
       <Button type="button" variant="ghost" className="composer-footer-item is-action" disabled={!canCreate} onClick={onNewWorktree}>
         <IconPlus size={15} className="composer-footer-lead" aria-hidden />
         <span className="composer-footer-label">{t("chat.workspaceMenu.newWorktree")}</span>
+          <IconChevronRight className="composer-menu-next" size={14} aria-hidden />
       </Button>
       <p className="composer-footer-hint">{t("chat.workspaceMenu.worktreeHint")}</p>
     </>}
@@ -194,9 +197,9 @@ export function ComposerLocationMenu({ git, loading, busy, error, disabled, lock
         }
         setOpen(!open);
       }}
-    >{isWorktree ? <IconBranch size={14} /> : <IconMonitor size={14} />}<span>{label}</span></TooltipButton>}
+    ><IconLayers size={16} /><span>{label}</span></TooltipButton>}
   >
-    {view === "root" && <ComposerMenuHeading icon={<IconMonitor size={15} aria-hidden />} title={t("chat.locationMenuTitle")} onClose={() => setOpen(false)} />}
+    {view === "root" && <ComposerMenuHeading icon={<IconLayers size={15} aria-hidden />} title={t("chat.locationMenuTitle")} onClose={() => setOpen(false)} />}
     <ComposerLocationMenuBody
       view={view}
       git={git}

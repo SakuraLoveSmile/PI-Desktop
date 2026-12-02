@@ -802,11 +802,10 @@
       ]
     },
     "apps/desktop/test/composer-chip-descenders.test.mjs": {
-      "assertions": 23,
+      "assertions": 22,
       "cases": 5,
       "signatures": [
         "07618bb685946d40bc85",
-        "16067558e0a3e00f6095",
         "19e5bafccae02e8eb2c4",
         "19f24eddc87a24388adc",
         "2900e62bdf295885e246",
@@ -973,16 +972,13 @@
       ]
     },
     "apps/desktop/test/composer-model-thinking-menu.test.mjs": {
-      "assertions": 58,
-      "cases": 11,
+      "assertions": 48,
+      "cases": 10,
       "signatures": [
         "042e8e8cd675db935cec",
-        "1039e0a61ea8aab06a6f",
         "1178255120091124e067",
-        "142f0e78617e2e66e15c",
         "14bc1e5f769f42645d80",
         "19e8497741a3034bb5ea",
-        "1b0eca79f2fd184a8585",
         "1c61ae1da492b8e68692",
         "245156ba55d7b6924635",
         "2975f23feda3bc7ee292",
@@ -1002,18 +998,14 @@
         "72ef9e448c611e36129f",
         "75454c8a3df8c34776da",
         "760451acf5c16cfba119",
-        "7fb2fb2ff7a75ed986dd",
         "85464105ad3f079854c5",
         "8e44f5d7f1d4679d0286",
         "9927066f6c46b6099979",
-        "a182fc1daa0b2a3fb266",
         "a24a8b8053d95346d703",
         "a54d586df61aa047afe2",
         "acbd1867935cc8270dcf",
         "adff8f048d0f01559e3e",
         "b1397968b6b9b25ed252",
-        "b1b74d1444aaca01a9fe",
-        "b5d56f8a9cadd4df4bf7",
         "b6063d57ce30e2816827",
         "b8a1a073fff59d2959ab",
         "c3a6e8b5e72a7cc54c69",
@@ -1023,14 +1015,11 @@
         "d45b507b1c78845a36e4",
         "d55fe71ad10bfeeb9452",
         "d71b6f6bc67c7f7e3098",
-        "df6d04b5034366a918bf",
         "e16079aeddfbae42b1f5",
         "e5496afd91ae88b2c19f",
         "e587153d38ebb382077e",
-        "e8d3633015d8f8d47577",
         "eeb9259dbba9d0ccf4f3",
         "f0fa4f19a683615ee820",
-        "f2b04d43e0a926f6f647",
         "fa904ab3042303e656d3",
         "fd37680187e630bc8b5b",
         "fec05dcdbcb3498678e9"
@@ -1219,24 +1208,20 @@
       ]
     },
     "apps/desktop/test/composer-responsive.test.mjs": {
-      "assertions": 19,
+      "assertions": 15,
       "cases": 3,
       "signatures": [
         "0c7e459be9db14db14e2",
         "1121e7405bda66bfa907",
         "212ebc347d37b8c12706",
         "2ed71e75abb44cd757ec",
-        "42b04d3633f010d2a760",
         "64534c5a8331928fbc0f",
         "6be8cc58df5cf758fb4c",
         "719cb17e328bc10b61e0",
-        "763f67247e1e7a36cd21",
         "78327fc61ebbc5ec7b8a",
         "7a312ad23268af8838c6",
-        "822a25870750f83a0cca",
         "b3b52bd4093f8d307d4c",
         "bdb406439d37bfe84628",
-        "bdca5f20acc25cbbe125",
         "d9a7c1e7bb604daf8055",
         "ef94fbb8a8aaf96e7ec8",
         "f0a4cd8100c5e0d1d173",
@@ -1244,7 +1229,7 @@
       ]
     },
     "apps/desktop/test/composer-send-state.test.mjs": {
-      "assertions": 93,
+      "assertions": 92,
       "cases": 11,
       "signatures": [
         "01269e23a99528941642",
@@ -1320,7 +1305,6 @@
         "cd2460e48e7e6cef3183",
         "d3c00391aa2a94c15f7c",
         "d707520a66fdca604d3e",
-        "d754709d69184e4645fe",
         "d98d0404b6e6887da232",
         "db852e948568e827ca6a",
         "dc7d3b743025f3f522c8",
@@ -1364,7 +1348,7 @@
       ]
     },
     "apps/desktop/test/composer-workspace-context.test.mjs": {
-      "assertions": 7,
+      "assertions": 6,
       "cases": 2,
       "signatures": [
         "22e39e7b1718850d55e3",
@@ -1372,7 +1356,6 @@
         "7a96fe1cec7c73e104c7",
         "832adc7753363c6b7d03",
         "bde032293fa9e939b670",
-        "f40c5b4df40f0ebb509f",
         "f96512d303bab75a7511"
       ]
     },

@@ -2,7 +2,9 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
-const efforts = new Set(["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]);
+import { MAGPIE_ACTIVE_EFFORTS } from "../shared/magpie-effort-levels.ts";
+
+const efforts = new Set<string>(MAGPIE_ACTIVE_EFFORTS);
 
 /** Both paths are local integration contracts. Only the agent's selected enum crosses IPC. */
 export async function readMagpieEffort(home = homedir(), config = process.env.XDG_CONFIG_HOME): Promise<string | null> {

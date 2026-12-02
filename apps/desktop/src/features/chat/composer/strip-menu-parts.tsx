@@ -51,9 +51,10 @@ export function StripMenuSearch(props: InputHTMLAttributes<HTMLInputElement>) {
 }
 
 /** A labelled text field with an optional visible hint under it. */
-export function StripMenuField({ label, hint, value, disabled, onChange }: {
+export function StripMenuField({ label, hint, placeholder, value, disabled, onChange }: {
   label: string;
   hint?: string;
+  placeholder: string;
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -61,7 +62,7 @@ export function StripMenuField({ label, hint, value, disabled, onChange }: {
   const id = useId();
   return <div className="composer-footer-field">
     <label className="composer-footer-field-label" htmlFor={id}>{label}</label>
-    <Input id={id} autoFocus value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+    <Input id={id} autoFocus placeholder={placeholder} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
     {hint ? <p className="composer-footer-field-hint">{hint}</p> : null}
   </div>;
 }

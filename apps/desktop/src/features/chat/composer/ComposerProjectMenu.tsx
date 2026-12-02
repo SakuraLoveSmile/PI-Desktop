@@ -11,7 +11,6 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   IconFolder,
-  IconFolderOpen,
   IconPlus,
   IconTerminal,
 } from "../../../components/icons";
@@ -275,12 +274,12 @@ export function ComposerProjectMenu({
             else setOpen(true);
           }}
         >
-          <IconFolderOpen size={14} aria-hidden />
+          <IconFolder size={16} aria-hidden />
           <span>{label}</span>
         </TooltipButton>
       )}
     >
-      <ComposerMenuHeading icon={<IconFolderOpen size={15} aria-hidden />} title={t("project.switchProject")} onClose={close} />
+      <ComposerMenuHeading icon={<IconFolder size={16} aria-hidden />} title={t("project.switchProject")} onClose={close} />
       <ComposerProjectMenuBody
         projects={visible}
         activeKey={activeKey}

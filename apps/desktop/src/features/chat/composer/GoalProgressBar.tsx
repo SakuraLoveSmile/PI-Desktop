@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlanProposal } from "@pi-desktop/shared";
 import { useGoalActivity } from "../../../hooks/useGoalActivity";
@@ -75,7 +75,8 @@ export function GoalProgressBar({ sessionId, proposal }: GoalProgressBarProps) {
     : capsuleState.message;
   const items = progress?.items ?? [];
 
-  const current = capsuleState.kind === "progress" && !pendingTeamReview && proposal.executionState === "running"
+  const interrupted = proposal.executionState === "interrupted";
+  const current = capsuleState.kind === "progress" && !pendingTeamReview && (interrupted || proposal.executionState === "running")
     ? items.find((item) => item.status === "in_progress")
     : undefined;
   const showCount = capsuleState.kind === "progress" && !pendingTeamReview;
@@ -85,16 +86,19 @@ export function GoalProgressBar({ sessionId, proposal }: GoalProgressBarProps) {
 
   return (
     <div className="goal-progress-stack" data-testid="goal-progress-bar">
-      <div className="goal-progress-bar">
+      <div className="goal-progress-bar" data-interrupted={interrupted || undefined}>
         <Button type="button" variant="ghost" className="goal-progress-bar-header goal-progress-toggle-btn"
           onClick={toggleExpanded} aria-expanded={expanded} aria-controls={expanded ? listId : undefined}
           aria-label={`${proposal.title} · ${statusLabel}${!expanded && current ? ` · ${current.label}` : ""} · ${expanded ? t("chat.subagentTaskCollapse") : t("chat.subagentTaskExpand")}`}>
           <span className="goal-progress-scope"><IconFlag size={12} aria-hidden />{t("goal.progressLabel")}</span>
           <span className="goal-progress-capsule">
             {showCount ? <>
-              <span className="goal-progress-meter" aria-hidden="true"
-                style={{ "--progress": `${capsuleState.ratio * 100}%`, "--segments": Math.min(capsuleState.totalCount, 8) } as CSSProperties} />
-              <span className="goal-progress-capsule-text"><b className="goal-progress-completed-num">{capsuleState.completedCount}</b>/{capsuleState.totalCount}</span>
+              <span className="goal-progress-meter" aria-hidden="true">
+                {Array.from({ length: Math.min(capsuleState.totalCount, 8) }, (_, index) => (
+                  <span key={index} data-filled={index < Math.round(capsuleState.ratio * Math.min(capsuleState.totalCount, 8)) || undefined} />
+                ))}
+              </span>
+              <span className="goal-progress-capsule-text"><b className="goal-progress-completed-num">{capsuleState.completedCount}</b><span className="goal-progress-divider">/</span>{capsuleState.totalCount}</span>
             </> : !pendingTeamReview && capsuleState.kind !== "error" ? <span className="goal-progress-indeterminate" aria-hidden /> : null}
             <IconChevronDown size={13} aria-hidden />
           </span>
@@ -114,7 +118,7 @@ export function GoalProgressBar({ sessionId, proposal }: GoalProgressBarProps) {
                   <span className="goal-progress-item-dot" aria-hidden>{item.status === "completed" && <IconCheck size={12} />}</span>
                   <span className="goal-progress-item-label">{item.label}</span>
                   <span className={`goal-progress-item-status${item.status === "pending" || item.status === "completed" ? " sr-only" : ""}`}>
-                    {t(`goal.blocked.progress.${item.status}`)}
+                    {item.status === "in_progress" && interrupted ? executionBadgeText : t(`goal.blocked.progress.${item.status}`)}
                   </span>
                 </li>
               ))}

@@ -52,7 +52,10 @@ import {
   FolderPlus,
   GripVertical,
   Globe2,
+  GitBranch,
   GitFork,
+  Layers2,
+  Gauge,
   GitPullRequestArrow,
   Image,
   Info,
@@ -198,6 +201,9 @@ export const IconGripVertical = icon(GripVertical);
 export const IconFileText = icon(FileText);
 export const IconGlobe = icon(Globe2);
 export const IconBranch = icon(GitFork);
+export const IconGitBranch = icon(GitBranch);
+export const IconLayers = icon(Layers2);
+export const IconGauge = icon(Gauge);
 export const IconTerminal = icon(Terminal);
 export const IconPencil = icon(PencilLine);
 export const IconSquarePen = icon(SquarePen);

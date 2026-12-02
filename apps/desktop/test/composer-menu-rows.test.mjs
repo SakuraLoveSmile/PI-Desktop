@@ -113,9 +113,8 @@ test("the current model row is marked by a check in a fixed slot, never by hidin
 
 test("a model row shows one name, the alias winning, and capabilities as labelled icons", () => {
   const rows = rowsOf(renderModelList("acme-large"));
-  assert.match(rows[1], /<span class="composer-model-label is-alias">Fast<\/span>/);
+  assert.match(rows[1], /<span class="composer-model-label">Fast<\/span>/);
   assert.match(rows[0], /<span class="composer-model-label\s*">acme-large<\/span>/);
-  assert.doesNotMatch(rows[0], /is-alias/);
 
   assert.match(rows[0], /aria-label="chat\.modelBadgeReasoning"/);
   assert.doesNotMatch(rows[0], /chat\.modelBadgeVision/);

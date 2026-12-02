@@ -254,7 +254,14 @@ export function installFooterMenuFixture(t: TFunction) {
     close();
     // Earlier probes leave a running Goal checkpoint, which keeps Composer active
     // even after the agent run flags are cleared. Menu scenes require an idle strip.
-    set({ isRunning: false, runningSessions: {}, planCheckpoints: {}, activeProjectPath: path, openProjectPaths: [path, "/isolated/docs"], openProjects: [{ path, name: "PI-Desktop", branch: "main" }, { path: "/isolated/docs", name: "Notes project", branch: "main" }] });
+    set(state => ({
+      isRunning: false, runningSessions: {}, planCheckpoints: {},
+      sessions: state.sessions.map(session => session.id === state.activeSessionId
+        ? { ...session, projectPath: path, projectName: "PI-Desktop" }
+        : session),
+      activeProjectPath: path, openProjectPaths: [path, "/isolated/docs"],
+      openProjects: [{ path, name: "PI-Desktop", branch: "main" }, { path: "/isolated/docs", name: "Notes project", branch: "main" }],
+    }));
     probe.check(probe.host.querySelectorAll('.composer-workspace-context .composer-footer-trigger').length === 3
       && Boolean(probe.host.querySelector('.composer-footer-project button:not(:disabled)')), `${scene} starts with idle workspace controls`);
     const kind = scene === "project-menu" ? "project" : scene === "branch-menu" ? "footer-branch" : "footer-location";

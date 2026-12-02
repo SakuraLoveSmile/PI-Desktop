@@ -231,6 +231,13 @@ globalThis.goalTeamRendererUiProbe = async () => {
     assert(!expandedContent.querySelector("details") && !expandedContent.textContent?.includes(newProposal.markdown!),
       "the timeline must not repeat the proposal");
     assert(expandedContent.querySelector('[aria-current="step"]') === completionRows[1], "the actively reported item is the current step");
+    await act(async () => { root.render(renderAll({ ...newProposal, executionState: "interrupted" })); });
+    const stoppedStep = container.querySelector('[aria-current="step"]');
+    assert(stoppedStep?.querySelector(".goal-progress-item-status")?.textContent === i18n.t("chat.scheduleExecutionState.interrupted"),
+      "stopping retains the current item and replaces its running label");
+    assert(container.querySelector(".goal-progress-capsule-text")?.textContent === "1/4",
+      "stopping keeps the recorded completion count");
+    await act(async () => { root.render(renderAll(newProposal)); });
     container.style.width = "320px";
     const longLabel = completionRows[1].querySelector<HTMLElement>(".goal-progress-item-label")!;
     assert(longLabel.getBoundingClientRect().height > Number.parseFloat(getComputedStyle(longLabel).lineHeight),
@@ -284,7 +291,9 @@ globalThis.goalTeamRendererUiProbe = async () => {
     assert(openedTabs.at(-1)?.sessionId === "goal-session" && openedTabs.at(-1)?.tab.resource === "execution-new", "Overview report opened the wrong session/execution");
 
     await act(async () => { root.render(renderAll({ ...newProposal, executionState: "interrupted" })); });
-    assert(!container.querySelector('[data-testid="goal-progress-bar"]'), "interrupted execution ends progress without waiting for any report");
+    const stoppedBar = container.querySelector('[data-testid="goal-progress-bar"]');
+    assert(stoppedBar?.querySelector(".goal-progress-badge")?.getAttribute("data-state") === "interrupted", "the stopped execution keeps its muted timeline");
+    assert(stoppedBar.textContent?.includes("Newest work"), "the retained checklist belongs to the interrupted execution");
 
     for (const [executionId, expected] of [
       ["empty-execution", "goal.progressNotReported"],

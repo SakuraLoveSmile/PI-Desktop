@@ -131,8 +131,8 @@ export function ComposerExecutionProfilePicker({
           }}
         >
           <span className="composer-mode-chip-face" key={executionProfile}>
-            {isTeam ? <IconUsers size={14} /> : <IconUser size={14} />}
-            <span className="composer-mode-chip-label text-sm">{label}</span>
+            {isTeam ? <IconUsers size={16} /> : <IconUser size={16} />}
+            <span className="composer-mode-chip-label">{label}</span>
           </span>
           <IconChevronDown size={12} />
         </TooltipButton>

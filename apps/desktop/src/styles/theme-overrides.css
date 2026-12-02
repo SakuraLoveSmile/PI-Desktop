@@ -214,6 +214,9 @@
 }
 
 .composer-profile-chip {
+  font-size: var(--text-md);
+  height: 30px !important;
+  border-radius: var(--composer-trigger-radius) !important;
   width: auto !important;
   min-width: 0 !important;
   max-width: 130px;

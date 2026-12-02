@@ -1,10 +1,12 @@
+import { MAGPIE_EFFORT_LEVELS } from "../../../../electron/shared/magpie-effort-levels";
 import { ComposerMenuHeading } from "./ComposerMenuHeading";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import {
   IconBot,
   IconChevronDown,
-  IconSettings,
+  IconSliders,
+  IconChevronRight,
 } from "../../../components/icons";
 import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { Button, TooltipButton } from "../../../components/ui";
@@ -58,6 +60,9 @@ export function ComposerModelPicker({
   } = controller;
   const thinkingLabel = magpieEffort ? thinkingLevelLabel(magpieEffort, t) : sessionLabel;
 
+  const magpieIndex = MAGPIE_EFFORT_LEVELS.findIndex(level => level === magpieEffort);
+  const color = effortColor(magpieEffort ? MAGPIE_EFFORT_LEVELS : thinkingMenuLevels, magpieEffort ?? thinkingLevel);
+
   return (
     <AnchoredMenu
       className="composer-model-thinking"
@@ -89,11 +94,11 @@ export function ComposerModelPicker({
           }}
         >
           <span className="composer-model-thinking-icon" aria-hidden="true">
-            <IconBot size={14} />
+            <IconBot size={16} />
           </span>
           <span className="composer-model-thinking-model">{modelLabel}</span>
           <span className="composer-model-thinking-dot" aria-hidden="true">·</span>
-          <span className="composer-model-thinking-level" style={{ color: effortColor(thinkingMenuLevels, magpieEffort ?? thinkingLevel) }}>{thinkingLabel}</span>
+          <span className="composer-model-thinking-level" style={{ color }}>{thinkingLabel}</span>
           <IconChevronDown size={12} aria-hidden="true" className="composer-model-thinking-chevron" />
         </TooltipButton>
       )}
@@ -107,10 +112,24 @@ export function ComposerModelPicker({
         selectedProviderId={selectedProviderId} selectedModelId={selectedModelId}
       />
       {magpieEffort && (
-        <div className="composer-model-thinking-title">
-          <span>Magpie · {t("chat.reasoningLevel")}</span>
-          <b>{thinkingLabel}</b>
-        </div>
+        <>
+          <div className="composer-menu-separator" />
+          <div className="composer-effort-meter" role="meter"
+            aria-label={t("chat.magpieReasoningReadOnly")}
+            aria-valuemin={0} aria-valuemax={MAGPIE_EFFORT_LEVELS.length - 1}
+            aria-valuenow={magpieIndex}
+            aria-valuetext={thinkingLabel}>
+            <div className="composer-model-thinking-title">
+              <span>{t("chat.magpieReasoningReadOnly")}</span><b style={{ color }}>{thinkingLabel}</b>
+            </div>
+            <div className="composer-effort-meter-track" aria-hidden="true">
+              {MAGPIE_EFFORT_LEVELS.slice(1).map((level, index) => (
+                <span key={level} style={index < magpieIndex
+                  ? { backgroundColor: effortColor(MAGPIE_EFFORT_LEVELS, level) } : undefined} />
+              ))}
+            </div>
+          </div>
+        </>
       )}
       {!magpieEffort && thinkingMenuLevels.length > 1 ? (
         <>
@@ -138,8 +157,9 @@ export function ComposerModelPicker({
               onOpenModelSettings();
             }}
           >
-            <IconSettings size={15} aria-hidden="true" />
+            <IconSliders size={15} aria-hidden="true" />
             <span>{t("settings.modelConfigurations")}</span>
+            <IconChevronRight className="composer-menu-next" size={14} aria-hidden="true" />
           </Button>
         </>
       ) : null}

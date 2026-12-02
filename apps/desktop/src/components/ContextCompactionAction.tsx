@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useAppStore } from "../stores/app-store";
 import type { AppState } from "../stores/app-state";
 import { Button } from "./ui";
+import { IconShrink } from "./icons";
 
 type CompactionState = Pick<
   AppState,
@@ -65,7 +66,7 @@ export function ContextCompactionAction({
         onStarted();
       }}
     >
-      {t("chat.compactContext")}
+      <IconShrink size={15} aria-hidden />{t("chat.compactContext")}
     </Button>
   );
 }

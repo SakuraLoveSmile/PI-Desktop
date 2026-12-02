@@ -86,6 +86,10 @@ app.whenReady().then(async () => {
     await check("poll", "high", true);
     await setAgentEffort("low");
     await check("refresh", "low", true);
+    await setAgentEffort("ultra");
+    await check("refresh", "ultra", true);
+    await setAgentEffort("none");
+    await check("refresh", "off", true);
     await setAgentEffort(null);
     await check("refresh", "high", false);
     await setAgentEffort("max");

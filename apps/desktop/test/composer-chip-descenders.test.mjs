@@ -52,10 +52,6 @@ test("composer runtime chips keep compact line-height for descenders", () => {
     styles,
     /\.composer-model-thinking-chip\s*\{[\s\S]*?line-height:\s*var\(--leading-compact\);/,
   );
-  assert.match(
-    styles,
-    /\.composer-model-thinking-model,\s*\.composer-model-thinking-level\s*\{[\s\S]*?text-overflow:\s*ellipsis;/,
-  );
 });
 
 test("mode selector reserves the longest localized label width", () => {

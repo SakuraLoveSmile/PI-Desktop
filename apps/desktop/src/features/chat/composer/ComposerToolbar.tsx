@@ -275,7 +275,7 @@ export function ComposerToolbar({
             ariaLabel={t("chat.stopGenerating")}
             onClick={() => void abort()}
           >
-            <IconStop size={14} />
+            <IconStop size={12} />
           </TooltipButton>
         ) : (
           <TooltipButton
