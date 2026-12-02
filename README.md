@@ -42,6 +42,8 @@ Local-first · Model-agnostic · Plugin-powered · macOS / Windows / Linux
 
 > **Current release line: 0.15.x (Early Preview).**
 
+Version 0.15.31 brings members, tasks and progress together in the Expert Team workbench. The composer shows Goal steps and Magpie’s current reasoning level. A finished Goal clears its activity indicator, and the sidebar opens more smoothly in long conversations with many tables.
+
 Version 0.15.30 rebuilds context insights around what the context holds: the space in use, its composition, the request trend and the current request sit together, and one request bar picks the request. The overview keeps one usage chart and a 12-week heatmap built from usage history, with sessions in a sortable, searchable table.
 
 Version 0.15.29 groups the open folders of a project in one sidebar row. Older conversations are available in Settings → Project archive, including when their original folder now belongs to another repository.
